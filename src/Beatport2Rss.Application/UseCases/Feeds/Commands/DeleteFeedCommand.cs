@@ -15,7 +15,7 @@ namespace Beatport2Rss.Application.UseCases.Feeds.Commands;
 
 public readonly record struct DeleteFeedCommand(
     Guid UserId,
-    string Slug) :
+    string? Slug) :
     ICommand<Result>, IRequireActiveUser;
 
 internal sealed class DeleteFeedCommandValidator :
@@ -26,7 +26,7 @@ internal sealed class DeleteFeedCommandValidator :
         RuleFor(c => c.UserId)
             .NotEmpty().WithMessage("User ID is required.");
 
-        RuleFor(q => q.Slug)
+        RuleFor(c => c.Slug)
             .NotEmpty().WithMessage("Slug is required.")
             .MaximumLength(Slug.MaxLength).WithMessage($"Slug must be at most {Slug.MaxLength} characters.");
     }
@@ -44,14 +44,14 @@ internal sealed class DeleteFeedCommandHandler(
         var userId = UserId.Create(command.UserId);
         var user = await userRepository.LoadWithFeedsAsync(userId, cancellationToken);
 
-        var feed = user.Feeds.SingleOrDefault(f => f.Slug == command.Slug);
+        var slug = Slug.Create(command.Slug);
 
-        if (feed is null)
+        if (!user.HasFeed(slug))
         {
-            return Result.NotFound($"Feed with slug '{command.Slug}' was not found.");
+            return Result.NotFound($"Feed with slug '{slug}' was not found.");
         }
 
-        user.RemoveFeed(feed);
+        user.RemoveFeed(slug);
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
