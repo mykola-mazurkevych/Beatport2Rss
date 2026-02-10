@@ -199,7 +199,10 @@ namespace Beatport2Rss.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Beatport2Rss.Domain.Tags.Tag", b =>
                 {
                     b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
                         .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
