@@ -4,5 +4,7 @@ using Beatport2Rss.Domain.Tags;
 namespace Beatport2Rss.Application.Dtos.Tags;
 
 public sealed record TagDto(
+    TagId Id,
     TagName Name,
-    Slug Slug);
+    Slug Slug,
+    DateTimeOffset CreatedAt);
