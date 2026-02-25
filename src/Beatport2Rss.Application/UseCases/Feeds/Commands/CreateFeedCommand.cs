@@ -17,7 +17,8 @@ namespace Beatport2Rss.Application.UseCases.Feeds.Commands;
 
 public sealed record CreateFeedCommand(
     UserId UserId,
-    string? Name) :
+    string? Name,
+    bool IsActive) :
     ICommand<Result<Slug>>, IRequireValidation, IRequireActiveUser;
 
 internal sealed class CreateFeedCommandValidator :
@@ -57,7 +58,7 @@ internal sealed class CreateFeedCommandHandler(
             user.Id,
             feedName,
             slug,
-            FeedStatus.Active);
+            command.IsActive);
 
         user.AddFeed(feed);
 
