@@ -6,8 +6,9 @@ namespace Beatport2Rss.Application.Dtos.Subscriptions;
 public sealed record SubscriptionDto(
     SubscriptionId Id,
     string Name,
-    BeatportSubscriptionType BeatportType,
     BeatportId BeatportId,
     BeatportSlug BeatportSlug,
+    Uri BeatportUri,
     Uri ImageUri,
+    DateTimeOffset? CreatedAt,
     DateTimeOffset? RefreshedAt);

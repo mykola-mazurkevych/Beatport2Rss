@@ -191,9 +191,11 @@ namespace Beatport2Rss.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BeatportId");
+
                     b.HasIndex("BeatportSlug");
 
-                    b.HasIndex("BeatportId", "BeatportType")
+                    b.HasIndex("BeatportType", "BeatportId", "BeatportSlug")
                         .IsUnique();
 
                     b.ToTable("Subscriptions", (string)null);
