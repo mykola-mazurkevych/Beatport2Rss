@@ -56,6 +56,8 @@ namespace Beatport2Rss.Infrastructure.Persistence.Migrations
                     b.HasIndex("UserId", "Name")
                         .IsUnique();
 
+                    b.HasIndex("UserId", "Slug");
+
                     b.ToTable("Feeds", (string)null);
                 });
 
@@ -232,6 +234,8 @@ namespace Beatport2Rss.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("UserId", "Name")
                         .IsUnique();
+
+                    b.HasIndex("UserId", "Slug");
 
                     b.ToTable("Tags", (string)null);
                 });
