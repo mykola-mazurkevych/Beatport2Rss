@@ -191,13 +191,17 @@ namespace Beatport2Rss.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset?>("RefreshedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("Slug")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
                     b.HasKey("Id");
 
-                    b.HasIndex("BeatportId");
+                    b.HasIndex("Slug")
+                        .IsUnique();
 
-                    b.HasIndex("BeatportSlug");
-
-                    b.HasIndex("BeatportType", "BeatportId", "BeatportSlug")
+                    b.HasIndex("BeatportType", "BeatportId")
                         .IsUnique();
 
                     b.ToTable("Subscriptions", (string)null);
