@@ -17,7 +17,7 @@ namespace Beatport2Rss.Infrastructure.Persistence.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.3")
+                .HasAnnotation("ProductVersion", "10.0.5")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -355,24 +355,6 @@ namespace Beatport2Rss.Infrastructure.Persistence.Migrations
                     b.ToTable("Users", (string)null);
                 });
 
-            modelBuilder.Entity("Beatport2Rss.Infrastructure.Persistence.Entities.FeedSubscription", b =>
-                {
-                    b.Property<Guid>("FeedId")
-                        .HasColumnType("uuid");
-
-                    b.Property<int>("SubscriptionId")
-                        .HasColumnType("integer");
-
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.HasKey("FeedId", "SubscriptionId");
-
-                    b.HasIndex("SubscriptionId");
-
-                    b.ToTable("FeedSubscriptions", (string)null);
-                });
-
             modelBuilder.Entity("Beatport2Rss.Domain.Feeds.Feed", b =>
                 {
                     b.HasOne("Beatport2Rss.Domain.Users.User", null)
@@ -380,6 +362,32 @@ namespace Beatport2Rss.Infrastructure.Persistence.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.OwnsMany("Beatport2Rss.Domain.Feeds.FeedSubscription", "Subscriptions", b1 =>
+                        {
+                            b1.Property<Guid>("FeedId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<int>("SubscriptionId")
+                                .HasColumnType("integer");
+
+                            b1.HasKey("FeedId", "SubscriptionId");
+
+                            b1.HasIndex("SubscriptionId");
+
+                            b1.ToTable("FeedSubscriptions", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("FeedId");
+
+                            b1.HasOne("Beatport2Rss.Domain.Subscriptions.Subscription", null)
+                                .WithMany()
+                                .HasForeignKey("SubscriptionId")
+                                .OnDelete(DeleteBehavior.Cascade)
+                                .IsRequired();
+                        });
+
+                    b.Navigation("Subscriptions");
                 });
 
             modelBuilder.Entity("Beatport2Rss.Domain.Sessions.Session", b =>
@@ -434,21 +442,6 @@ namespace Beatport2Rss.Infrastructure.Persistence.Migrations
                     b.HasOne("Beatport2Rss.Domain.Releases.Release", null)
                         .WithMany("Tracks")
                         .HasForeignKey("ReleaseId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-                });
-
-            modelBuilder.Entity("Beatport2Rss.Infrastructure.Persistence.Entities.FeedSubscription", b =>
-                {
-                    b.HasOne("Beatport2Rss.Domain.Feeds.Feed", null)
-                        .WithMany()
-                        .HasForeignKey("FeedId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("Beatport2Rss.Domain.Subscriptions.Subscription", null)
-                        .WithMany()
-                        .HasForeignKey("SubscriptionId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
