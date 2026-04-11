@@ -389,6 +389,41 @@ namespace Beatport2Rss.Infrastructure.Persistence.Migrations
                     b.ToView("vwFeeds", (string)null);
                 });
 
+            modelBuilder.Entity("Beatport2Rss.Infrastructure.QueryModels.SessionQueryModel", b =>
+                {
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("EmailAddress")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("FirstName")
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("IpAddress")
+                        .HasColumnType("text");
+
+                    b.Property<string>("LastName")
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset>("RefreshTokenExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UserAgent")
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.ToTable((string)null);
+
+                    b.ToView("vwSessions", (string)null);
+                });
+
             modelBuilder.Entity("Beatport2Rss.Infrastructure.QueryModels.TagQueryModel", b =>
                 {
                     b.Property<DateTimeOffset>("CreatedAt")
