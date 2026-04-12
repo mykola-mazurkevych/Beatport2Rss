@@ -424,6 +424,48 @@ namespace Beatport2Rss.Infrastructure.Persistence.Migrations
                     b.ToView("vwSessions", (string)null);
                 });
 
+            modelBuilder.Entity("Beatport2Rss.Infrastructure.QueryModels.SubscriptionQueryModel", b =>
+                {
+                    b.Property<int>("BeatportId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("BeatportSlug")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("BeatportType")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Id")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ImageUri")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset?>("RefreshedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Slug")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("TagsJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.ToTable((string)null);
+
+                    b.ToView("vwSubscriptions", (string)null);
+                });
+
             modelBuilder.Entity("Beatport2Rss.Infrastructure.QueryModels.TagQueryModel", b =>
                 {
                     b.Property<DateTimeOffset>("CreatedAt")
