@@ -7,6 +7,7 @@ public sealed record SubscriptionDto(
     SubscriptionId Id,
     SubscriptionName Name,
     Slug Slug,
+    BeatportSubscriptionType BeatportType,
     Uri BeatportUri,
     Uri ImageUri,
     IEnumerable<SubscriptionTagDto> Tags,
