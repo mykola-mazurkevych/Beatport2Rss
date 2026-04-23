@@ -359,13 +359,13 @@ namespace Beatport2Rss.Infrastructure.Persistence.Migrations
                     b.ToTable("Users", (string)null);
                 });
 
-            modelBuilder.Entity("Beatport2Rss.Infrastructure.QueryModels.FeedQueryModel", b =>
+            modelBuilder.Entity("Beatport2Rss.Infrastructure.Persistence.QueryModels.FeedQueryModel", b =>
                 {
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
-
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean");
@@ -384,13 +384,18 @@ namespace Beatport2Rss.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
 
+                    b.HasKey("Id");
+
                     b.ToTable((string)null);
 
                     b.ToView("vwFeeds", (string)null);
                 });
 
-            modelBuilder.Entity("Beatport2Rss.Infrastructure.QueryModels.SessionQueryModel", b =>
+            modelBuilder.Entity("Beatport2Rss.Infrastructure.Persistence.QueryModels.SessionQueryModel", b =>
                 {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -400,9 +405,6 @@ namespace Beatport2Rss.Infrastructure.Persistence.Migrations
 
                     b.Property<string>("FirstName")
                         .HasColumnType("text");
-
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uuid");
 
                     b.Property<string>("IpAddress")
                         .HasColumnType("text");
@@ -419,13 +421,18 @@ namespace Beatport2Rss.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
 
+                    b.HasKey("Id");
+
                     b.ToTable((string)null);
 
                     b.ToView("vwSessions", (string)null);
                 });
 
-            modelBuilder.Entity("Beatport2Rss.Infrastructure.QueryModels.SubscriptionQueryModel", b =>
+            modelBuilder.Entity("Beatport2Rss.Infrastructure.Persistence.QueryModels.SubscriptionQueryModel", b =>
                 {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer");
+
                     b.Property<int>("BeatportId")
                         .HasColumnType("integer");
 
@@ -433,14 +440,13 @@ namespace Beatport2Rss.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
-                    b.Property<int>("BeatportType")
-                        .HasColumnType("integer");
+                    b.Property<string>("BeatportType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
-
-                    b.Property<int>("Id")
-                        .HasColumnType("integer");
 
                     b.Property<string>("ImageUri")
                         .IsRequired()
@@ -457,21 +463,19 @@ namespace Beatport2Rss.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
-                    b.Property<string>("TagsJson")
-                        .IsRequired()
-                        .HasColumnType("text");
+                    b.HasKey("Id");
 
                     b.ToTable((string)null);
 
                     b.ToView("vwSubscriptions", (string)null);
                 });
 
-            modelBuilder.Entity("Beatport2Rss.Infrastructure.QueryModels.TagQueryModel", b =>
+            modelBuilder.Entity("Beatport2Rss.Infrastructure.Persistence.QueryModels.SubscriptionTagQueryModel", b =>
                 {
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
+                    b.Property<int>("SubscriptionId")
+                        .HasColumnType("integer");
 
-                    b.Property<int>("Id")
+                    b.Property<int>("TagId")
                         .HasColumnType("integer");
 
                     b.Property<string>("Name")
@@ -485,13 +489,44 @@ namespace Beatport2Rss.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
 
+                    b.HasKey("SubscriptionId", "TagId");
+
+                    b.ToTable((string)null);
+
+                    b.ToView("vwSubscriptionTags", (string)null);
+                });
+
+            modelBuilder.Entity("Beatport2Rss.Infrastructure.Persistence.QueryModels.TagQueryModel", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Slug")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
                     b.ToTable((string)null);
 
                     b.ToView("vwTags", (string)null);
                 });
 
-            modelBuilder.Entity("Beatport2Rss.Infrastructure.QueryModels.UserQueryModel", b =>
+            modelBuilder.Entity("Beatport2Rss.Infrastructure.Persistence.QueryModels.UserQueryModel", b =>
                 {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -507,9 +542,6 @@ namespace Beatport2Rss.Infrastructure.Persistence.Migrations
 
                     b.Property<string>("FullName")
                         .HasColumnType("text");
-
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uuid");
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean");
@@ -528,6 +560,8 @@ namespace Beatport2Rss.Infrastructure.Persistence.Migrations
 
                     b.Property<int>("TagsCount")
                         .HasColumnType("integer");
+
+                    b.HasKey("Id");
 
                     b.ToTable((string)null);
 
@@ -625,9 +659,23 @@ namespace Beatport2Rss.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Beatport2Rss.Infrastructure.Persistence.QueryModels.SubscriptionTagQueryModel", b =>
+                {
+                    b.HasOne("Beatport2Rss.Infrastructure.Persistence.QueryModels.SubscriptionQueryModel", null)
+                        .WithMany("Tags")
+                        .HasForeignKey("SubscriptionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Beatport2Rss.Domain.Releases.Release", b =>
                 {
                     b.Navigation("Tracks");
+                });
+
+            modelBuilder.Entity("Beatport2Rss.Infrastructure.Persistence.QueryModels.SubscriptionQueryModel", b =>
+                {
+                    b.Navigation("Tags");
                 });
 #pragma warning restore 612, 618
         }
