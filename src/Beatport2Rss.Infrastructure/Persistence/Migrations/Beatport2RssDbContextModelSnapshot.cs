@@ -17,10 +17,29 @@ namespace Beatport2Rss.Infrastructure.Persistence.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.5")
+                .HasAnnotation("ProductVersion", "10.0.7")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+            modelBuilder.Entity("Beatport2Rss.Domain.Countries.Country", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(2)
+                        .HasColumnType("character varying(2)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Countries", (string)null);
+                });
 
             modelBuilder.Entity("Beatport2Rss.Domain.Feeds.Feed", b =>
                 {
@@ -175,6 +194,9 @@ namespace Beatport2Rss.Infrastructure.Persistence.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
 
+                    b.Property<string>("CountryCode")
+                        .HasColumnType("character varying(2)");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -197,6 +219,8 @@ namespace Beatport2Rss.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(200)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CountryCode");
 
                     b.HasIndex("Slug")
                         .IsUnique();
@@ -325,6 +349,9 @@ namespace Beatport2Rss.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("CountryCode")
+                        .HasColumnType("character varying(2)");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -352,6 +379,8 @@ namespace Beatport2Rss.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(50)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CountryCode");
 
                     b.HasIndex("EmailAddress")
                         .IsUnique();
@@ -614,6 +643,10 @@ namespace Beatport2Rss.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Beatport2Rss.Domain.Subscriptions.Subscription", b =>
                 {
+                    b.HasOne("Beatport2Rss.Domain.Countries.Country", null)
+                        .WithMany()
+                        .HasForeignKey("CountryCode");
+
                     b.OwnsMany("Beatport2Rss.Domain.Subscriptions.SubscriptionTag", "Tags", b1 =>
                         {
                             b1.Property<int>("SubscriptionId")
@@ -657,6 +690,13 @@ namespace Beatport2Rss.Infrastructure.Persistence.Migrations
                         .HasForeignKey("ReleaseId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Beatport2Rss.Domain.Users.User", b =>
+                {
+                    b.HasOne("Beatport2Rss.Domain.Countries.Country", null)
+                        .WithMany()
+                        .HasForeignKey("CountryCode");
                 });
 
             modelBuilder.Entity("Beatport2Rss.Infrastructure.Persistence.QueryModels.SubscriptionTagQueryModel", b =>
