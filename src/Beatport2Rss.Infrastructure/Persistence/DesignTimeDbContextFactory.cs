@@ -1,3 +1,5 @@
+// ReSharper disable UnusedMember.Global
+
 using System.Reflection;
 
 using Microsoft.EntityFrameworkCore;

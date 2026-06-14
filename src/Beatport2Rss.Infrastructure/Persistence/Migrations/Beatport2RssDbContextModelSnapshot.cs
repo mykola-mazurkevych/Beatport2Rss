@@ -80,59 +80,6 @@ namespace Beatport2Rss.Infrastructure.Persistence.Migrations
                     b.ToTable("Feeds", (string)null);
                 });
 
-            modelBuilder.Entity("Beatport2Rss.Domain.Releases.Release", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<int>("BeatportId")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("BeatportSlug")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)");
-
-                    b.Property<string>("CatalogNumber")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
-
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("ImageUri")
-                        .IsRequired()
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)");
-
-                    b.Property<DateOnly>("ReleaseDate")
-                        .HasColumnType("date");
-
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("character varying(50)");
-
-                    b.Property<int>("TracksCount")
-                        .HasColumnType("integer");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("BeatportId")
-                        .IsUnique();
-
-                    b.ToTable("Releases", (string)null);
-                });
-
             modelBuilder.Entity("Beatport2Rss.Domain.Sessions.Session", b =>
                 {
                     b.Property<Guid>("Id")
@@ -279,59 +226,6 @@ namespace Beatport2Rss.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Tokens", (string)null);
-                });
-
-            modelBuilder.Entity("Beatport2Rss.Domain.Tracks.Track", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<int>("BeatportId")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("BeatportSlug")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)");
-
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<TimeSpan>("Length")
-                        .HasColumnType("interval");
-
-                    b.Property<string>("MixName")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)");
-
-                    b.Property<int>("Number")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("ReleaseId")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("SampleUri")
-                        .IsRequired()
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("BeatportId")
-                        .IsUnique();
-
-                    b.HasIndex("ReleaseId");
-
-                    b.ToTable("Tracks", (string)null);
                 });
 
             modelBuilder.Entity("Beatport2Rss.Domain.Users.User", b =>
@@ -625,39 +519,6 @@ namespace Beatport2Rss.Infrastructure.Persistence.Migrations
                     b.Navigation("Subscriptions");
                 });
 
-            modelBuilder.Entity("Beatport2Rss.Domain.Releases.Release", b =>
-                {
-                    b.OwnsMany("Beatport2Rss.Domain.Releases.ReleaseSubscription", "Subscriptions", b1 =>
-                        {
-                            b1.Property<int>("ReleaseId")
-                                .HasColumnType("integer");
-
-                            b1.Property<int>("SubscriptionId")
-                                .HasColumnType("integer");
-
-                            b1.Property<string>("Type")
-                                .HasMaxLength(50)
-                                .HasColumnType("character varying(50)");
-
-                            b1.HasKey("ReleaseId", "SubscriptionId", "Type");
-
-                            b1.HasIndex("SubscriptionId");
-
-                            b1.ToTable("ReleaseSubscriptions", (string)null);
-
-                            b1.WithOwner()
-                                .HasForeignKey("ReleaseId");
-
-                            b1.HasOne("Beatport2Rss.Domain.Subscriptions.Subscription", null)
-                                .WithMany()
-                                .HasForeignKey("SubscriptionId")
-                                .OnDelete(DeleteBehavior.Cascade)
-                                .IsRequired();
-                        });
-
-                    b.Navigation("Subscriptions");
-                });
-
             modelBuilder.Entity("Beatport2Rss.Domain.Sessions.Session", b =>
                 {
                     b.HasOne("Beatport2Rss.Domain.Users.User", null)
@@ -709,45 +570,6 @@ namespace Beatport2Rss.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Beatport2Rss.Domain.Tracks.Track", b =>
-                {
-                    b.HasOne("Beatport2Rss.Domain.Releases.Release", null)
-                        .WithMany("Tracks")
-                        .HasForeignKey("ReleaseId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.OwnsMany("Beatport2Rss.Domain.Tracks.TrackSubscription", "Subscriptions", b1 =>
-                        {
-                            b1.Property<int>("TrackId")
-                                .HasColumnType("integer");
-
-                            b1.Property<int>("SubscriptionId")
-                                .HasColumnType("integer");
-
-                            b1.Property<string>("Type")
-                                .HasMaxLength(50)
-                                .HasColumnType("character varying(50)");
-
-                            b1.HasKey("TrackId", "SubscriptionId", "Type");
-
-                            b1.HasIndex("SubscriptionId");
-
-                            b1.ToTable("TrackSubscriptions", (string)null);
-
-                            b1.HasOne("Beatport2Rss.Domain.Subscriptions.Subscription", null)
-                                .WithMany()
-                                .HasForeignKey("SubscriptionId")
-                                .OnDelete(DeleteBehavior.Cascade)
-                                .IsRequired();
-
-                            b1.WithOwner()
-                                .HasForeignKey("TrackId");
-                        });
-
-                    b.Navigation("Subscriptions");
-                });
-
             modelBuilder.Entity("Beatport2Rss.Domain.Users.User", b =>
                 {
                     b.HasOne("Beatport2Rss.Domain.Countries.Country", null)
@@ -762,11 +584,6 @@ namespace Beatport2Rss.Infrastructure.Persistence.Migrations
                         .HasForeignKey("SubscriptionId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
-                });
-
-            modelBuilder.Entity("Beatport2Rss.Domain.Releases.Release", b =>
-                {
-                    b.Navigation("Tracks");
                 });
 
             modelBuilder.Entity("Beatport2Rss.Infrastructure.Persistence.QueryModels.SubscriptionQueryModel", b =>
