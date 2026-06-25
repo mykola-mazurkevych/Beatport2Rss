@@ -207,27 +207,6 @@ namespace Beatport2Rss.Infrastructure.Persistence.Migrations
                     b.ToTable("Tags", (string)null);
                 });
 
-            modelBuilder.Entity("Beatport2Rss.Domain.Tokens.Token", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uuid");
-
-                    b.Property<string>("AccessToken")
-                        .IsRequired()
-                        .HasMaxLength(2000)
-                        .HasColumnType("character varying(2000)");
-
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<DateTimeOffset>("ExpiresAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("Tokens", (string)null);
-                });
-
             modelBuilder.Entity("Beatport2Rss.Domain.Users.User", b =>
                 {
                     b.Property<Guid>("Id")
