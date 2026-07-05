@@ -18,10 +18,86 @@ namespace Beatport2Rss.ReleaseCollector.Infrastructure.Persistence.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasDefaultSchema("collector")
-                .HasAnnotation("ProductVersion", "10.0.8")
+                .HasAnnotation("ProductVersion", "10.0.9")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+            modelBuilder.Entity("Beatport2Rss.ReleaseCollector.Domain.Artists.Artist", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("BeatportId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("BeatportSlug")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTimeOffset?>("RefreshedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("SubscribersCount")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BeatportId")
+                        .IsUnique();
+
+                    b.HasIndex("BeatportSlug");
+
+                    b.ToTable("Artists", "collector");
+                });
+
+            modelBuilder.Entity("Beatport2Rss.ReleaseCollector.Domain.Labels.Label", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("BeatportId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("BeatportSlug")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTimeOffset?>("RefreshedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("SubscribersCount")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BeatportId")
+                        .IsUnique();
+
+                    b.HasIndex("BeatportSlug");
+
+                    b.ToTable("Labels", "collector");
+                });
 
             modelBuilder.Entity("Beatport2Rss.ReleaseCollector.Domain.Releases.Release", b =>
                 {
@@ -50,6 +126,9 @@ namespace Beatport2Rss.ReleaseCollector.Infrastructure.Persistence.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
+                    b.Property<Guid>("LabelId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(500)
@@ -63,50 +142,9 @@ namespace Beatport2Rss.ReleaseCollector.Infrastructure.Persistence.Migrations
                     b.HasIndex("BeatportId")
                         .IsUnique();
 
+                    b.HasIndex("LabelId");
+
                     b.ToTable("Releases", "collector");
-                });
-
-            modelBuilder.Entity("Beatport2Rss.ReleaseCollector.Domain.Subscriptions.Subscription", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
-
-                    b.Property<int>("BeatportId")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("BeatportSlug")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)");
-
-                    b.Property<string>("BeatportType")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("character varying(50)");
-
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)");
-
-                    b.Property<DateTimeOffset?>("RefreshedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<int>("SubscribersCount")
-                        .HasColumnType("integer");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("BeatportSlug");
-
-                    b.HasIndex("BeatportType", "BeatportId")
-                        .IsUnique();
-
-                    b.ToTable("Subscriptions", "collector");
                 });
 
             modelBuilder.Entity("Beatport2Rss.ReleaseCollector.Domain.Tracks.Track", b =>
@@ -162,35 +200,41 @@ namespace Beatport2Rss.ReleaseCollector.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Beatport2Rss.ReleaseCollector.Domain.Releases.Release", b =>
                 {
-                    b.OwnsMany("Beatport2Rss.ReleaseCollector.Domain.Releases.ReleaseSubscription", "Subscriptions", b1 =>
+                    b.HasOne("Beatport2Rss.ReleaseCollector.Domain.Labels.Label", null)
+                        .WithMany()
+                        .HasForeignKey("LabelId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.OwnsMany("Beatport2Rss.ReleaseCollector.Domain.Releases.ReleaseArtist", "Artists", b1 =>
                         {
                             b1.Property<Guid>("ReleaseId")
                                 .HasColumnType("uuid");
 
-                            b1.Property<Guid>("SubscriptionId")
+                            b1.Property<Guid>("ArtistId")
                                 .HasColumnType("uuid");
 
                             b1.Property<string>("Type")
                                 .HasMaxLength(50)
                                 .HasColumnType("character varying(50)");
 
-                            b1.HasKey("ReleaseId", "SubscriptionId", "Type");
+                            b1.HasKey("ReleaseId", "ArtistId", "Type");
 
-                            b1.HasIndex("SubscriptionId");
+                            b1.HasIndex("ArtistId");
 
-                            b1.ToTable("ReleaseSubscriptions", "collector");
+                            b1.ToTable("ReleaseArtists", "collector");
+
+                            b1.HasOne("Beatport2Rss.ReleaseCollector.Domain.Artists.Artist", null)
+                                .WithMany()
+                                .HasForeignKey("ArtistId")
+                                .OnDelete(DeleteBehavior.Cascade)
+                                .IsRequired();
 
                             b1.WithOwner()
                                 .HasForeignKey("ReleaseId");
-
-                            b1.HasOne("Beatport2Rss.ReleaseCollector.Domain.Subscriptions.Subscription", null)
-                                .WithMany()
-                                .HasForeignKey("SubscriptionId")
-                                .OnDelete(DeleteBehavior.Cascade)
-                                .IsRequired();
                         });
 
-                    b.Navigation("Subscriptions");
+                    b.Navigation("Artists");
                 });
 
             modelBuilder.Entity("Beatport2Rss.ReleaseCollector.Domain.Tracks.Track", b =>
@@ -201,27 +245,27 @@ namespace Beatport2Rss.ReleaseCollector.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.OwnsMany("Beatport2Rss.ReleaseCollector.Domain.Tracks.TrackSubscription", "Subscriptions", b1 =>
+                    b.OwnsMany("Beatport2Rss.ReleaseCollector.Domain.Tracks.TrackArtist", "Artists", b1 =>
                         {
                             b1.Property<Guid>("TrackId")
                                 .HasColumnType("uuid");
 
-                            b1.Property<Guid>("SubscriptionId")
+                            b1.Property<Guid>("ArtistId")
                                 .HasColumnType("uuid");
 
                             b1.Property<string>("Type")
                                 .HasMaxLength(50)
                                 .HasColumnType("character varying(50)");
 
-                            b1.HasKey("TrackId", "SubscriptionId", "Type");
+                            b1.HasKey("TrackId", "ArtistId", "Type");
 
-                            b1.HasIndex("SubscriptionId");
+                            b1.HasIndex("ArtistId");
 
-                            b1.ToTable("TrackSubscriptions", "collector");
+                            b1.ToTable("TrackArtists", "collector");
 
-                            b1.HasOne("Beatport2Rss.ReleaseCollector.Domain.Subscriptions.Subscription", null)
+                            b1.HasOne("Beatport2Rss.ReleaseCollector.Domain.Artists.Artist", null)
                                 .WithMany()
-                                .HasForeignKey("SubscriptionId")
+                                .HasForeignKey("ArtistId")
                                 .OnDelete(DeleteBehavior.Cascade)
                                 .IsRequired();
 
@@ -229,7 +273,7 @@ namespace Beatport2Rss.ReleaseCollector.Infrastructure.Persistence.Migrations
                                 .HasForeignKey("TrackId");
                         });
 
-                    b.Navigation("Subscriptions");
+                    b.Navigation("Artists");
                 });
 
             modelBuilder.Entity("Beatport2Rss.ReleaseCollector.Domain.Releases.Release", b =>
