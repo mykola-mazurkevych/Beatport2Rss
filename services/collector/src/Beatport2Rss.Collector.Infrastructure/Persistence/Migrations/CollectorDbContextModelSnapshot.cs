@@ -23,10 +23,9 @@ namespace Beatport2Rss.Collector.Infrastructure.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-            modelBuilder.Entity("Beatport2Rss.Collector.Domain.Artists.Artist", b =>
+            modelBuilder.Entity("Beatport2Rss.Collector.Domain.Subscriptions.Subscription", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
                     b.Property<int>("BeatportId")
@@ -39,11 +38,6 @@ namespace Beatport2Rss.Collector.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)");
 
                     b.Property<DateTimeOffset?>("RefreshedAt")
                         .HasColumnType("timestamp with time zone");
@@ -51,234 +45,17 @@ namespace Beatport2Rss.Collector.Infrastructure.Persistence.Migrations
                     b.Property<int>("SubscribersCount")
                         .HasColumnType("integer");
 
-                    b.HasKey("Id");
-
-                    b.HasIndex("BeatportId")
-                        .IsUnique();
-
-                    b.HasIndex("BeatportSlug");
-
-                    b.ToTable("Artists", "collector");
-                });
-
-            modelBuilder.Entity("Beatport2Rss.Collector.Domain.Labels.Label", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
-
-                    b.Property<int>("BeatportId")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("BeatportSlug")
+                    b.Property<string>("Type")
                         .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)");
-
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)");
-
-                    b.Property<DateTimeOffset?>("RefreshedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<int>("SubscribersCount")
-                        .HasColumnType("integer");
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("BeatportId")
+                    b.HasIndex("Type", "BeatportId")
                         .IsUnique();
 
-                    b.HasIndex("BeatportSlug");
-
-                    b.ToTable("Labels", "collector");
-                });
-
-            modelBuilder.Entity("Beatport2Rss.Collector.Domain.Releases.Release", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
-
-                    b.Property<int>("BeatportId")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("BeatportSlug")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)");
-
-                    b.Property<string>("CatalogNumber")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
-
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("ImageUri")
-                        .IsRequired()
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)");
-
-                    b.Property<Guid>("LabelId")
-                        .HasColumnType("uuid");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)");
-
-                    b.Property<DateOnly>("ReleaseDate")
-                        .HasColumnType("date");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("BeatportId")
-                        .IsUnique();
-
-                    b.HasIndex("LabelId");
-
-                    b.ToTable("Releases", "collector");
-                });
-
-            modelBuilder.Entity("Beatport2Rss.Collector.Domain.Tracks.Track", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
-
-                    b.Property<int>("BeatportId")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("BeatportSlug")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)");
-
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<TimeSpan>("Length")
-                        .HasColumnType("interval");
-
-                    b.Property<string>("MixName")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)");
-
-                    b.Property<int>("Number")
-                        .HasColumnType("integer");
-
-                    b.Property<Guid>("ReleaseId")
-                        .HasColumnType("uuid");
-
-                    b.Property<string>("SampleUri")
-                        .IsRequired()
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("BeatportId")
-                        .IsUnique();
-
-                    b.HasIndex("ReleaseId");
-
-                    b.ToTable("Tracks", "collector");
-                });
-
-            modelBuilder.Entity("Beatport2Rss.Collector.Domain.Releases.Release", b =>
-                {
-                    b.HasOne("Beatport2Rss.Collector.Domain.Labels.Label", null)
-                        .WithMany()
-                        .HasForeignKey("LabelId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.OwnsMany("Beatport2Rss.Collector.Domain.Releases.ReleaseArtist", "Artists", b1 =>
-                        {
-                            b1.Property<Guid>("ReleaseId")
-                                .HasColumnType("uuid");
-
-                            b1.Property<Guid>("ArtistId")
-                                .HasColumnType("uuid");
-
-                            b1.Property<string>("Type")
-                                .HasMaxLength(50)
-                                .HasColumnType("character varying(50)");
-
-                            b1.HasKey("ReleaseId", "ArtistId", "Type");
-
-                            b1.HasIndex("ArtistId");
-
-                            b1.ToTable("ReleaseArtists", "collector");
-
-                            b1.HasOne("Beatport2Rss.Collector.Domain.Artists.Artist", null)
-                                .WithMany()
-                                .HasForeignKey("ArtistId")
-                                .OnDelete(DeleteBehavior.Cascade)
-                                .IsRequired();
-
-                            b1.WithOwner()
-                                .HasForeignKey("ReleaseId");
-                        });
-
-                    b.Navigation("Artists");
-                });
-
-            modelBuilder.Entity("Beatport2Rss.Collector.Domain.Tracks.Track", b =>
-                {
-                    b.HasOne("Beatport2Rss.Collector.Domain.Releases.Release", null)
-                        .WithMany("Tracks")
-                        .HasForeignKey("ReleaseId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.OwnsMany("Beatport2Rss.Collector.Domain.Tracks.TrackArtist", "Artists", b1 =>
-                        {
-                            b1.Property<Guid>("TrackId")
-                                .HasColumnType("uuid");
-
-                            b1.Property<Guid>("ArtistId")
-                                .HasColumnType("uuid");
-
-                            b1.Property<string>("Type")
-                                .HasMaxLength(50)
-                                .HasColumnType("character varying(50)");
-
-                            b1.HasKey("TrackId", "ArtistId", "Type");
-
-                            b1.HasIndex("ArtistId");
-
-                            b1.ToTable("TrackArtists", "collector");
-
-                            b1.HasOne("Beatport2Rss.Collector.Domain.Artists.Artist", null)
-                                .WithMany()
-                                .HasForeignKey("ArtistId")
-                                .OnDelete(DeleteBehavior.Cascade)
-                                .IsRequired();
-
-                            b1.WithOwner()
-                                .HasForeignKey("TrackId");
-                        });
-
-                    b.Navigation("Artists");
-                });
-
-            modelBuilder.Entity("Beatport2Rss.Collector.Domain.Releases.Release", b =>
-                {
-                    b.Navigation("Tracks");
+                    b.ToTable("Subscriptions", "collector");
                 });
 #pragma warning restore 612, 618
         }
