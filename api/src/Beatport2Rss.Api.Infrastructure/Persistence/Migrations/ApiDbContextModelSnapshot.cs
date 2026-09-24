@@ -253,41 +253,6 @@ namespace Beatport2Rss.Api.Infrastructure.Persistence.Migrations
                     b.ToTable("Users", "api");
                 });
 
-            modelBuilder.Entity("Beatport2Rss.Api.Infrastructure.Persistence.Outbox.OutboxMessage", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
-
-                    b.Property<string>("LastError")
-                        .HasMaxLength(4000)
-                        .HasColumnType("character varying(4000)");
-
-                    b.Property<DateTimeOffset>("OccurredAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<JsonDocument>("Payload")
-                        .IsRequired()
-                        .HasColumnType("jsonb");
-
-                    b.Property<int>("PublishAttempts")
-                        .HasColumnType("integer");
-
-                    b.Property<DateTimeOffset?>("PublishedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("Type")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("PublishedAt", "OccurredAt");
-
-                    b.ToTable("OutboxMessages", "api_outbox");
-                });
-
             modelBuilder.Entity("Beatport2Rss.Api.Infrastructure.Persistence.QueryModels.FeedQueryModel", b =>
                 {
                     b.Property<Guid>("Id")
@@ -501,6 +466,41 @@ namespace Beatport2Rss.Api.Infrastructure.Persistence.Migrations
                     b.ToTable((string)null);
 
                     b.ToView("vwUsers", "api");
+                });
+
+            modelBuilder.Entity("Beatport2Rss.Common.Messaging.Persistence.Entities.OutboxMessage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("LastError")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)");
+
+                    b.Property<DateTimeOffset>("OccurredAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<JsonDocument>("Payload")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<int>("PublishAttempts")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset?>("PublishedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OccurredAt");
+
+                    b.ToTable("OutboxMessages", "api_outbox");
                 });
 
             modelBuilder.Entity("Beatport2Rss.Api.Domain.Feeds.Feed", b =>
