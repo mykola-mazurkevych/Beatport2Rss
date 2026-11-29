@@ -184,6 +184,9 @@ services:
       - JwtOptions__ExpiresIn=${JWT_EXPIRES_IN}
       - RefreshTokenOptions__ExpiresIn=${REFRESH_TOKEN_EXPIRES_IN}
       - ResendOptions__ApiToken=${RESEND_API_TOKEN}
+      - EmailConfirmationOptions__IsEnabled=${EMAIL_CONFIRMATION_IS_ENABLED}
+      - EmailConfirmationOptions__LifetimeInHours=${EMAIL_CONFIRMATION_LIFETIME_IN_HOURS}
+      - EmailConfirmationOptions__TemplateName=${EMAIL_CONFIRMATION_TEMPLATE_NAME}
     depends_on:
       postgres:
         condition: service_healthy

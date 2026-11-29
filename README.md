@@ -51,6 +51,8 @@ Copy-Item .env.example .env
 
 Update `docker/.env` with your Beatport credentials and secure values for the database, RabbitMQ, JWT, and Resend settings. Do not commit this file; local `.env` files are ignored by Git.
 
+Email confirmation is disabled by default until confirmation links are implemented. Its lifetime must be between 24 and 168 hours, and its template name must be nonempty even while disabled.
+
 Start the services in the same terminal:
 
 ```powershell

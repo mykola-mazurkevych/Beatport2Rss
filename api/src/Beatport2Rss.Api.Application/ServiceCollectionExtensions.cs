@@ -1,7 +1,10 @@
 #pragma warning disable CA1034 // Nested types should not be visible
 
+using Beatport2Rss.Api.Application.Options;
+using Beatport2Rss.Common.Options;
 using Beatport2Rss.SourceGenerator;
 
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Beatport2Rss.Api.Application;
@@ -15,8 +18,9 @@ public static partial class ServiceCollectionExtensions
 {
     extension(IServiceCollection services)
     {
-        public IServiceCollection AddApplication() =>
+        public IServiceCollection AddApplication(IConfiguration configuration) =>
             services
+                .ConfigureOptions(configuration)
                 .AddMediator(options =>
                 {
                     options.GenerateTypesAsInternal = true;
@@ -27,6 +31,9 @@ public static partial class ServiceCollectionExtensions
                 .AddRequireTagBehaviors()
                 .AddRequireSubscriptionBehaviors()
                 .AddValidators();
+
+        private IServiceCollection ConfigureOptions(IConfiguration configuration) =>
+            services.ConfigureBeatport2RssOptions<EmailConfirmationOptions>(configuration);
     }
 
     private static partial IServiceCollection AddRequireFeedBehaviors(this IServiceCollection services);
