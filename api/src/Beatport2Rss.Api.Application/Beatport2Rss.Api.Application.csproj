@@ -27,10 +27,12 @@
   <ItemGroup>
     <ProjectReference Include="..\..\..\common\src\Beatport2Rss.Common.Beatport\Beatport2Rss.Common.Beatport.csproj" />
     <ProjectReference Include="..\..\..\common\src\Beatport2Rss.Common.BeatportTokenProvider\Beatport2Rss.Common.BeatportTokenProvider.csproj" />
+    <ProjectReference Include="..\..\..\common\src\Beatport2Rss.Common.Email\Beatport2Rss.Common.Email.csproj" />
     <ProjectReference Include="..\..\..\common\src\Beatport2Rss.Common.EntityFrameworkCore\Beatport2Rss.Common.EntityFrameworkCore.csproj" />
     <ProjectReference Include="..\..\..\common\src\Beatport2Rss.Common.FluentResults\Beatport2Rss.Common.FluentResults.csproj" />
     <ProjectReference Include="..\..\..\common\src\Beatport2Rss.Common.IntegrationEvents\Beatport2Rss.Common.IntegrationEvents.csproj" />
     <ProjectReference Include="..\..\..\common\src\Beatport2Rss.Common.Miscellaneous\Beatport2Rss.Common.Miscellaneous.csproj" />
+    <ProjectReference Include="..\..\..\common\src\Beatport2Rss.Common.Options\Beatport2Rss.Common.Options.csproj" />
     <ProjectReference Include="..\..\..\common\src\Beatport2Rss.Common.Validation\Beatport2Rss.Common.Validation.csproj" />
     <ProjectReference Include="..\..\..\tools\src\Beatport2Rss.SourceGenerator\Beatport2Rss.SourceGenerator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\Beatport2Rss.Api.Domain\Beatport2Rss.Api.Domain.csproj" />

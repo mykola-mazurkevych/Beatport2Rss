@@ -23,6 +23,11 @@ internal sealed class ResendConfirmationEmail(
         CancellationToken cancellationToken)
     {
         var settings = options.Value;
+        if (!settings.Enabled)
+        {
+            throw new PermanentConfirmationEmailException("Legacy confirmation email delivery is disabled.");
+        }
+
         var baseUri = new Uri($"{settings.PublicWebBaseUrl!.AbsoluteUri.TrimEnd('/')}/", UriKind.Absolute);
         var link = new Uri(baseUri, $"confirm-email?token={confirmation.Id}").AbsoluteUri;
         var expiresAt = confirmation.ExpiresAt.ToUniversalTime().ToString("yyyy-MM-dd HH:mm:ss 'UTC'", CultureInfo.InvariantCulture);

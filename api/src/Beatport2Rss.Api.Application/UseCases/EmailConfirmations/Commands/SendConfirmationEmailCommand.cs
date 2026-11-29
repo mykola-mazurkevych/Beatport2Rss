@@ -1,4 +1,5 @@
 using Beatport2Rss.Api.Application.Interfaces.Persistence.Repositories;
+using Beatport2Rss.Api.Application.Options;
 using Beatport2Rss.Api.Domain.EmailConfirmations;
 using Beatport2Rss.Common.Miscellaneous.Interfaces;
 
@@ -20,7 +21,7 @@ public sealed class SendConfirmationEmailCommandHandler(
 
     public async Task HandleAsync(SendConfirmationEmailCommand command, CancellationToken cancellationToken)
     {
-        if (!_emailConfirmationOptions.Enabled)
+        if (!_emailConfirmationOptions.IsEnabled)
         {
             SendConfirmationEmailCommandHandlerLoggerMessages.EmailConfirmationDisabled(logger);
             return;

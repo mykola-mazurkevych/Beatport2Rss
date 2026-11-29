@@ -12,13 +12,13 @@ namespace Beatport2Rss.Api.Infrastructure.Persistence.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.UpdateView<ApiDbContext>("vwEmailConfirmations", MigrationDirection.Up);
+            migrationBuilder.CreateView<ApiDbContext>("vwEmailConfirmations");
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.UpdateView<ApiDbContext>("vwEmailConfirmations", MigrationDirection.Down);
+            migrationBuilder.DropView<ApiDbContext>("vwEmailConfirmations");
         }
     }
 }

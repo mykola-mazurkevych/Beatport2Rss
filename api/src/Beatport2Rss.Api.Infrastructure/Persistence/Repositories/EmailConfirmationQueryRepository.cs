@@ -12,10 +12,13 @@ internal sealed class EmailConfirmationQueryRepository(IQueryable<EmailConfirmat
 {
     public Task<EmailConfirmationReadModel?> FindAsync(EmailConfirmationId emailConfirmationId, CancellationToken cancellationToken = default) =>
         FindAsync(
-            emailConfirmation => emailConfirmation.Id == emailConfirmationId,
-            emailConfirmation => new EmailConfirmationReadModel(
-                emailConfirmation.Id,
-                emailConfirmation.ExpiresAt,
-                emailConfirmation.ConfirmedAt),
+            emailConfirmationQueryModel => emailConfirmationQueryModel.Id == emailConfirmationId,
+            emailConfirmationQueryModel => new EmailConfirmationReadModel(
+                emailConfirmationQueryModel.Id,
+                emailConfirmationQueryModel.FirstName,
+                emailConfirmationQueryModel.LastName,
+                emailConfirmationQueryModel.EmailAddress,
+                emailConfirmationQueryModel.ExpiresAt,
+                emailConfirmationQueryModel.ConfirmedAt),
             cancellationToken);
 }

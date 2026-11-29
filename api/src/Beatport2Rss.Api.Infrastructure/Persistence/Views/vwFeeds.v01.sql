@@ -1,3 +1,5 @@
+DROP VIEW IF EXISTS "api"."vwFeeds";
+
 CREATE VIEW "api"."vwFeeds" AS
 SELECT
     F."Id"                               AS "Id",

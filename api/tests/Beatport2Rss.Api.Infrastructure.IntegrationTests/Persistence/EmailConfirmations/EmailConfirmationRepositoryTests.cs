@@ -12,6 +12,7 @@ using Beatport2Rss.Api.Infrastructure.Persistence;
 using Beatport2Rss.Api.Infrastructure.Persistence.Repositories;
 using Beatport2Rss.Common.Domain.Common;
 using Beatport2Rss.Common.Domain.Users;
+using Beatport2Rss.Common.Email.Interfaces;
 using Beatport2Rss.Common.EntityFrameworkCore.Persistence.Interfaces;
 using Beatport2Rss.Common.IntegrationEvents;
 using Beatport2Rss.Common.IntegrationEvents.EmailConfirmations;
@@ -20,6 +21,7 @@ using Beatport2Rss.Common.Miscellaneous.Interfaces;
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -39,6 +41,8 @@ using Wolverine.EntityFrameworkCore;
 using Wolverine.Postgresql;
 
 using Xunit;
+
+using CurrentConfirmationOptions = Beatport2Rss.Api.Application.Options.EmailConfirmationOptions;
 
 namespace Beatport2Rss.Api.Infrastructure.IntegrationTests.Persistence.EmailConfirmations;
 
@@ -71,15 +75,18 @@ public sealed class EmailConfirmationRepositoryTests
             var received = new TaskCompletionSource<EmailConfirmationId>(TaskCreationOptions.RunContinuationsAsynchronously);
             var gate = new ConfirmationPublishGate();
             var lockAttempts = new UserLockInterceptor();
-            var sender = new Mock<IConfirmationEmailSender>(MockBehavior.Strict);
-            sender.Setup(value => value.SendAsync(It.IsAny<EmailConfirmation>(), It.IsAny<CancellationToken>()))
-                .Callback<EmailConfirmation, CancellationToken>((confirmation, _) => received.TrySetResult(confirmation.Id))
+            var sender = new Mock<IEmailClient>(MockBehavior.Strict);
+            sender.Setup(value => value.SendAsync(
+                    It.IsAny<string>(), It.IsAny<(string, string?)>(), It.IsAny<IReadOnlyDictionary<string, object>>(),
+                    It.IsAny<string?>(), It.IsAny<CancellationToken>()))
+                .Callback<string, (string, string?), IReadOnlyDictionary<string, object>, string?, CancellationToken>(
+                    (_, _, _, key, _) => received.TrySetResult(EmailConfirmationId.Create(Guid.Parse(key!))))
                 .Returns(Task.CompletedTask);
             using var host = Host.CreateDefaultBuilder()
                 .ConfigureLogging(logging => logging.SetMinimumLevel(LogLevel.Warning))
                 .ConfigureServices(services =>
                 {
-                    services.AddApplication();
+                    services.AddApplication(CreateConfiguration());
                     services.AddDbContext<ApiDbContext>(options =>
                         options.UseNpgsql(connection.ConnectionString).AddInterceptors(lockAttempts));
                     services.AddTransient<ITransactionFactory, TransactionFactory>();
@@ -88,10 +95,8 @@ public sealed class EmailConfirmationRepositoryTests
                     services.AddTransient<IUserCommandRepository, UserCommandRepository>();
                     services.AddTransient<IEmailConfirmationCommandRepository, EmailConfirmationCommandRepository>();
                     services.AddSingleton<IClock>(new FixedClock(IssuedAt));
-                    services.Configure<EmailConfirmationOptions>(options => options.Enabled = true);
                     services.AddTransient<IEmailConfirmationQueryRepository, EmailConfirmationQueryRepository>();
                     services.AddSingleton(sender.Object);
-                    services.AddSingleton<Func<IConfirmationEmailSender>>(() => sender.Object);
                     services.AddScoped<IIntegrationEventOutbox>(provider =>
                         new TestIntegrationEventOutbox(provider.GetRequiredService<IDbContextOutbox<ApiDbContext>>(), gate));
                     services.AddScoped<IUnitOfWork>(provider =>
@@ -110,7 +115,7 @@ public sealed class EmailConfirmationRepositoryTests
                         options.LocalQueueFor<CreateEmailConfirmationCommand>().Sequential().UseDurableInbox();
                         options.LocalQueueFor<EmailConfirmationCreated>().Sequential().UseDurableInbox();
                         options.LocalQueueFor<EmailConfirmed>().Sequential().UseDurableInbox();
-                        options.LocalQueueFor<SendConfirmationEmailCommand>().Sequential().UseDurableInbox();
+                        options.LocalQueueFor<SendEmailConfirmationCommand>().Sequential().UseDurableInbox();
                     });
                 })
                 .Build();
@@ -239,7 +244,8 @@ public sealed class EmailConfirmationRepositoryTests
             .AddTransient<IUserCommandRepository, UserCommandRepository>()
             .AddTransient<IEmailConfirmationCommandRepository, EmailConfirmationCommandRepository>()
             .AddSingleton<IClock>(new FixedClock(IssuedAt.AddHours(25)))
-            .AddSingleton<IOptions<EmailConfirmationOptions>>(new OptionsWrapper<EmailConfirmationOptions>(new EmailConfirmationOptions { Enabled = true }))
+            .AddSingleton<IOptions<CurrentConfirmationOptions>>(new OptionsWrapper<CurrentConfirmationOptions>(
+                new CurrentConfirmationOptions { IsEnabled = true, LifetimeInHours = 24, TemplateName = "confirmation" }))
             .AddSingleton(delivery.Object)
             .AddSingleton(unit.Object)
             .BuildServiceProvider();
@@ -291,7 +297,8 @@ public sealed class EmailConfirmationRepositoryTests
             .AddTransient<IUserCommandRepository, UserCommandRepository>()
             .AddTransient<IEmailConfirmationCommandRepository, EmailConfirmationCommandRepository>()
             .AddSingleton<IClock>(new FixedClock(IssuedAt))
-            .AddSingleton<IOptions<EmailConfirmationOptions>>(new OptionsWrapper<EmailConfirmationOptions>(new EmailConfirmationOptions { Enabled = scenario != "disabled" }))
+            .AddSingleton<IOptions<CurrentConfirmationOptions>>(new OptionsWrapper<CurrentConfirmationOptions>(
+                new CurrentConfirmationOptions { IsEnabled = scenario != "disabled", LifetimeInHours = 24, TemplateName = "confirmation" }))
             .AddSingleton(delivery.Object)
             .AddSingleton(unit.Object)
             .BuildServiceProvider();
@@ -379,7 +386,7 @@ public sealed class EmailConfirmationRepositoryTests
         using var host = Host.CreateDefaultBuilder()
             .ConfigureServices(services =>
             {
-                services.AddApplication();
+                services.AddApplication(CreateConfiguration());
                 services.AddSingleton(users.Object);
                 services.AddSingleton(Mock.Of<IUnitOfWork>());
                 services.AddWolverine(options =>
@@ -403,12 +410,20 @@ public sealed class EmailConfirmationRepositoryTests
     private static async Task CreateEmailConfirmationsViewAsync(ApiDbContext db, CancellationToken cancellationToken)
     {
         await using var stream = typeof(ApiDbContext).Assembly.GetManifestResourceStream(
-            "Beatport2Rss.Api.Infrastructure.Persistence.Views.vwEmailConfirmations.Up.sql")
+            "Beatport2Rss.Api.Infrastructure.Persistence.Views.vwEmailConfirmations.v02.sql")
             ?? throw new InvalidOperationException("The email confirmation view script was not found.");
         using var reader = new StreamReader(stream);
         var sql = await reader.ReadToEndAsync(cancellationToken);
         await db.Database.ExecuteSqlRawAsync(sql, cancellationToken);
     }
+
+    private static IConfiguration CreateConfiguration() =>
+        new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["EmailConfirmationOptions:IsEnabled"] = "true",
+            ["EmailConfirmationOptions:LifetimeInHours"] = "24",
+            ["EmailConfirmationOptions:TemplateName"] = "confirmation",
+        }).Build();
 
     private sealed class FixedClock(DateTimeOffset utcNow) : IClock
     {

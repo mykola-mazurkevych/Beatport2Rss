@@ -1,3 +1,4 @@
+using Beatport2Rss.Api.Infrastructure.Persistence.Constants;
 using Beatport2Rss.Api.Infrastructure.Persistence.QueryModels;
 
 using Microsoft.EntityFrameworkCore;
@@ -10,7 +11,7 @@ internal sealed class SessionQueryModelConfiguration :
 {
     public void Configure(EntityTypeBuilder<SessionQueryModel> builder)
     {
-        builder.ToView("vwSessions");
+        builder.ToView(ViewNames.Sessions);
 
         builder.HasKey(sessionQueryModel => sessionQueryModel.Id);
 

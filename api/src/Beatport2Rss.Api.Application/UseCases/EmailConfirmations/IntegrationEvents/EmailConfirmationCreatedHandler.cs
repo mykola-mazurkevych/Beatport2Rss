@@ -5,6 +5,6 @@ namespace Beatport2Rss.Api.Application.UseCases.EmailConfirmations.IntegrationEv
 
 public static class EmailConfirmationCreatedHandler
 {
-    public static SendConfirmationEmailCommand Handle(EmailConfirmationCreated message) =>
-        new(message.EmailConfirmationId);
+    public static SendEmailConfirmationCommand Handle(EmailConfirmationCreated emailConfirmationCreated) =>
+        new(emailConfirmationCreated.EmailConfirmationId);
 }

@@ -1,3 +1,4 @@
+using Beatport2Rss.Api.Infrastructure.Persistence.Constants;
 using Beatport2Rss.Api.Infrastructure.Persistence.QueryModels;
 
 using Microsoft.EntityFrameworkCore;
@@ -10,7 +11,7 @@ internal sealed class SubscriptionTagQueryModelConfiguration :
 {
     public void Configure(EntityTypeBuilder<SubscriptionTagQueryModel> builder)
     {
-        builder.ToView("vwSubscriptionTags");
+        builder.ToView(ViewNames.SubscriptionTags);
 
         builder.HasKey(subscriptionTagQueryModel => new
         {

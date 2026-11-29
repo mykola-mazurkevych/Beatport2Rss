@@ -13,6 +13,8 @@ using Mediator;
 
 using Microsoft.Extensions.Options;
 
+using EmailConfirmationOptions = Beatport2Rss.Api.Application.Options.EmailConfirmationOptions;
+
 namespace Beatport2Rss.Api.Application.UseCases.EmailConfirmations.Commands;
 
 public sealed record ConfirmEmailCommand(EmailConfirmationId? Id, bool? Confirmed) : ICommand<Result>;
@@ -34,7 +36,7 @@ internal sealed class ConfirmEmailCommandHandler(
             return EmailConfirmationErrors.ConfirmationRequiredResult();
         }
 
-        if (!options.Value.Enabled || command.Id is not { } id)
+        if (!options.Value.IsEnabled || command.Id is not { } id)
         {
             return EmailConfirmationErrors.InvalidLinkResult();
         }

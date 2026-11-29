@@ -53,7 +53,6 @@ using Slugify;
 
 using Wolverine.ErrorHandling;
 
-using ApplicationConfirmationOptions = Beatport2Rss.Api.Application.UseCases.EmailConfirmations.EmailConfirmationOptions;
 using DeliveryConfirmationOptions = Beatport2Rss.Api.Infrastructure.Options.EmailConfirmationOptions;
 
 namespace Beatport2Rss.Api.Infrastructure;
@@ -85,6 +84,7 @@ public static class ServiceCollectionExtensions
                     configurePublisher: options =>
                     {
                         options
+                            .Publishes<EmailConfirmationCreated>()
                             .Publishes<FeedCreated>()
                             .Publishes<FeedDeleted>()
                             .Publishes<FeedSubscriptionCreated>()
@@ -98,16 +98,14 @@ public static class ServiceCollectionExtensions
                             .Publishes<TagUpdated>()
                             .Publishes<UserCreated>()
                             .Publishes<UserDeleted>();
-                        options.LocalQueue("user-created-confirmation").Sequential().UseDurableInbox();
-                        options.PublishMessage<UserCreated>().ToLocalQueue("user-created-confirmation").UseDurableInbox();
-                        options.LocalQueueFor<CreateEmailConfirmationCommand>().Sequential().UseDurableInbox();
-                        options.LocalQueueFor<EmailConfirmationCreated>().Sequential().UseDurableInbox();
                         options.LocalQueueFor<EmailConfirmed>().Sequential().UseDurableInbox();
                         options.LocalQueueFor<SendConfirmationEmailCommand>().Sequential().UseDurableInbox();
                         options.OnException<PermanentConfirmationEmailException>().MoveToErrorQueue();
                     },
                     configureListener: listener => listener
-                        .ListensTo<SubscriptionCreated>())
+                        .ListensTo<SubscriptionCreated>()
+                        .ListensTo<UserCreated>()
+                        .ListensTo<EmailConfirmationCreated>())
                 .AddSecurityServices();
 
         public IServiceCollection AddMigrator(IConfiguration configuration) =>
@@ -192,6 +190,7 @@ public static class ServiceCollectionExtensions
                 .AddDbContext(configuration)
                 .AddTransient<ITransactionFactory, TransactionFactory>()
                 .AddTransient(provider => provider.GetRequiredService<ApiDbContext>().EmailConfirmationQueryModels.AsNoTracking())
+                .AddTransient(provider => provider.GetRequiredService<ApiDbContext>().EmailConfirmations)
                 .AddTransient(provider => provider.GetRequiredService<ApiDbContext>().FeedQueryModels.AsNoTracking())
                 .AddTransient(provider => provider.GetRequiredService<ApiDbContext>().Feeds)
                 .AddTransient(provider => provider.GetRequiredService<ApiDbContext>().SessionQueryModels.AsNoTracking())
@@ -203,6 +202,7 @@ public static class ServiceCollectionExtensions
                 .AddTransient(provider => provider.GetRequiredService<ApiDbContext>().Tags)
                 .AddTransient(provider => provider.GetRequiredService<ApiDbContext>().UserQueryModels.AsNoTracking())
                 .AddTransient(provider => provider.GetRequiredService<ApiDbContext>().Users)
+                .AddTransient<IEmailConfirmationCommandRepository, EmailConfirmationCommandRepository>()
                 .AddTransient<IEmailConfirmationQueryRepository, EmailConfirmationQueryRepository>()
                 .AddTransient<IFeedCommandRepository, FeedCommandRepository>()
                 .AddTransient<IFeedQueryRepository, FeedQueryRepository>()
@@ -213,7 +213,6 @@ public static class ServiceCollectionExtensions
                 .AddTransient<ITagCommandRepository, TagCommandRepository>()
                 .AddTransient<ITagQueryRepository, TagQueryRepository>()
                 .AddTransient<IUserCommandRepository, UserCommandRepository>()
-                .AddTransient<IEmailConfirmationCommandRepository, EmailConfirmationCommandRepository>()
                 .AddTransient<IUserQueryRepository, UserQueryRepository>();
 
         private IServiceCollection AddSecurityServices() =>
@@ -230,13 +229,7 @@ public static class ServiceCollectionExtensions
 
         private IServiceCollection AddConfirmationEmailOptions(IConfiguration configuration)
         {
-            var section = configuration.GetSection(ApplicationConfirmationOptions.SectionName);
-            services.AddOptions<ApplicationConfirmationOptions>()
-                .Bind(section)
-                .Validate(options => options.Lifetime > TimeSpan.Zero && options.Lifetime <= TimeSpan.FromDays(365),
-                    "EmailConfirmation:Lifetime must be positive and no longer than 365 days.")
-                .ValidateOnStart();
-
+            var section = configuration.GetSection(DeliveryConfirmationOptions.SectionName);
             services.AddOptions<DeliveryConfirmationOptions>()
                 .Bind(section)
                 .Validate(options => !options.Enabled || !string.IsNullOrWhiteSpace(configuration["ResendOptions:ApiToken"]),

@@ -1,4 +1,5 @@
 using Beatport2Rss.Api.Application.Dtos.EmailConfirmations;
+using Beatport2Rss.Api.Application.Extensions;
 using Beatport2Rss.Api.Application.Interfaces.Persistence.Repositories;
 using Beatport2Rss.Api.Domain.EmailConfirmations;
 using Beatport2Rss.Common.FluentResults.Extensions;
@@ -30,8 +31,8 @@ internal sealed class GetEmailConfirmationQueryHandler(
 
         return new EmailConfirmationDto(
             emailConfirmation.Id,
-            IsExpired: emailConfirmation.ExpiresAt <= clock.UtcNow,
-            IsConfirmed: emailConfirmation.ConfirmedAt.HasValue);
+            emailConfirmation.IsExpired(clock),
+            emailConfirmation.IsConfirmed);
     }
 }
 

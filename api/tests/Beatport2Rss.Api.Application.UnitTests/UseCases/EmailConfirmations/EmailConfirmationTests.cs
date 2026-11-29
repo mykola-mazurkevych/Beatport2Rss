@@ -1,7 +1,6 @@
 using Beatport2Rss.Api.Application.Interfaces.Persistence;
 using Beatport2Rss.Api.Application.Interfaces.Persistence.Repositories;
 using Beatport2Rss.Api.Application.ReadModels.EmailConfirmations;
-using Beatport2Rss.Api.Application.UseCases.EmailConfirmations;
 using Beatport2Rss.Api.Application.UseCases.EmailConfirmations.Commands;
 using Beatport2Rss.Api.Application.UseCases.EmailConfirmations.IntegrationEvents;
 using Beatport2Rss.Api.Application.UseCases.EmailConfirmations.Queries;
@@ -25,6 +24,8 @@ using Moq;
 
 using Xunit;
 
+using EmailConfirmationOptions = Beatport2Rss.Api.Application.Options.EmailConfirmationOptions;
+
 namespace Beatport2Rss.Api.Application.UnitTests.UseCases.EmailConfirmations;
 
 public sealed class EmailConfirmationTests
@@ -38,7 +39,12 @@ public sealed class EmailConfirmationTests
     private readonly Mock<IIntegrationEventOutbox> _outbox = new(MockBehavior.Strict);
     private readonly Mock<IUnitOfWork> _unitOfWork = new(MockBehavior.Strict);
     private readonly Mock<IClock> _clock = new(MockBehavior.Strict);
-    private readonly IOptions<EmailConfirmationOptions> _options = Options.Create(new EmailConfirmationOptions { Enabled = true });
+    private readonly IOptions<EmailConfirmationOptions> _options = Microsoft.Extensions.Options.Options.Create(new EmailConfirmationOptions
+    {
+        IsEnabled = true,
+        LifetimeInHours = 24,
+        TemplateName = "confirmation",
+    });
 
     [Theory]
     [InlineData(UserStatus.Pending)]
@@ -230,7 +236,7 @@ public sealed class EmailConfirmationTests
     }
 
     private static EmailConfirmationReadModel ToReadModel(EmailConfirmation confirmation) =>
-        new(confirmation.Id, confirmation.ExpiresAt, confirmation.ConfirmedAt);
+        new(confirmation.Id, null, null, confirmation.EmailAddress, confirmation.ExpiresAt, confirmation.ConfirmedAt);
 
     private ConfirmEmailCommandHandler CreateConfirmHandler() =>
         new(_commandRepository.Object, _users.Object, _transactions.Object, _outbox.Object, _unitOfWork.Object, _clock.Object, _options);

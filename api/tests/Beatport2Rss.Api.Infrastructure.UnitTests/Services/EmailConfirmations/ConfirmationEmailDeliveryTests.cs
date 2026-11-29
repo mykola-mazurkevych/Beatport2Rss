@@ -5,6 +5,7 @@ using System.Text.Json;
 using Beatport2Rss.Api.Application;
 using Beatport2Rss.Api.Application.Interfaces.Persistence;
 using Beatport2Rss.Api.Application.Interfaces.Persistence.Repositories;
+using Beatport2Rss.Api.Application.Options;
 using Beatport2Rss.Api.Application.UseCases.EmailConfirmations;
 using Beatport2Rss.Api.Application.UseCases.EmailConfirmations.Commands;
 using Beatport2Rss.Api.Domain.EmailConfirmations;
@@ -136,7 +137,12 @@ public sealed class ConfirmationEmailDeliveryTests
             .AddLogging()
             .AddSingleton<IClock>(clock)
             .AddSingleton<IOptions<EmailConfirmationOptions>>(
-                new OptionsWrapper<EmailConfirmationOptions>(new EmailConfirmationOptions { Enabled = scenario != "disabled" }))
+                new OptionsWrapper<EmailConfirmationOptions>(new EmailConfirmationOptions
+                {
+                    IsEnabled = scenario != "disabled",
+                    LifetimeInHours = 24,
+                    TemplateName = "confirmation",
+                }))
             .AddSingleton<IEmailConfirmationCommandRepository>(new ConfirmationRepository(scenario == "missing" ? null : confirmation))
             .AddSingleton<Func<IConfirmationEmailSender>>(() => throw new InvalidOperationException("The email sender must not be resolved."))
             .BuildServiceProvider();
@@ -199,6 +205,19 @@ public sealed class ConfirmationEmailDeliveryTests
     }
 
     [Fact]
+    public async Task LegacyDeliveryRejectsMessagesWhenDisabled()
+    {
+        var (_, confirmation) = CreateConfirmation(EmailConfirmationId.Create(Guid.NewGuid()), new FixedClock());
+        using var transport = new FakeResendTransport(HttpStatusCode.OK, """{"id":"c3dcb630-9e41-4f90-bccc-87267425c12e"}""");
+        using var services = CreateSenderServices(transport, enabled: false);
+        var sender = services.GetRequiredService<ResendConfirmationEmail>();
+
+        await Assert.ThrowsAsync<PermanentConfirmationEmailException>(() =>
+            sender.SendAsync(confirmation, TestContext.Current.CancellationToken));
+        Assert.Empty(transport.Keys);
+    }
+
+    [Fact]
     public async Task SdkRequestUsesTemplateVariablesAndStableIdempotencyKey()
     {
         var identifier = EmailConfirmationId.Create(Guid.NewGuid());
@@ -247,7 +266,7 @@ public sealed class ConfirmationEmailDeliveryTests
         Assert.Single(transport.Keys);
     }
 
-    private static ServiceProvider CreateSenderServices(FakeResendTransport transport)
+    private static ServiceProvider CreateSenderServices(FakeResendTransport transport, bool enabled = true)
     {
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
@@ -261,6 +280,7 @@ public sealed class ConfirmationEmailDeliveryTests
         return services
             .AddSingleton<IOptions<DeliveryConfirmationOptions>>(new OptionsWrapper<DeliveryConfirmationOptions>(new DeliveryConfirmationOptions
             {
+                Enabled = enabled,
                 TemplateId = "email-confirmation",
                 PublicWebBaseUrl = new Uri("https://example.test/base"),
             }))

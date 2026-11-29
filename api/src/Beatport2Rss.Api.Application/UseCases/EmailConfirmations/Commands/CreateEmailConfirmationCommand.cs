@@ -9,6 +9,8 @@ using Beatport2Rss.Common.Miscellaneous.Interfaces;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
+using EmailConfirmationOptions = Beatport2Rss.Api.Application.Options.EmailConfirmationOptions;
+
 namespace Beatport2Rss.Api.Application.UseCases.EmailConfirmations.Commands;
 
 public sealed record CreateEmailConfirmationCommand(Guid UserId);
@@ -24,9 +26,9 @@ public sealed class CreateEmailConfirmationCommandHandler(
 {
     private readonly EmailConfirmationOptions _emailConfirmationOptions = emailConfirmationOptions.Value;
 
-    public async Task HandleAsync(CreateEmailConfirmationCommand command, CancellationToken cancellationToken)
+    public async Task HandleAsync(CreateEmailConfirmationCommand command, CancellationToken cancellationToken = default)
     {
-        if (!_emailConfirmationOptions.Enabled)
+        if (!_emailConfirmationOptions.IsEnabled)
         {
             CreateEmailConfirmationCommandHandlerLoggerMessages.EmailConfirmationDisabled(logger);
             return;
@@ -41,16 +43,18 @@ public sealed class CreateEmailConfirmationCommandHandler(
         }
 
         var emailConfirmationId = EmailConfirmationId.Create(Guid.NewGuid());
+        var createdAt = clock.UtcNow;
+        var expiresAt = createdAt + TimeSpan.FromHours(_emailConfirmationOptions.LifetimeInHours);
         var emailConfirmation = EmailConfirmation.Create(
             emailConfirmationId,
-            createdAt: clock.UtcNow,
+            createdAt,
             user.Id,
             user.EmailAddress,
-            expiresAt: clock.UtcNow + _emailConfirmationOptions.Lifetime);
+            expiresAt);
         await emailConfirmationCommandRepository.AddAsync(emailConfirmation, cancellationToken);
 
         var emailConfirmationCreated = new EmailConfirmationCreated(
-            Id: Guid.NewGuid(),
+            Guid.CreateVersion7(),
             OccurredAt: clock.UtcNow,
             emailConfirmationId.Value);
         await integrationEventOutbox.EnqueueAsync(emailConfirmationCreated, cancellationToken);
