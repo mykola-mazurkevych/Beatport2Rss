@@ -1,3 +1,5 @@
+DROP VIEW IF EXISTS "api"."vwEmailConfirmations";
+
 CREATE VIEW "api"."vwEmailConfirmations" AS
 SELECT
     C."Id"          AS "Id",

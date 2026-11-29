@@ -1,3 +1,4 @@
+using Beatport2Rss.Api.Infrastructure.Persistence.Constants;
 using Beatport2Rss.Api.Infrastructure.Persistence.QueryModels;
 
 using Microsoft.EntityFrameworkCore;
@@ -10,7 +11,7 @@ internal sealed class EmailConfirmationQueryModelConfiguration :
 {
     public void Configure(EntityTypeBuilder<EmailConfirmationQueryModel> builder)
     {
-        builder.ToView("vwEmailConfirmations");
+        builder.ToView(ViewNames.EmailConfirmations);
 
         builder.HasKey(emailConfirmationQueryModel => emailConfirmationQueryModel.Id);
 

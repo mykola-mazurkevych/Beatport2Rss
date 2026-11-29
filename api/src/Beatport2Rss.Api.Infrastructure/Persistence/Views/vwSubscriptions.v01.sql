@@ -1,3 +1,5 @@
+DROP VIEW IF EXISTS "api"."vwSubscriptions";
+
 CREATE VIEW "api"."vwSubscriptions" AS
 SELECT
     S."Id"                              AS "Id",

@@ -1,3 +1,4 @@
+using Beatport2Rss.Builder.Infrastructure.Persistence.Constants;
 using Beatport2Rss.Builder.Infrastructure.Persistence.QueryModels;
 
 using Microsoft.EntityFrameworkCore;
@@ -10,7 +11,7 @@ internal sealed class RssFeedDocumentQueryModelConfiguration :
 {
     public void Configure(EntityTypeBuilder<RssFeedDocumentQueryModel> builder)
     {
-        builder.ToView("vwRssFeedDocuments");
+        builder.ToView(ViewNames.RssFeedDocuments);
 
         builder.HasKey(queryModel => queryModel.Id);
 
