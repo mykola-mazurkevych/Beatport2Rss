@@ -1,3 +1,4 @@
+using Beatport2Rss.Api.Infrastructure.Persistence.Constants;
 using Beatport2Rss.Api.Infrastructure.Persistence.QueryModels;
 
 using Microsoft.EntityFrameworkCore;
@@ -10,7 +11,7 @@ internal sealed class TagQueryModelConfiguration :
 {
     public void Configure(EntityTypeBuilder<TagQueryModel> builder)
     {
-        builder.ToView("vwTags");
+        builder.ToView(ViewNames.Tags);
 
         builder.HasKey(tagQueryModel => tagQueryModel.Id);
 

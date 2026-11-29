@@ -12,13 +12,13 @@ namespace Beatport2Rss.Builder.Infrastructure.Persistence.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.UpdateView<BuilderDbContext>("vwRssFeedDocuments", MigrationDirection.Up);
+            migrationBuilder.CreateView<BuilderDbContext>("vwRssFeedDocuments");
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.UpdateView<BuilderDbContext>("vwRssFeedDocuments", MigrationDirection.Down);
+            migrationBuilder.DropView<BuilderDbContext>("vwRssFeedDocuments");
         }
     }
 }

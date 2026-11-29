@@ -1,3 +1,4 @@
+using Beatport2Rss.Api.Infrastructure.Persistence.Constants;
 using Beatport2Rss.Api.Infrastructure.Persistence.QueryModels;
 using Beatport2Rss.Common.EntityFrameworkCore.Extensions;
 
@@ -11,7 +12,7 @@ internal sealed class UserQueryModelConfiguration :
 {
     public void Configure(EntityTypeBuilder<UserQueryModel> builder)
     {
-        builder.ToView("vwUsers");
+        builder.ToView(ViewNames.Users);
 
         builder.HasKey(userQueryModel => userQueryModel.Id);
 

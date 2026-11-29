@@ -13,23 +13,23 @@ namespace Beatport2Rss.Api.Infrastructure.Persistence.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.UpdateView<ApiDbContext>("vwUsers", MigrationDirection.Up);
-            migrationBuilder.UpdateView<ApiDbContext>("vwTags", MigrationDirection.Up);
-            migrationBuilder.UpdateView<ApiDbContext>("vwFeeds", MigrationDirection.Up);
-            migrationBuilder.UpdateView<ApiDbContext>("vwSessions", MigrationDirection.Up);
-            migrationBuilder.UpdateView<ApiDbContext>("vwSubscriptions", MigrationDirection.Up);
-            migrationBuilder.UpdateView<ApiDbContext>("vwSubscriptionTags", MigrationDirection.Up);
+            migrationBuilder.CreateView<ApiDbContext>("vwUsers");
+            migrationBuilder.CreateView<ApiDbContext>("vwTags");
+            migrationBuilder.CreateView<ApiDbContext>("vwFeeds");
+            migrationBuilder.CreateView<ApiDbContext>("vwSessions");
+            migrationBuilder.CreateView<ApiDbContext>("vwSubscriptions");
+            migrationBuilder.CreateView<ApiDbContext>("vwSubscriptionTags");
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.UpdateView<ApiDbContext>("vwSubscriptionTags", MigrationDirection.Down);
-            migrationBuilder.UpdateView<ApiDbContext>("vwSubscriptions", MigrationDirection.Down);
-            migrationBuilder.UpdateView<ApiDbContext>("vwSessions", MigrationDirection.Down);
-            migrationBuilder.UpdateView<ApiDbContext>("vwFeeds", MigrationDirection.Down);
-            migrationBuilder.UpdateView<ApiDbContext>("vwTags", MigrationDirection.Down);
-            migrationBuilder.UpdateView<ApiDbContext>("vwUsers", MigrationDirection.Down);
+            migrationBuilder.DropView<ApiDbContext>("vwSubscriptionTags");
+            migrationBuilder.DropView<ApiDbContext>("vwSubscriptions");
+            migrationBuilder.DropView<ApiDbContext>("vwSessions");
+            migrationBuilder.DropView<ApiDbContext>("vwFeeds");
+            migrationBuilder.DropView<ApiDbContext>("vwTags");
+            migrationBuilder.DropView<ApiDbContext>("vwUsers");
         }
     }
 }

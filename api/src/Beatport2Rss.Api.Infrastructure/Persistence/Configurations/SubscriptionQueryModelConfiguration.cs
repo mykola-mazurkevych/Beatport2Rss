@@ -1,3 +1,4 @@
+using Beatport2Rss.Api.Infrastructure.Persistence.Constants;
 using Beatport2Rss.Api.Infrastructure.Persistence.QueryModels;
 using Beatport2Rss.Common.EntityFrameworkCore.Extensions;
 
@@ -11,7 +12,7 @@ internal sealed class SubscriptionQueryModelConfiguration :
 {
     public void Configure(EntityTypeBuilder<SubscriptionQueryModel> builder)
     {
-        builder.ToView("vwSubscriptions");
+        builder.ToView(ViewNames.Subscriptions);
 
         builder.HasKey(subscriptionQueryModel => subscriptionQueryModel.Id);
 

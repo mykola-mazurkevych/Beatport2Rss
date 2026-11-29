@@ -1,3 +1,4 @@
+using Beatport2Rss.Api.Infrastructure.Persistence.Constants;
 using Beatport2Rss.Api.Infrastructure.Persistence.QueryModels;
 
 using Microsoft.EntityFrameworkCore;
@@ -10,7 +11,7 @@ internal sealed class FeedQueryModelConfiguration :
 {
     public void Configure(EntityTypeBuilder<FeedQueryModel> builder)
     {
-        builder.ToView("vwFeeds");
+        builder.ToView(ViewNames.Feeds);
 
         builder.HasKey(feedQueryModel => feedQueryModel.Id);
 

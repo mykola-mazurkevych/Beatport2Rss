@@ -1,3 +1,5 @@
+DROP VIEW IF EXISTS "builder"."vwRssFeedDocuments";
+
 CREATE VIEW "builder"."vwRssFeedDocuments" AS
 SELECT
     F."Id"          AS "Id",

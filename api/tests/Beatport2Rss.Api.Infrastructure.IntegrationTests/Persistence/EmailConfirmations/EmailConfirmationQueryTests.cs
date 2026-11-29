@@ -74,4 +74,23 @@ public sealed class EmailConfirmationQueryTests
         Assert.Contains("FROM \"api\".\"EmailConfirmations\"", up, StringComparison.Ordinal);
         Assert.Contains("DROP VIEW IF EXISTS \"api\".\"vwEmailConfirmations\"", down, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void RestoredViewsMigration_ShouldLoadVersionedScripts()
+    {
+        var migration = new RestoredViews();
+        string[] names = ["vwUsers", "vwTags", "vwFeeds", "vwSessions", "vwSubscriptions", "vwSubscriptionTags"];
+
+        Assert.Equal(names.Length, migration.UpOperations.Count);
+        Assert.Equal(names.Length, migration.DownOperations.Count);
+        foreach (var name in names)
+        {
+            Assert.Contains(migration.UpOperations, operation =>
+                operation is SqlOperation sql &&
+                sql.Sql.Contains($"CREATE VIEW \"api\".\"{name}\"", StringComparison.Ordinal));
+            Assert.Contains(migration.DownOperations, operation =>
+                operation is SqlOperation sql &&
+                sql.Sql.Contains($"DROP VIEW IF EXISTS \"api\".\"{name}\"", StringComparison.Ordinal));
+        }
+    }
 }

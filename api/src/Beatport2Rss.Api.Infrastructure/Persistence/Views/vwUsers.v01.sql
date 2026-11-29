@@ -1,3 +1,5 @@
+DROP VIEW IF EXISTS "api"."vwUsers";
+
 CREATE VIEW "api"."vwUsers" AS
 SELECT
     U."Id" AS "Id",
