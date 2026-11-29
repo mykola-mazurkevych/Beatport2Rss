@@ -114,7 +114,7 @@ Registration always creates a Pending account. Email confirmation is disabled by
 | `EmailConfirmationOptions__LifetimeInHours` | `EMAIL_CONFIRMATION_LIFETIME_IN_HOURS` | Confirmation lifetime, from 24 to 168 hours inclusive. |
 | `EmailConfirmationOptions__TemplateName` | `EMAIL_CONFIRMATION_TEMPLATE_NAME` | Resend template name or ID. |
 
-The current sender passes `hours`, `expiresAt`, and `confirmationLink` to the Resend template. The link is currently empty. The separate `EmailConfirmation` settings are retained for the older delivery command and do not control the current flow.
+The current sender passes `hours`, `expiresAt`, and `confirmationLink` to the Resend template. The link is currently empty.
 
 When confirmation is disabled (the default), no new confirmation or delivery work is generated and confirmations cannot be submitted, although existing confirmation state can still be read. An authenticated user with the `admin` role can use `PUT /users/{id}/activation` to activate **another** user regardless of whether email delivery is enabled. Activation changes account status only; it does not create or confirm an email confirmation and is not proof of email ownership. Role issuance is not implemented yet, so the endpoint is not currently usable with the application's tokens.
 

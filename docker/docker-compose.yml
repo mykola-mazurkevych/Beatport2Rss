@@ -183,9 +183,6 @@ services:
       - JwtOptions__SigningKey=${JWT_SIGNING_KEY}
       - JwtOptions__ExpiresIn=${JWT_EXPIRES_IN}
       - RefreshTokenOptions__ExpiresIn=${REFRESH_TOKEN_EXPIRES_IN}
-      - EmailConfirmation__Enabled=${EMAIL_CONFIRMATION_ENABLED:-false}
-      - EmailConfirmation__PublicWebBaseUrl=${EMAIL_CONFIRMATION_PUBLIC_WEB_BASE_URL:-}
-      - EmailConfirmation__TemplateId=${EMAIL_CONFIRMATION_TEMPLATE_ID:-}
       - ResendOptions__ApiToken=${RESEND_API_TOKEN}
       - EmailConfirmationOptions__IsEnabled=${EMAIL_CONFIRMATION_IS_ENABLED}
       - EmailConfirmationOptions__LifetimeInHours=${EMAIL_CONFIRMATION_LIFETIME_IN_HOURS}
