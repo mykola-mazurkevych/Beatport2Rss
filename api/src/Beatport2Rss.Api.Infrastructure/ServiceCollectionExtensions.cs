@@ -23,8 +23,10 @@ using Beatport2Rss.Api.Infrastructure.Services.Querying.Paging;
 using Beatport2Rss.Api.Infrastructure.Services.Security;
 using Beatport2Rss.Common.Beatport;
 using Beatport2Rss.Common.BeatportTokenProvider;
+using Beatport2Rss.Common.Email;
 using Beatport2Rss.Common.EntityFrameworkCore.Extensions;
 using Beatport2Rss.Common.Grpc;
+using Beatport2Rss.Common.IntegrationEvents.EmailConfirmations;
 using Beatport2Rss.Common.IntegrationEvents.Feeds;
 using Beatport2Rss.Common.IntegrationEvents.Subscriptions;
 using Beatport2Rss.Common.IntegrationEvents.Tags;
@@ -56,6 +58,7 @@ public static class ServiceCollectionExtensions
                 .ConfigureHttpJsonOptions(static options => options.SerializerOptions.Configure())
                 .ConfigureOptions(configuration)
                 .AddBeatportServices(configuration)
+                .AddEmailClient(configuration)
                 .AddHealthServices()
                 .AddHttpClient()
                 .AddRssFeedDocumentClient(configuration)
@@ -67,6 +70,7 @@ public static class ServiceCollectionExtensions
                 .AddWolverine<ApiDbContext, ApiApplication>(
                     configuration,
                     configurePublisher: options => options
+                        .Publishes<EmailConfirmationCreated>()
                         .Publishes<FeedCreated>()
                         .Publishes<FeedDeleted>()
                         .Publishes<FeedSubscriptionCreated>()
@@ -81,7 +85,9 @@ public static class ServiceCollectionExtensions
                         .Publishes<UserCreated>()
                         .Publishes<UserDeleted>(),
                     configureListener: listener => listener
-                        .ListensTo<SubscriptionCreated>())
+                        .ListensTo<SubscriptionCreated>()
+                        .ListensTo<UserCreated>()
+                        .ListensTo<EmailConfirmationCreated>())
                 .AddSecurityServices();
 
         public IServiceCollection AddMigrator(IConfiguration configuration) =>
@@ -165,6 +171,7 @@ public static class ServiceCollectionExtensions
             services
                 .AddDbContext(configuration)
                 .AddTransient(provider => provider.GetRequiredService<ApiDbContext>().EmailConfirmationQueryModels.AsNoTracking())
+                .AddTransient(provider => provider.GetRequiredService<ApiDbContext>().EmailConfirmations)
                 .AddTransient(provider => provider.GetRequiredService<ApiDbContext>().FeedQueryModels.AsNoTracking())
                 .AddTransient(provider => provider.GetRequiredService<ApiDbContext>().Feeds)
                 .AddTransient(provider => provider.GetRequiredService<ApiDbContext>().SessionQueryModels.AsNoTracking())
@@ -176,6 +183,7 @@ public static class ServiceCollectionExtensions
                 .AddTransient(provider => provider.GetRequiredService<ApiDbContext>().Tags)
                 .AddTransient(provider => provider.GetRequiredService<ApiDbContext>().UserQueryModels.AsNoTracking())
                 .AddTransient(provider => provider.GetRequiredService<ApiDbContext>().Users)
+                .AddTransient<IEmailConfirmationCommandRepository, EmailConfirmationCommandRepository>()
                 .AddTransient<IEmailConfirmationQueryRepository, EmailConfirmationQueryRepository>()
                 .AddTransient<IFeedCommandRepository, FeedCommandRepository>()
                 .AddTransient<IFeedQueryRepository, FeedQueryRepository>()

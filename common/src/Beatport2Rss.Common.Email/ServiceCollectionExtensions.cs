@@ -1,6 +1,7 @@
 using Beatport2Rss.Common.Email.Interfaces;
 using Beatport2Rss.Common.Email.Options;
 using Beatport2Rss.Common.Email.Services;
+using Beatport2Rss.Common.Options;
 
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -33,9 +34,7 @@ public static class ServiceCollectionExtensions
         private IServiceCollection ConfigureOptions(IConfiguration configuration)
         {
             services
-                .Configure<ResendOptions>(options => configuration.GetRequiredSection(nameof(ResendOptions)).Bind(options));
-
-            services
+                .ConfigureBeatport2RssOptions<ResendOptions>(configuration)
                 .AddOptions<ResendClientOptions>()
                 .Configure<IOptions<ResendOptions>>(static (resendClientOptions, resendOptions) => resendClientOptions.ApiToken = resendOptions.Value.ApiToken);
 

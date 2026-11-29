@@ -4,4 +4,8 @@
     <PackageReference Include="Resend" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\Beatport2Rss.Common.Options\Beatport2Rss.Common.Options.csproj" />
+  </ItemGroup>
+
 </Project>

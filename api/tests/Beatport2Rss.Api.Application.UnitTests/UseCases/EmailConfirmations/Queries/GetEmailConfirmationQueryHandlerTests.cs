@@ -2,6 +2,7 @@ using Beatport2Rss.Api.Application.Interfaces.Persistence.Repositories;
 using Beatport2Rss.Api.Application.ReadModels.EmailConfirmations;
 using Beatport2Rss.Api.Application.UseCases.EmailConfirmations.Queries;
 using Beatport2Rss.Api.Domain.EmailConfirmations;
+using Beatport2Rss.Common.Domain.Common;
 using Beatport2Rss.Common.FluentResults.Errors;
 using Beatport2Rss.Common.Miscellaneous.Interfaces;
 
@@ -32,6 +33,9 @@ public sealed class GetEmailConfirmationQueryHandlerTests
         repository.Setup(value => value.FindAsync(id, cancellationToken))
             .ReturnsAsync(new EmailConfirmationReadModel(
                 id,
+                "Jane",
+                "Doe",
+                EmailAddress.Create("jane@example.test"),
                 Now.AddSeconds(expiryOffsetSeconds),
                 confirmed ? Now : null));
         var clock = new Mock<IClock>(MockBehavior.Strict);
