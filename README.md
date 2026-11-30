@@ -31,7 +31,7 @@ The API and workers use PostgreSQL for persistence and RabbitMQ for asynchronous
 
 ## Technology
 
-- .NET 10 / C# 14
+- .NET 11 / C# 15
 - ASP.NET Core minimal APIs
 - PostgreSQL and Entity Framework Core
 - RabbitMQ and Wolverine
@@ -60,6 +60,8 @@ docker compose up --build
 ```
 
 Compose starts PostgreSQL, RabbitMQ, the token interceptor, separate API, Builder, and Collector migrators, the three backend application services, and the standalone web frontend. Each migrator runs after PostgreSQL is healthy and applies migrations only to its service's database. The API and workers wait for their own migrator to finish successfully, so a migration failure in one service does not block the others.
+
+RabbitMQ uses a fixed hostname and a persistent volume so its node data remains available when the container is recreated. If an existing volume was created with a different hostname, back up and migrate its RabbitMQ data before switching to the fixed hostname; changing the hostname alone starts a different node.
 
 Database view definitions are versioned SQL resources: keep existing versions unchanged and reference the appropriate versions in migration `Up` and `Down` methods. Version `v00` drops the view.
 
@@ -106,7 +108,7 @@ The `/register` and `/login` pages are informational placeholders. Use the share
 
 ## Build and tests
 
-Install the .NET 10 SDK, then run these commands from the repository root:
+Install the .NET 11 SDK, then run these commands from the repository root:
 
 ```powershell
 dotnet restore Beatport2Rss.slnx
