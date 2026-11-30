@@ -5,6 +5,7 @@ using Beatport2Rss.Api.Domain.Sessions;
 using Beatport2Rss.Api.Domain.Subscriptions;
 using Beatport2Rss.Api.Domain.Tags;
 using Beatport2Rss.Api.Domain.Users;
+using Beatport2Rss.Api.Domain.UserPlans;
 using Beatport2Rss.Api.Infrastructure.Persistence.QueryModels;
 using Beatport2Rss.Common.EntityFrameworkCore.Extensions;
 using Beatport2Rss.Common.EntityFrameworkCore.Persistence.Interfaces;
@@ -28,6 +29,7 @@ internal sealed class ApiDbContext(DbContextOptions<ApiDbContext> options) :
     public DbSet<SubscriptionTag> SubscriptionTags => Set<SubscriptionTag>();
     public DbSet<Tag> Tags => Set<Tag>();
     public DbSet<User> Users => Set<User>();
+    public DbSet<UserPlan> UserPlans => Set<UserPlan>();
 
     public DbSet<EmailConfirmationQueryModel> EmailConfirmationQueryModels => Set<EmailConfirmationQueryModel>();
     public DbSet<FeedQueryModel> FeedQueryModels => Set<FeedQueryModel>();

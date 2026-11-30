@@ -1,4 +1,5 @@
 using Beatport2Rss.Api.Domain.Countries;
+using Beatport2Rss.Api.Domain.UserPlans;
 using Beatport2Rss.Common.Domain.Common;
 using Beatport2Rss.Common.Domain.Constants;
 using Beatport2Rss.Common.Domain.Interfaces;
@@ -29,6 +30,8 @@ public sealed class User :
 
     public CountryCode? CountryCode { get; private set; }
 
+    public UserPlanId UserPlanId { get; private set; }
+
     public static User Create(
         UserId id,
         DateTimeOffset createdAt,
@@ -37,7 +40,8 @@ public sealed class User :
         string? firstName,
         string? lastName,
         UserStatus status,
-        CountryCode? countryCode) =>
+        CountryCode? countryCode,
+        UserPlanId userPlanId) =>
         new()
         {
             Id = id,
@@ -48,6 +52,7 @@ public sealed class User :
             LastName = lastName,
             Status = status,
             CountryCode = countryCode,
+            UserPlanId = userPlanId,
         };
 
     public void UpdateEmailAddress(EmailAddress emailAddress) =>
