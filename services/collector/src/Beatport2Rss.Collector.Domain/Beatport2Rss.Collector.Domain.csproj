@@ -4,8 +4,4 @@
     <ProjectReference Include="..\..\..\..\common\src\Beatport2Rss.Common.SharedKernel\Beatport2Rss.Common.SharedKernel.csproj" />
   </ItemGroup>
 
-  <ItemGroup>
-    <PackageReference Include="Light.GuardClauses" />
-  </ItemGroup>
-
 </Project>

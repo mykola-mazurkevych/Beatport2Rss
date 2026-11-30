@@ -13,12 +13,12 @@ public sealed class EmailConfirmationOptionsTests
     [Theory]
     [InlineData("24", 24)]
     [InlineData("168", 168)]
-    public void AddApplication_ShouldBindAndValidateOptionsAtStartup(string lifetime, int expectedLifetime)
+    public async Task AddApplication_ShouldBindAndValidateOptionsAtStartup(string lifetime, int expectedLifetime)
     {
         var configuration = CreateConfiguration(lifetime, "confirmation");
         using var provider = new ServiceCollection().AddApplication(configuration).BuildServiceProvider();
 
-        provider.GetRequiredService<IStartupValidator>().Validate();
+        await provider.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken);
         var options = provider.GetRequiredService<IOptions<EmailConfirmationOptions>>().Value;
 
         Assert.True(options.IsEnabled);
@@ -30,12 +30,13 @@ public sealed class EmailConfirmationOptionsTests
     [InlineData("23", "confirmation")]
     [InlineData("169", "confirmation")]
     [InlineData("24", " ")]
-    public void AddApplication_ShouldRejectInvalidOptionsAtStartup(string lifetime, string template)
+    public async Task AddApplication_ShouldRejectInvalidOptionsAtStartup(string lifetime, string template)
     {
         var configuration = CreateConfiguration(lifetime, template);
         using var provider = new ServiceCollection().AddApplication(configuration).BuildServiceProvider();
 
-        Assert.Throws<OptionsValidationException>(() => provider.GetRequiredService<IStartupValidator>().Validate());
+        await Assert.ThrowsAsync<OptionsValidationException>(
+            () => provider.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken));
     }
 
     [Fact]
