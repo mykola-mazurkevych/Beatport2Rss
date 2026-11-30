@@ -3,6 +3,7 @@ using Beatport2Rss.Api.Application.Interfaces.Persistence.Repositories;
 using Beatport2Rss.Api.Application.Interfaces.Services.Security;
 using Beatport2Rss.Api.Domain.Countries;
 using Beatport2Rss.Api.Domain.Users;
+using Beatport2Rss.Api.Domain.UserPlans;
 using Beatport2Rss.Common.Domain.Common;
 using Beatport2Rss.Common.Domain.Users;
 using Beatport2Rss.Common.EntityFrameworkCore.Persistence.Interfaces;
@@ -75,7 +76,8 @@ internal sealed class CreateUserCommandHandler(
             command.FirstName,
             command.LastName,
             UserStatus.Pending,
-            countryCode);
+            countryCode,
+            UserPlanIds.Demo);
 
         await userCommandRepository.AddAsync(user, cancellationToken);
         var userCreated = new UserCreated(
