@@ -1,17 +1,15 @@
 .landing-page {
-    --accent: #d3ef67;
-    --muted: #a4a5a1;
-    --line: #292a27;
-    color: #f3f1e9;
+    color: var(--color-text);
 }
 
 .hero {
     align-items: center;
     display: grid;
     gap: clamp(2.5rem, 6vw, 5.5rem);
-    grid-template-columns: minmax(0, 1.1fr) minmax(19rem, 0.9fr);
+    grid-template-columns: minmax(0, 1.05fr) minmax(19rem, 0.95fr);
+    isolation: isolate;
     min-height: 36rem;
-    padding-block: clamp(4.5rem, 9vw, 8rem);
+    padding-block: clamp(5rem, 10vw, 9rem);
     position: relative;
 }
 
@@ -19,10 +17,19 @@
     background-image:
         linear-gradient(to right, rgb(255 255 255 / 3%) 1px, transparent 1px),
         linear-gradient(to bottom, rgb(255 255 255 / 3%) 1px, transparent 1px);
-    background-size: 4.5rem 4.5rem;
+    background-size: 5rem 5rem;
     content: "";
     inset: 0;
-    mask-image: linear-gradient(to bottom, black, transparent 92%);
+    mask-image: linear-gradient(to bottom, black, transparent 88%);
+    pointer-events: none;
+    position: absolute;
+    z-index: -1;
+}
+
+.hero::after {
+    background: radial-gradient(ellipse at 72% 45%, rgb(211 239 103 / 9%), transparent 56%);
+    content: "";
+    inset: 0;
     pointer-events: none;
     position: absolute;
     z-index: -1;
@@ -35,7 +42,7 @@
 
 .eyebrow {
     align-items: center;
-    color: var(--accent);
+    color: var(--color-accent);
     display: flex;
     font-size: 0.68rem;
     font-weight: 700;
@@ -47,7 +54,7 @@
 
 .status-dot,
 .coming-soon > span {
-    background: var(--accent);
+    background: var(--color-accent);
     border-radius: 50%;
     height: 0.45rem;
     width: 0.45rem;
@@ -93,21 +100,25 @@
 }
 
 .button-primary {
-    background: var(--accent);
+    background: var(--color-accent);
     color: #14150f;
+    transition: background-color 160ms ease, transform 160ms ease;
 }
 
 .button-primary:hover {
-    background: #e0f88b;
+    background: var(--color-accent-hover);
+    transform: translateY(-1px);
 }
 
 .button-secondary {
     border-color: #494a45;
-    color: #f3f1e9;
+    color: var(--color-text);
+    transition: border-color 160ms ease, transform 160ms ease;
 }
 
 .button-secondary:hover {
     border-color: #85867e;
+    transform: translateY(-1px);
 }
 
 .preview-link {
@@ -118,14 +129,14 @@
 }
 
 .preview-link span {
-    color: var(--accent);
+    color: var(--color-accent);
     margin-left: 0.35rem;
 }
 
 .reader-card {
     box-sizing: border-box;
-    background: #111210;
-    border: 1px solid #343530;
+    background: var(--color-background);
+    border: 1px solid var(--color-border);
     border-radius: 0.85rem;
     box-shadow: 0 2rem 5rem rgb(0 0 0 / 28%);
     padding: clamp(1.1rem, 2.4vw, 1.65rem);
@@ -160,7 +171,7 @@
 
 .rss-mark {
     align-items: center;
-    background: var(--accent);
+    background: var(--color-accent);
     border-radius: 0.45rem;
     color: #17180f;
     display: flex;
@@ -182,7 +193,7 @@
 }
 
 .reader-caption {
-    color: #85867f;
+    color: var(--color-subtle);
     font-size: 0.56rem;
     font-weight: 700;
     letter-spacing: 0.12em;
@@ -207,14 +218,14 @@
 }
 
 .sample-badge span {
-    background: var(--accent);
+    background: var(--color-accent);
     border-radius: 50%;
     height: 0.33rem;
     width: 0.33rem;
 }
 
 .feed-label {
-    background: #1b1c18;
+    background: var(--color-surface-raised);
     border-radius: 0.45rem;
     color: #dedfd7;
     font-size: 0.72rem;
@@ -223,12 +234,12 @@
 }
 
 .feed-icon {
-    color: var(--accent);
+    color: var(--color-accent);
     font-size: 1rem;
 }
 
 .feed-count {
-    color: #82837b;
+    color: var(--color-subtle);
     font-size: 0.62rem;
     margin-left: auto;
 }
@@ -306,7 +317,7 @@
 }
 
 .release-label {
-    color: #82837d;
+    color: var(--color-subtle);
     font-size: 0.62rem;
     margin-top: 0.1rem !important;
 }
@@ -320,14 +331,14 @@
 }
 
 .reader-footnote {
-    color: #82837d;
+    color: var(--color-subtle);
     font-size: 0.62rem;
     padding-top: 0.9rem;
     text-align: center;
 }
 
 .features-section {
-    border-block: 1px solid var(--line);
+    border-block: 1px solid var(--color-line);
     padding-block: clamp(4rem, 7vw, 6rem);
 }
 
@@ -363,15 +374,15 @@
 }
 
 .feature-card {
-    background: #10110f;
-    border: 1px solid var(--line);
+    background: var(--color-surface);
+    border: 1px solid var(--color-line);
     border-radius: 0.65rem;
     min-height: 11rem;
     padding: 1.4rem;
 }
 
 .feature-number {
-    color: var(--accent);
+    color: var(--color-accent);
     font-size: 0.68rem;
     letter-spacing: 0.1em;
 }
@@ -385,7 +396,7 @@
 
 .feature-card p,
 .preview-description {
-    color: var(--muted);
+    color: var(--color-muted);
     font-size: 0.86rem;
     line-height: 1.7;
     margin: 0;
@@ -395,7 +406,7 @@
 .preview-section,
 .pricing-section {
     align-items: center;
-    border-bottom: 1px solid var(--line);
+    border-bottom: 1px solid var(--color-line);
     display: flex;
     gap: 2rem;
     justify-content: space-between;
@@ -425,7 +436,7 @@
 }
 
 .illustrative-notice span {
-    color: var(--accent);
+    color: var(--color-accent);
     font-size: 1.15rem;
 }
 
@@ -456,7 +467,7 @@
 
 .landing-footer {
     align-items: center;
-    border-top: 1px solid var(--line);
+    border-top: 1px solid var(--color-line);
     color: #898a83;
     display: flex;
     font-size: 0.7rem;
@@ -466,7 +477,7 @@
 }
 
 .footer-brand {
-    color: #f3f1e9;
+    color: var(--color-text);
     font-size: 0.95rem;
     font-weight: 750;
     letter-spacing: -0.05em;
@@ -475,7 +486,7 @@
 }
 
 .footer-brand span {
-    color: var(--accent);
+    color: var(--color-accent);
 }
 
 .landing-footer a:last-child {
@@ -485,7 +496,7 @@
 }
 
 .landing-page a:focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--color-accent);
     outline-offset: 4px;
 }
 
@@ -605,5 +616,17 @@
     .landing-footer > span {
         flex-basis: 100%;
         order: 2;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .button-primary,
+    .button-secondary {
+        transition: none;
+    }
+
+    .button-primary:hover,
+    .button-secondary:hover {
+        transform: none;
     }
 }

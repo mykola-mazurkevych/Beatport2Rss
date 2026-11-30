@@ -1,6 +1,20 @@
+:root {
+    color-scheme: dark;
+    --color-background: #111210;
+    --color-surface: #10110f;
+    --color-surface-raised: #1b1c18;
+    --color-text: #f3f1e9;
+    --color-muted: #a4a5a1;
+    --color-subtle: #85867f;
+    --color-line: #292a27;
+    --color-border: #343530;
+    --color-accent: #d3ef67;
+    --color-accent-hover: #e0f88b;
+}
+
 body {
-    background: #111;
-    color: #f5f5f5;
+    background: var(--color-background);
+    color: var(--color-text);
     font: 1rem/1.5 system-ui, sans-serif;
     margin: 0;
 }
@@ -14,7 +28,7 @@ a {
 }
 
 a:focus-visible {
-    outline: 2px solid currentColor;
+    outline: 2px solid var(--color-accent);
     outline-offset: 3px;
 }
 
@@ -55,4 +69,73 @@ h1:focus {
 
 .form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
     text-align: start;
+}
+
+.status-page {
+    align-content: center;
+    border: 1px solid var(--color-line);
+    border-radius: 0.9rem;
+    display: grid;
+    gap: 1rem;
+    margin-block: clamp(4rem, 12vh, 8rem);
+    min-height: 18rem;
+    padding: clamp(1.5rem, 5vw, 4rem);
+    position: relative;
+}
+
+.status-page::before {
+    background: radial-gradient(ellipse at 0 0, rgb(211 239 103 / 10%), transparent 58%);
+    content: "";
+    inset: 0;
+    pointer-events: none;
+    position: absolute;
+}
+
+.status-page > * {
+    max-width: 42rem;
+    position: relative;
+}
+
+.status-page .eyebrow {
+    color: var(--color-accent);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    margin: 0;
+    text-transform: uppercase;
+}
+
+.status-page h1 {
+    color: var(--color-text);
+    font-size: clamp(2.5rem, 7vw, 4.5rem);
+    font-weight: 560;
+    letter-spacing: -0.07em;
+    line-height: 1;
+    margin: 0;
+}
+
+.status-page h2 {
+    color: var(--color-text);
+    font-size: 1rem;
+    margin: 0 0 0.5rem;
+}
+
+.status-page p {
+    color: var(--color-muted);
+    line-height: 1.7;
+    margin: 0;
+    max-width: 38rem;
+}
+
+.status-page code {
+    border: 1px solid var(--color-border);
+    border-radius: 0.35rem;
+    color: var(--color-text);
+    overflow-wrap: anywhere;
+    padding: 0.2rem 0.4rem;
+}
+
+.status-page a {
+    color: var(--color-accent);
+    text-underline-offset: 0.2em;
 }

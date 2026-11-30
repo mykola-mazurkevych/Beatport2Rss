@@ -1,28 +1,26 @@
 ﻿@page "/Error"
 @using System.Diagnostics
 
-<PageTitle>Error</PageTitle>
+@inject IStringLocalizer<PublicPages> Text
 
-<h1 class="text-danger">Error.</h1>
-<h2 class="text-danger">An error occurred while processing your request.</h2>
+<PageTitle>@Text["ErrorPageTitle"]</PageTitle>
 
-@if (ShowRequestId)
-{
-    <p>
-        <strong>Request ID:</strong> <code>@RequestId</code>
-    </p>
-}
+<section class="status-page" aria-labelledby="error-title">
+    <p class="eyebrow">@Text["ErrorPageEyebrow"]</p>
+    <h1 id="error-title">@Text["ErrorPageTitle"]</h1>
+    <p>@Text["ErrorPageMessage"]</p>
 
-<h3>Development Mode</h3>
-<p>
-    Swapping to <strong>Development</strong> environment will display more detailed information about the error that occurred.
-</p>
-<p>
-    <strong>The Development environment shouldn't be enabled for deployed applications.</strong>
-    It can result in displaying sensitive information from exceptions to end users.
-    For local debugging, enable the <strong>Development</strong> environment by setting the <strong>ASPNETCORE_ENVIRONMENT</strong> environment variable to <strong>Development</strong>
-    and restarting the app.
-</p>
+    @if (ShowRequestId)
+    {
+        <p>@Text["ErrorRequestId"] <code>@RequestId</code></p>
+    }
+
+    <div>
+        <h2>@Text["ErrorDevelopmentTitle"]</h2>
+        <p>@Text["ErrorDevelopmentMessage"]</p>
+    </div>
+
+</section>
 
 @code{
     [CascadingParameter]
