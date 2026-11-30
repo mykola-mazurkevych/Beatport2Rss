@@ -13,12 +13,12 @@ namespace Beatport2Rss.Common.Email.UnitTests.Options;
 public sealed class ResendOptionsTests
 {
     [Fact]
-    public void AddEmailClient_ShouldValidateAndConfigureToken()
+    public async Task AddEmailClient_ShouldValidateAndConfigureToken()
     {
         var configuration = CreateConfiguration("test-token");
         using var provider = new ServiceCollection().AddEmailClient(configuration).BuildServiceProvider();
 
-        provider.GetRequiredService<IStartupValidator>().Validate();
+        await provider.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal("test-token", provider.GetRequiredService<IOptions<ResendClientOptions>>().Value.ApiToken);
     }
@@ -27,12 +27,13 @@ public sealed class ResendOptionsTests
     [InlineData(null)]
     [InlineData("")]
     [InlineData(" ")]
-    public void AddEmailClient_ShouldRejectMissingOrBlankTokenAtStartup(string? token)
+    public async Task AddEmailClient_ShouldRejectMissingOrBlankTokenAtStartup(string? token)
     {
         var configuration = CreateConfiguration(token);
         using var provider = new ServiceCollection().AddEmailClient(configuration).BuildServiceProvider();
 
-        Assert.Throws<OptionsValidationException>(() => provider.GetRequiredService<IStartupValidator>().Validate());
+        await Assert.ThrowsAsync<OptionsValidationException>(
+            () => provider.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken));
     }
 
     [Fact]
