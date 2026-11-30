@@ -423,5 +423,8 @@ FodyWeavers.xsd
 *.msm
 *.msp
 
+# VS Code workspace files
+*.code-workspace
+
 api/src/Beatport2Rss.*.Application/Generated/
 services/*/src/Beatport2Rss.*.Application/Generated/
