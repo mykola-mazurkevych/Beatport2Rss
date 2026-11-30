@@ -1,5 +1,5 @@
 header {
-    border-bottom: 1px solid #252627;
+    border-bottom: 1px solid var(--color-line);
 }
 
 .site-header-inner {
@@ -15,7 +15,7 @@ header {
 
 .brand,
 .footer-brand {
-    color: #f3f1e9;
+    color: var(--color-text);
     font-size: 1.05rem;
     font-weight: 750;
     letter-spacing: -0.05em;
@@ -25,7 +25,7 @@ header {
 
 .brand span,
 .footer-brand span {
-    color: #d3ef67;
+    color: var(--color-accent);
 }
 
 .section-nav,
@@ -43,31 +43,31 @@ header {
 
 .site-header-inner nav a,
 .header-actions > a {
-    color: #a4a5a1;
+    color: var(--color-muted);
     font-size: 0.78rem;
     text-decoration: none;
 }
 
 .site-header-inner nav a:hover,
 .header-actions > a:hover {
-    color: #f3f1e9;
+    color: var(--color-text);
 }
 
 .header-actions .header-register {
-    border: 1px solid #464842;
+    border: 1px solid var(--color-border);
     border-radius: 999px;
-    color: #f3f1e9;
+    color: var(--color-text);
     padding: 0.55rem 0.9rem;
 }
 
 .site-header-inner .language-switch {
-    border-left: 1px solid #333431;
+    border-left: 1px solid var(--color-border);
     gap: 0.7rem;
     padding-left: 1.2rem;
 }
 
 .language-switch a[aria-current="true"] {
-    color: #d3ef67;
+    color: var(--color-accent);
     text-decoration: underline;
     text-underline-offset: 0.2em;
 }
@@ -79,7 +79,7 @@ main {
 }
 
 a:focus-visible {
-    outline: 2px solid #d3ef67;
+    outline: 2px solid var(--color-accent);
     outline-offset: 4px;
 }
 
