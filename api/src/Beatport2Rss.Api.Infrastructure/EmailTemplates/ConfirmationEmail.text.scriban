@@ -1,0 +1,6 @@
+{{ if recipient_name }}Hello {{ recipient_name }},{{ else }}Hello,{{ end }}
+
+Please confirm your email address for Beatport2Rss:
+{{ confirmation_link }}
+
+This link expires at {{ expires_at }} and is valid for {{ lifetime_in_hours }} hours.

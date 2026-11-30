@@ -12,9 +12,9 @@ public sealed record EmailConfirmationOptions :
 
     public required int LifetimeInHours { get; init; }
 
-    public required string TemplateName { get; init; }
+    public required string From { get; init; }
 
     public static bool Validate(EmailConfirmationOptions options) =>
         options.LifetimeInHours is >= MinLifetimeInHours and <= MaxLifetimeInHours &&
-        !string.IsNullOrWhiteSpace(options.TemplateName);
+        !string.IsNullOrWhiteSpace(options.From);
 }

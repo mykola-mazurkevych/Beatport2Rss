@@ -15,7 +15,7 @@ public sealed class EmailConfirmationOptionsTests
     [InlineData("168", 168)]
     public async Task AddApplication_ShouldBindAndValidateOptionsAtStartup(string lifetime, int expectedLifetime)
     {
-        var configuration = CreateConfiguration(lifetime, "confirmation");
+        var configuration = CreateConfiguration(lifetime, "Beatport2Rss <no-reply@example.test>");
         using var provider = new ServiceCollection().AddApplication(configuration).BuildServiceProvider();
 
         await provider.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken);
@@ -23,16 +23,16 @@ public sealed class EmailConfirmationOptionsTests
 
         Assert.True(options.IsEnabled);
         Assert.Equal(expectedLifetime, options.LifetimeInHours);
-        Assert.Equal("confirmation", options.TemplateName);
+        Assert.Equal("Beatport2Rss <no-reply@example.test>", options.From);
     }
 
     [Theory]
-    [InlineData("23", "confirmation")]
-    [InlineData("169", "confirmation")]
+    [InlineData("23", "Beatport2Rss <no-reply@example.test>")]
+    [InlineData("169", "Beatport2Rss <no-reply@example.test>")]
     [InlineData("24", " ")]
-    public async Task AddApplication_ShouldRejectInvalidOptionsAtStartup(string lifetime, string template)
+    public async Task AddApplication_ShouldRejectInvalidOptionsAtStartup(string lifetime, string from)
     {
-        var configuration = CreateConfiguration(lifetime, template);
+        var configuration = CreateConfiguration(lifetime, from);
         using var provider = new ServiceCollection().AddApplication(configuration).BuildServiceProvider();
 
         await Assert.ThrowsAsync<OptionsValidationException>(
@@ -47,13 +47,13 @@ public sealed class EmailConfirmationOptionsTests
         Assert.Throws<InvalidOperationException>(() => new ServiceCollection().AddApplication(configuration));
     }
 
-    private static IConfiguration CreateConfiguration(string lifetime, string template) =>
+    private static IConfiguration CreateConfiguration(string lifetime, string from) =>
         new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["EmailConfirmationOptions:IsEnabled"] = "true",
                 ["EmailConfirmationOptions:LifetimeInHours"] = lifetime,
-                ["EmailConfirmationOptions:TemplateName"] = template,
+                ["EmailConfirmationOptions:From"] = from,
             })
             .Build();
 }

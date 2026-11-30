@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<body>
+  <main>
+    {{ if recipient_name }}
+    <p>Hello {{ recipient_name | html.escape }},</p>
+    {{ else }}
+    <p>Hello,</p>
+    {{ end }}
+    <p>Please confirm your email address for Beatport2Rss.</p>
+    <p><a href="{{ confirmation_link | html.escape }}">Confirm email address</a></p>
+    <p>This link expires at {{ expires_at | html.escape }} and is valid for {{ lifetime_in_hours }} hours.</p>
+  </main>
+</body>
+</html>

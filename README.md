@@ -51,7 +51,7 @@ Copy-Item .env.example .env
 
 Update `docker/.env` with your Beatport credentials and secure values for the database, RabbitMQ, JWT, and Resend settings. Do not commit this file; local `.env` files are ignored by Git.
 
-Email confirmation is disabled by default until confirmation links are implemented. Its lifetime must be between 24 and 168 hours, and its template name must be nonempty even while disabled.
+Email confirmation is disabled by default until confirmation links are implemented. Its lifetime must be between 24 and 168 hours. Set `EMAIL_CONFIRMATION_FROM` to a sender address on a domain verified with your email provider before enabling confirmation. The subject, HTML, and plain-text content are rendered from Scriban templates embedded in API Infrastructure; no provider-managed template is required. Application requests delivery through `IConfirmationEmailSender` without depending on the rendering engine or email provider.
 
 Start the services in the same terminal:
 

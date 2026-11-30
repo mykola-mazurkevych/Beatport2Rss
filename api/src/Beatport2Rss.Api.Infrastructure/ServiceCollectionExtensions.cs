@@ -6,6 +6,7 @@ using System.Text.Json;
 using Beatport2Rss.Api.Application;
 using Beatport2Rss.Api.Application.Interfaces.Persistence.Repositories;
 using Beatport2Rss.Api.Application.Interfaces.Querying.Paging;
+using Beatport2Rss.Api.Application.Interfaces.Services.Email;
 using Beatport2Rss.Api.Application.Interfaces.Services.Feeds;
 using Beatport2Rss.Api.Application.Interfaces.Services.Misc;
 using Beatport2Rss.Api.Application.Interfaces.Services.Security;
@@ -17,6 +18,7 @@ using Beatport2Rss.Api.Infrastructure.Options;
 using Beatport2Rss.Api.Infrastructure.Persistence;
 using Beatport2Rss.Api.Infrastructure.Persistence.Repositories;
 using Beatport2Rss.Api.Infrastructure.Persistence.Seeders;
+using Beatport2Rss.Api.Infrastructure.Services.Email;
 using Beatport2Rss.Api.Infrastructure.Services.Feeds;
 using Beatport2Rss.Api.Infrastructure.Services.Health;
 using Beatport2Rss.Api.Infrastructure.Services.Misc;
@@ -162,6 +164,7 @@ public static class ServiceCollectionExtensions
 
         private IServiceCollection AddServices() =>
             services
+                .AddTransient<IConfirmationEmailSender, ConfirmationEmailSender>()
                 .AddSingleton<ISlugGenerator, SlugGenerator>()
                 .AddSingleton<ISlugHelper, SlugHelper>();
 
