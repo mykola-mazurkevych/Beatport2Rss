@@ -19,7 +19,10 @@ public static class ServiceCollectionExtensions
             services
                 .ConfigureOptions(configuration)
                 .AddResend()
-                .AddTransient<IEmailClient, ResendEmailClient>();
+                .AddTransient<IEmailClient, ResendEmailClient>()
+                .AddTransient<IEmailSender, EmailSender>()
+                .AddTransient<IEmailTemplateLoader, EmailTemplateLoader>()
+                .AddTransient<IEmailTemplateRenderer, EmailTemplateRenderer>();
         
         private IServiceCollection AddResend()
         {

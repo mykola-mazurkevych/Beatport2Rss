@@ -1,11 +1,11 @@
-﻿namespace Beatport2Rss.Common.Email.Interfaces;
+﻿using Beatport2Rss.Common.Email.Models;
 
-public interface IEmailClient
+namespace Beatport2Rss.Common.Email.Interfaces;
+
+internal interface IEmailClient
 {
     Task SendAsync(
-        string templateName,
-        (string emailAddress, string? displayName) recipient,
-        IReadOnlyDictionary<string, object> variables,
+        EmailMessage emailMessage,
         string? idempotencyKey = null,
         CancellationToken cancellationToken = default);
 }

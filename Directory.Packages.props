@@ -63,6 +63,7 @@
     <PackageVersion Include="PuppeteerSharp" Version="25.18.1" />
     <PackageVersion Include="Quartz.Extensions.Hosting" Version="4.8.1" />
     <PackageVersion Include="Resend" Version="0.29.0" />
+    <PackageVersion Include="Scriban" Version="7.4.0" />
     <PackageVersion Include="Scalar.AspNetCore" Version="3.3.0" />
     <PackageVersion Include="Slugify.Core" Version="5.2.0" />
     <PackageVersion Include="System.IdentityModel.Tokens.Jwt" Version="8.23.0" />

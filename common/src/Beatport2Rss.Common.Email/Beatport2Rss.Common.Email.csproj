@@ -1,7 +1,12 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <InternalsVisibleTo Include="Beatport2Rss.Common.Email.UnitTests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="Resend" />
+    <PackageReference Include="Scriban" />
   </ItemGroup>
 
   <ItemGroup>
