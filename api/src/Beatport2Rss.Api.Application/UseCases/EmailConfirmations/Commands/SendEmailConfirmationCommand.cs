@@ -49,7 +49,7 @@ public sealed class SendEmailConfirmationCommandHandler(
     // ReSharper disable NotAccessedPositionalProperty.Local
     private sealed record ConfirmationEmailData(
         string Sender,
-        (string Address, string? Name) Recipient,
+        (string EmailAddress, string? DisplayName) Recipient,
         string ConfirmationLink,
         DateTimeOffset ExpiresAt,
         int LifetimeInHours) :

@@ -15,7 +15,7 @@ internal sealed class EmailSender(
         CancellationToken cancellationToken = default)
         where TEmailData : EmailData
     {
-        var recipient = new EmailRecipient(emailData.Recipient.emailAddress, emailData.Recipient.displayName);
+        var recipient = new EmailRecipient(emailData.Recipient.EmailAddress, emailData.Recipient.DisplayName);
         var template = await emailTemplateLoader.LoadAsync<TEmailData>(cancellationToken);
         var content = emailTemplateRenderer.Render(template, emailData);
         var message = new EmailMessage(emailData.Sender, recipient, content);
