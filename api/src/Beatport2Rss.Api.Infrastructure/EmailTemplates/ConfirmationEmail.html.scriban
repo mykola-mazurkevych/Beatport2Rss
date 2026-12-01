@@ -9,7 +9,7 @@
     {{ end }}
     <p>Please confirm your email address for Beatport2Rss.</p>
     <p><a href="{{ confirmation_link | html.escape }}">Confirm email address</a></p>
-    <p>This link expires at {{ expires_at | html.escape }} and is valid for {{ lifetime_in_hours }} hours.</p>
+    <p>This link expires at {{ expires_at.utc_date_time | date.to_string "%Y-%m-%d %H:%M UTC" | html.escape }} and is valid for {{ lifetime_in_hours }} hours.</p>
   </main>
 </body>
 </html>

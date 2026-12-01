@@ -35,6 +35,7 @@ public sealed class SendEmailConfirmationCommandTests
         var sender = new Mock<IConfirmationEmailSender>(MockBehavior.Strict);
         sender.Setup(value => value.SendAsync(
                 new ConfirmationEmailData(
+                    "Beatport2Rss <no-reply@example.test>",
                     "user@example.test",
                     "Test, User",
                     "",

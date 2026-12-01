@@ -4,6 +4,6 @@ public interface IConfirmationEmailSender
 {
     Task SendAsync(
         ConfirmationEmailData data,
-        string idempotencyKey,
+        string? idempotencyKey = null,
         CancellationToken cancellationToken = default);
 }

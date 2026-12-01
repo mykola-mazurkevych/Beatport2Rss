@@ -1,8 +1,11 @@
 using Beatport2Rss.Api.Application.Interfaces.Services.Email;
-using Beatport2Rss.Api.Application.Options;
 using Beatport2Rss.Api.Infrastructure.Services.Email;
+using Beatport2Rss.Common.Email;
 using Beatport2Rss.Common.Email.Interfaces;
 using Beatport2Rss.Common.Email.Models;
+
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 
 using Xunit;
 
@@ -16,13 +19,17 @@ public sealed class ConfirmationEmailSenderTests
     public async Task SendAsync_RendersAndSendsConfirmationEmail(string? recipientName)
     {
         var client = new CapturingEmailClient();
-        var sender = new ConfirmationEmailSender(client, Microsoft.Extensions.Options.Options.Create(new EmailConfirmationOptions
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
-            IsEnabled = true,
-            LifetimeInHours = 24,
-            From = "Beatport2Rss <no-reply@example.test>",
-        }));
+            ["ResendOptions:ApiToken"] = "test-token",
+        }).Build();
+        await using var provider = new ServiceCollection().AddEmailClient(configuration).BuildServiceProvider();
+        var sender = new ConfirmationEmailSender(
+            client,
+            provider.GetRequiredService<IEmailTemplateLoader>(),
+            provider.GetRequiredService<IEmailTemplateRenderer>());
         var data = new ConfirmationEmailData(
+            "Beatport2Rss <no-reply@example.test>",
             "user@example.test",
             recipientName,
             "https://example.test/confirm?token=id&source=email",
@@ -33,7 +40,7 @@ public sealed class ConfirmationEmailSenderTests
         await sender.SendAsync(data, "confirmation/123", cancellationToken);
 
         var message = Assert.Single(client.Messages);
-        Assert.Equal("Beatport2Rss <no-reply@example.test>", message.Sender);
+        Assert.Equal(data.Sender, message.Sender);
         Assert.Equal(new EmailRecipient(data.RecipientAddress, recipientName), message.Recipient);
         Assert.Equal("Confirm your Beatport2Rss email address", message.Content.Subject);
         Assert.Contains("href=\"https://example.test/confirm?token=id&amp;source=email\"", message.Content.HtmlBody, StringComparison.Ordinal);

@@ -35,12 +35,11 @@ public sealed class SendEmailConfirmationCommandHandler(
             return;
         }
 
-        List<string?> names = [emailConfirmation.FirstName?.Trim(), emailConfirmation.LastName?.Trim()];
-        var displayName = string.Join(", ", names.Where(name => !string.IsNullOrEmpty(name)));
         await confirmationEmailSender.SendAsync(
             new ConfirmationEmailData(
+                Sender: _emailConfirmationOptions.From,
                 RecipientAddress: emailConfirmation.EmailAddress.Value,
-                RecipientName: string.IsNullOrEmpty(displayName) ? null : displayName,
+                RecipientName: emailConfirmation.RecipientName,
                 ConfirmationLink: "", // TODO: generate
                 emailConfirmation.ExpiresAt,
                 _emailConfirmationOptions.LifetimeInHours),
