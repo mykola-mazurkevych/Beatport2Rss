@@ -64,7 +64,7 @@ public sealed class SendEmailConfirmationCommandTests
             IsEnabled = true,
             LifetimeInHours = 24,
             From = "Beatport2Rss <no-reply@example.test>",
-            ConfirmationEmailUri = new Uri("https://example.test/a&b/confirm-email/"),
+            Uri = new Uri("https://example.test/a&b/confirm-email/"),
         });
 
         await new SendEmailConfirmationCommandHandler(

@@ -39,7 +39,7 @@ public sealed class SendEmailConfirmationCommandHandler(
         var emailData = new ConfirmationEmailData(
             Sender: _emailConfirmationOptions.From,
             Recipient: (emailConfirmation.EmailAddress.Value, emailConfirmation.RecipientName),
-            ConfirmationLink: $"{_emailConfirmationOptions.ConfirmationEmailUri.AbsoluteUri.TrimEnd('/')}/{emailConfirmationId}",
+            ConfirmationLink: $"{_emailConfirmationOptions.Uri.AbsoluteUri.TrimEnd('/')}/{emailConfirmationId}",
             emailConfirmation.ExpiresAt,
             _emailConfirmationOptions.LifetimeInHours);
 

@@ -24,7 +24,7 @@ public sealed class EmailConfirmationOptionsTests
         Assert.True(options.IsEnabled);
         Assert.Equal(expectedLifetime, options.LifetimeInHours);
         Assert.Equal("Beatport2Rss <no-reply@example.test>", options.From);
-        Assert.Equal(new Uri("https://example.test/confirm-email"), options.ConfirmationEmailUri);
+        Assert.Equal(new Uri("https://example.test/confirm-email"), options.Uri);
     }
 
     [Theory]
@@ -70,7 +70,7 @@ public sealed class EmailConfirmationOptionsTests
                 ["EmailConfirmationOptions:IsEnabled"] = "true",
                 ["EmailConfirmationOptions:LifetimeInHours"] = lifetime,
                 ["EmailConfirmationOptions:From"] = from,
-                ["EmailConfirmationOptions:ConfirmationEmailUri"] = confirmationPageUrl,
+                ["EmailConfirmationOptions:Uri"] = confirmationPageUrl,
             })
             .Build();
 }
