@@ -2,7 +2,7 @@
 
 namespace Beatport2Rss.Common.Email.Interfaces;
 
-public interface IEmailClient
+internal interface IEmailClient
 {
     Task SendAsync(
         EmailMessage emailMessage,

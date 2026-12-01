@@ -18,7 +18,7 @@ public sealed class UserPlansSeederTests
             .Options;
         await using var dbContext = new ApiDbContext(options);
 
-        UserPlansSeeder.Seed(dbContext.UserPlans);
+        await UserPlansSeeder.SeedAsync(dbContext.UserPlans, TestContext.Current.CancellationToken);
         await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
         await UserPlansSeeder.SeedAsync(dbContext.UserPlans, TestContext.Current.CancellationToken);
         await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);

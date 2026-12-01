@@ -35,9 +35,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="EmailTemplates\ConfirmationEmail.subject.scriban" LogicalName="Beatport2Rss.Api.Infrastructure.Services.Email.ConfirmationEmailSender.subject.scriban" />
-    <EmbeddedResource Include="EmailTemplates\ConfirmationEmail.html.scriban" LogicalName="Beatport2Rss.Api.Infrastructure.Services.Email.ConfirmationEmailSender.html.scriban" />
-    <EmbeddedResource Include="EmailTemplates\ConfirmationEmail.text.scriban" LogicalName="Beatport2Rss.Api.Infrastructure.Services.Email.ConfirmationEmailSender.text.scriban" />
     <EmbeddedResource Include="Persistence\Views\*.sql" />
     <EmbeddedResource Include="Persistence\Seeders\Data\countries_csv.md.md" /> <!-- https://developers.google.com/public-data/docs/canonical/countries_csv.md.txt -->
   </ItemGroup>

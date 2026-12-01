@@ -24,6 +24,7 @@ public sealed class EmailConfirmationOptionsTests
         Assert.True(options.IsEnabled);
         Assert.Equal(expectedLifetime, options.LifetimeInHours);
         Assert.Equal("Beatport2Rss <no-reply@example.test>", options.From);
+        Assert.Equal(new Uri("https://example.test/confirm-email"), options.ConfirmationEmailUri);
     }
 
     [Theory]
@@ -47,13 +48,29 @@ public sealed class EmailConfirmationOptionsTests
         Assert.Throws<InvalidOperationException>(() => new ServiceCollection().AddApplication(configuration));
     }
 
-    private static IConfiguration CreateConfiguration(string lifetime, string from) =>
+    [Theory]
+    [InlineData("relative/path")]
+    [InlineData("ftp://example.test")]
+    [InlineData("https://example.test/?query=1")]
+    [InlineData("https://example.test/#fragment")]
+    [InlineData("https://user@example.test")]
+    public async Task AddApplication_ShouldRejectInvalidConfirmationEmailUri(string value)
+    {
+        var configuration = CreateConfiguration("24", "sender@example.test", value);
+        using var provider = new ServiceCollection().AddApplication(configuration).BuildServiceProvider();
+
+        await Assert.ThrowsAsync<OptionsValidationException>(
+            () => provider.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken));
+    }
+
+    private static IConfiguration CreateConfiguration(string lifetime, string from, string confirmationPageUrl = "https://example.test/confirm-email") =>
         new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["EmailConfirmationOptions:IsEnabled"] = "true",
                 ["EmailConfirmationOptions:LifetimeInHours"] = lifetime,
                 ["EmailConfirmationOptions:From"] = from,
+                ["EmailConfirmationOptions:ConfirmationEmailUri"] = confirmationPageUrl,
             })
             .Build();
 }

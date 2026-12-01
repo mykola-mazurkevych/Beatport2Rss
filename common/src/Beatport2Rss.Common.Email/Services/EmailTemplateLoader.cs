@@ -8,25 +8,29 @@ namespace Beatport2Rss.Common.Email.Services;
 internal sealed class EmailTemplateLoader :
     IEmailTemplateLoader
 {
-    public async Task<EmailTemplate> LoadAsync<TTemplate>(CancellationToken cancellationToken = default)
+    public async Task<EmailTemplate> LoadAsync<TEmailData>(CancellationToken cancellationToken = default)
+        where TEmailData : EmailData
     {
-        var templateType = typeof(TTemplate);
+        var templateType = typeof(TEmailData);
+        const string suffix = nameof(EmailData);
+        if (!templateType.Name.EndsWith(suffix, StringComparison.Ordinal) || templateType.Name.Length == suffix.Length)
+        {
+            throw new InvalidOperationException($"Email data type '{templateType.FullName}' must have a name ending in '{suffix}' with a non-empty prefix.");
+        }
+
+        var templateName = templateType.Name[..^suffix.Length];
 
         var emailTemplate = new EmailTemplate(
-            Subject: await LoadAsync(templateType, "subject", cancellationToken),
-            Html: await LoadAsync(templateType, "html", cancellationToken),
-            Text: await LoadAsync(templateType, "text", cancellationToken));
+            Subject: await LoadAsync(templateType, templateName, "subject", cancellationToken),
+            Html: await LoadAsync(templateType, templateName, "html", cancellationToken),
+            Text: await LoadAsync(templateType, templateName, "text", cancellationToken));
 
         return emailTemplate;
     }
 
-    private static async Task<Template> LoadAsync(Type templateType, string format, CancellationToken cancellationToken)
+    private static async Task<Template> LoadAsync(Type templateType, string templateName, string format, CancellationToken cancellationToken)
     {
-        var templateTypeName =
-            templateType.FullName ??
-            throw new ArgumentException("Email template resource type must have a full name.", nameof(templateType));
-
-        var sourceFilePath = $"{templateTypeName}.{format}.scriban";
+        var sourceFilePath = $"{templateType.Assembly.GetName().Name}.EmailTemplates.{templateName}.{format}.scriban";
         await using var stream =
             templateType.Assembly.GetManifestResourceStream(sourceFilePath) ??
             throw new InvalidOperationException($"Embedded email template resource '{sourceFilePath}' was not found.");

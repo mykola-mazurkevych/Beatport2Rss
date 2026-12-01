@@ -2,8 +2,8 @@
 <html lang="en">
 <body>
   <main>
-    {{ if recipient_name }}
-    <p>Hello {{ recipient_name | html.escape }},</p>
+    {{ if recipient.item2 }}
+    <p>Hello {{ recipient.item2 | html.escape }},</p>
     {{ else }}
     <p>Hello,</p>
     {{ end }}

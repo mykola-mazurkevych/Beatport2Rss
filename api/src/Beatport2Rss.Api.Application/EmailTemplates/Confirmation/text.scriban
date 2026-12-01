@@ -1,4 +1,4 @@
-{{ if recipient_name }}Hello {{ recipient_name }},{{ else }}Hello,{{ end }}
+{{ if recipient.item2 }}Hello {{ recipient.item2 }},{{ else }}Hello,{{ end }}
 
 Please confirm your email address for Beatport2Rss:
 {{ confirmation_link }}

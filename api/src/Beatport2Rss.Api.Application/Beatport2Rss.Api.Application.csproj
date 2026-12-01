@@ -15,6 +15,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="EmailTemplates\**\*.scriban" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="FluentResults" />
     <PackageReference Include="Mediator.Abstractions" />
     <PackageReference Include="Mediator.SourceGenerator">
@@ -26,6 +30,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\..\common\src\Beatport2Rss.Common.Beatport\Beatport2Rss.Common.Beatport.csproj" />
     <ProjectReference Include="..\..\..\common\src\Beatport2Rss.Common.BeatportTokenProvider\Beatport2Rss.Common.BeatportTokenProvider.csproj" />
+    <ProjectReference Include="..\..\..\common\src\Beatport2Rss.Common.Email\Beatport2Rss.Common.Email.csproj" />
     <ProjectReference Include="..\..\..\common\src\Beatport2Rss.Common.EntityFrameworkCore\Beatport2Rss.Common.EntityFrameworkCore.csproj" />
     <ProjectReference Include="..\..\..\common\src\Beatport2Rss.Common.FluentResults\Beatport2Rss.Common.FluentResults.csproj" />
     <ProjectReference Include="..\..\..\common\src\Beatport2Rss.Common.IntegrationEvents\Beatport2Rss.Common.IntegrationEvents.csproj" />

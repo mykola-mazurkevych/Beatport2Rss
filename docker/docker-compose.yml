@@ -188,6 +188,7 @@ services:
       - EmailConfirmationOptions__IsEnabled=${EMAIL_CONFIRMATION_IS_ENABLED}
       - EmailConfirmationOptions__LifetimeInHours=${EMAIL_CONFIRMATION_LIFETIME_IN_HOURS}
       - EmailConfirmationOptions__From=${EMAIL_CONFIRMATION_FROM}
+      - EmailConfirmationOptions__ConfirmationEmailUri=${CONFIRMATION_EMAIL_URI}
     depends_on:
       postgres:
         condition: service_healthy

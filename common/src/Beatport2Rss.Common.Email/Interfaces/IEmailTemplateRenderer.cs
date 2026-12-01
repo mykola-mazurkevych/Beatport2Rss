@@ -2,7 +2,7 @@ using Beatport2Rss.Common.Email.Models;
 
 namespace Beatport2Rss.Common.Email.Interfaces;
 
-public interface IEmailTemplateRenderer
+internal interface IEmailTemplateRenderer
 {
-    EmailContent Render(EmailTemplate emailTemplate, object model);
+    EmailContent Render(EmailTemplate emailTemplate, object emailData);
 }
