@@ -53,7 +53,7 @@ Update `docker/.env` with your Beatport credentials and secure values for the da
 
 ### Administrator configuration
 
-Set `ADMIN_EMAIL_ADDRESS` in the local `docker/.env` file to the administrator account's email address. Compose passes it to the API as `Admin__EmailAddress`. For local development outside Compose, set `Admin__EmailAddress` in the API process environment; a `.env` file is not automatically loaded by the application. In deployment, set `Admin__EmailAddress` through the hosting environment. Leave it unset to disable administrator access.
+Set `ADMIN_EMAIL_ADDRESS` in the local `docker/.env` file to the administrator account's email address. Compose passes it to the API as `Admin__EmailAddress`. For local development outside Compose, set `Admin__EmailAddress` in the API process environment; a `.env` file is not automatically loaded by the application. In deployment, set `Admin__EmailAddress` through the hosting environment. Leave it unset to prevent new administrator claims from being issued.
 
 Create the account through normal registration and confirm its email before signing in as administrator. The configured address identifies an account; it is not an authentication credential. Confirmation must apply to the account's current email address. The confirmation-completion endpoint is being developed separately; until it is available, a newly registered account cannot complete this setup.
 

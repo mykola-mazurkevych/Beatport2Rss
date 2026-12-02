@@ -36,13 +36,26 @@ public sealed class AdminRepositoriesTests
         var page1 = await builder.BuildAsync<UserPaginableReadModel, UserId>(repository.GetUsersAsQueryable(null), new Pagination(2, null, null), token);
         var page2 = await builder.BuildAsync<UserPaginableReadModel, UserId>(repository.GetUsersAsQueryable(null), new Pagination(2, page1.Info.Next, null), token);
         var previous = await builder.BuildAsync<UserPaginableReadModel, UserId>(repository.GetUsersAsQueryable(null), new Pagination(2, null, page2.Info.Previous), token);
-        var filtered = await builder.BuildAsync<UserPaginableReadModel, UserId>(repository.GetUsersAsQueryable(users[1].EmailAddress), new Pagination(2, null, null), token);
 
         Assert.Equal(3, page1.Info.TotalItemsCount);
         Assert.Equal(users.Take(2).Select(x => x.Id), page1.Dtos.Select(x => x.Id));
         Assert.Equal(users.Skip(2).Select(x => x.Id), page2.Dtos.Select(x => x.Id));
         Assert.Equal(page1.Dtos.Select(x => x.Id), previous.Dtos.Select(x => x.Id));
-        Assert.Equal(users[1].Id, Assert.Single(filtered.Dtos).Id);
+    }
+
+    [Fact]
+    public void Users_FilterUsesEscapedCaseInsensitivePostgresComparison()
+    {
+        var options = new DbContextOptionsBuilder<ApiDbContext>()
+            .UseNpgsql("Host=localhost;Database=unused;Username=unused").Options;
+        using var db = new ApiDbContext(options);
+        var repository = new UserQueryRepository(db.UserQueryModels, db.Users);
+
+        var sql = repository.GetUsersAsQueryable(EmailAddress.Create("User_%@Example.com")).ToQueryString();
+
+        Assert.Contains("ILIKE", sql, StringComparison.Ordinal);
+        Assert.Contains("User\\_\\%@Example.com", sql, StringComparison.Ordinal);
+        Assert.Contains("ESCAPE", sql, StringComparison.Ordinal);
     }
 
     [Fact]

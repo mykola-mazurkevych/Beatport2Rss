@@ -39,6 +39,7 @@ using Beatport2Rss.Common.Wolverine.Extensions;
 using RssFeedService;
 
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
@@ -163,7 +164,9 @@ public static class ServiceCollectionExtensions
         public IServiceCollection AddAdministratorAuthorization()
         {
             services.AddAuthorization(options => options.AddPolicy("Administrator", policy =>
-                policy.RequireAuthenticatedUser().RequireClaim("administrator", "true")));
+                policy.RequireAuthenticatedUser().RequireClaim("administrator", "true")
+                    .AddRequirements(new AdministratorAccountStatusRequirement())));
+            services.AddScoped<IAuthorizationHandler, AdministratorAccountStatusHandler>();
             return services;
         }
 

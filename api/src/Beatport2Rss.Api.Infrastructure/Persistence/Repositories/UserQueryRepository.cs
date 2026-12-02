@@ -20,8 +20,14 @@ internal sealed class UserQueryRepository(
         var query = users.AsNoTracking().AsQueryable();
         if (emailAddress.HasValue)
         {
-            var value = emailAddress.Value;
-            query = query.Where(user => user.EmailAddress == value);
+            var value = emailAddress.Value.Value;
+            var pattern = value.Replace("\\", "\\\\", StringComparison.Ordinal)
+                .Replace("%", "\\%", StringComparison.Ordinal)
+                .Replace("_", "\\_", StringComparison.Ordinal);
+            query = users.FromSql($"""
+                SELECT * FROM "api"."Users"
+                WHERE "EmailAddress" ILIKE {pattern} ESCAPE '\'
+                """).AsNoTracking();
         }
 
         return query.Select(user => new UserPaginableReadModel
