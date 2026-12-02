@@ -79,7 +79,7 @@ The current API and web behavior is:
 - Authenticated `POST /email-confirmations` takes no body and uses the caller's user ID, not a supplied user ID. A 202 means the new confirmation and delivery event were durably accepted, not that email was delivered. Disabled delivery returns 422; a missing user returns 404. Each request creates a fresh link without invalidating earlier unexpired links.
 - The localized `/confirm-email/{id}` page checks the link with GET after becoming interactive; opening it does not confirm anything. An explicit button click sends `PUT /email-confirmations/{id}` with `{"confirmed":true}` and expects 204. **This PUT endpoint is not implemented in the current `main` API**, so the page cannot complete confirmation until the missing backend functionality is reconciled from the feature branch. Uncertain PUT outcomes require a status check before retrying.
 
-The authenticated `PUT /users/current/status` endpoint is temporary and **for testing only, not production-safe**. Account, reminder, and resend UI, resend throttling, admin management ([#122](https://github.com/mykola-mazurkevych/Beatport2Rss/issues/122)), and reverification after changing an email address are deferred.
+The temporary `PUT /users/current/status` endpoint requires administrator authorization and rejects updates: the existing status model cannot safely distinguish confirmed from unconfirmed email addresses. Status-transition behavior needs a separate decision. Account, reminder, and resend UI, resend throttling, and reverification after changing an email address are deferred.
 
 Start the services in the same terminal:
 
@@ -134,7 +134,7 @@ dotnet run --project .\web\src\Beatport2Rss.Web\Beatport2Rss.Web.csproj
 ```
 
 The frontend can start independently of the API, but confirmation link checks require it. Compose configures the web container's `ApiBaseUrl` as `http://api:8080`; outside Compose, configure `ApiBaseUrl` for your API (the default is `http://localhost:5162`). This internal API address is separate from the public `EMAIL_CONFIRMATION_URI`.
-The `/register` and `/login` pages are informational placeholders. Use the shared language switch to choose English or Ukrainian; the choice is remembered in the browser.
+The `/register` page is an informational placeholder. Use the shared language switch to choose English or Ukrainian; the choice is remembered in the browser.
 
 ## Build and tests
 
