@@ -184,6 +184,7 @@ services:
       - JwtOptions__SigningKey=${JWT_SIGNING_KEY}
       - JwtOptions__ExpiresIn=${JWT_EXPIRES_IN}
       - RefreshTokenOptions__ExpiresIn=${REFRESH_TOKEN_EXPIRES_IN}
+      - Admin__EmailAddress=${ADMIN_EMAIL_ADDRESS:-}
       - ResendOptions__ApiToken=${RESEND_API_TOKEN}
       - EmailConfirmationOptions__IsEnabled=${EMAIL_CONFIRMATION_IS_ENABLED}
       - EmailConfirmationOptions__LifetimeInHours=${EMAIL_CONFIRMATION_LIFETIME_IN_HOURS}
