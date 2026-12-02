@@ -33,6 +33,7 @@ internal sealed class UpdateSessionCommandValidator :
 internal sealed class UpdateSessionCommandHandler(
     IClock clock,
     IAccessTokenService accessTokenService,
+    IAdminIdentityService adminIdentityService,
     IRefreshTokenService refreshTokenService,
     ISessionCommandRepository sessionCommandRepository,
     IUserQueryRepository userQueryRepository,
@@ -57,7 +58,8 @@ internal sealed class UpdateSessionCommandHandler(
             return Result.Unauthorized("The provided refresh token is invalid or has expired.");
         }
 
-        (AccessToken accessToken, int expiresIn) = accessTokenService.Generate(userAuthDetails, command.SessionId);
+        var isAdministrator = await adminIdentityService.IsAdministratorAsync(userAuthDetails.Id, cancellationToken);
+        (AccessToken accessToken, int expiresIn) = accessTokenService.Generate(userAuthDetails, command.SessionId, isAdministrator);
         (RefreshToken newRefreshToken, DateTimeOffset expiresAt) = refreshTokenService.Generate();
 
         session.Refresh(refreshTokenService.Hash(newRefreshToken), expiresAt);

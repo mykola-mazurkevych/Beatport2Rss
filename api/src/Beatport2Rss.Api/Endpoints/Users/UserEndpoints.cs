@@ -23,7 +23,15 @@ internal static class UserEndpoints
                 .HasApiVersion(ApiVersionsContainer.V1)
                 .WithTags("Users");
 
-            ////groupBuilder.MapGet("", ...); // Load all users (for admin?)
+            groupBuilder
+                .MapGet("", ListUsersEndpointHandler.Handle)
+                .WithName(UserEndpointNames.List)
+                .WithSummary("List users")
+                .RequireAuthorization("Administrator")
+                .Produces<IEnumerable<AdminUserResponse>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)
+                .Produces<ProblemDetails>(StatusCodes.Status400BadRequest, MediaTypeNames.Application.Json)
+                .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized, MediaTypeNames.Application.Json)
+                .Produces<ProblemDetails>(StatusCodes.Status403Forbidden, MediaTypeNames.Application.Json);
 
             groupBuilder
                 .MapPost("", CreateUserEndpointHandler.Handle)
@@ -79,18 +87,29 @@ internal static class UserEndpoints
                 .Produces<ProblemDetails>(StatusCodes.Status400BadRequest, MediaTypeNames.Application.Json)
                 .Produces<ProblemDetails>(StatusCodes.Status500InternalServerError, MediaTypeNames.Application.Json);
 
-            // Temporary
             groupBuilder
                 .MapPut("/current/status", UpdateCurrentUserStatusEndpointHandler.Handle)
                 .WithName(UserEndpointNames.UpdateCurrentStatus)
-                .WithDescription("Update current user status (temporary for testing)")
+                .WithDescription("Status updates are disabled pending email verification")
                 .WithSummary("Update Status")
+                .RequireAuthorization("Administrator")
                 .Accepts<UpdateUserStatusRequest>(MediaTypeNames.Application.Json)
                 .Produces(StatusCodes.Status204NoContent)
                 .Produces<ProblemDetails>(StatusCodes.Status400BadRequest, MediaTypeNames.Application.Json)
+                .Produces<ProblemDetails>(StatusCodes.Status409Conflict, MediaTypeNames.Application.Json)
                 .Produces<ProblemDetails>(StatusCodes.Status500InternalServerError, MediaTypeNames.Application.Json);
 
-            //// groupBuilder.MapPut("/{id:guid}", ...); // Update user by id (by admin?)
+            groupBuilder
+                .MapPut("/{id}/plan", UpdateUserPlanEndpointHandler.Handle)
+                .WithName(UserEndpointNames.UpdatePlan)
+                .WithSummary("Assign user plan")
+                .RequireAuthorization("Administrator")
+                .Accepts<UpdateUserPlanRequest>(MediaTypeNames.Application.Json)
+                .Produces(StatusCodes.Status204NoContent)
+                .Produces<ProblemDetails>(StatusCodes.Status400BadRequest, MediaTypeNames.Application.Json)
+                .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized, MediaTypeNames.Application.Json)
+                .Produces<ProblemDetails>(StatusCodes.Status403Forbidden, MediaTypeNames.Application.Json)
+                .Produces<ProblemDetails>(StatusCodes.Status404NotFound, MediaTypeNames.Application.Json);
 
             groupBuilder
                 .MapDelete("/current", DeleteCurrentUserEndpointHandler.Handle)
@@ -107,9 +126,10 @@ internal static class UserEndpoints
                 .WithName(UserEndpointNames.Delete)
                 .WithDescription("Delete a user by its id")
                 .WithSummary("Delete")
-                .RequireAuthorization(p => p.RequireRole("admin")) // TODO: implement
+                .RequireAuthorization("Administrator")
                 .Produces(StatusCodes.Status204NoContent)
                 .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized, MediaTypeNames.Application.Json)
+                .Produces<ProblemDetails>(StatusCodes.Status403Forbidden, MediaTypeNames.Application.Json)
                 .Produces<ProblemDetails>(StatusCodes.Status404NotFound, MediaTypeNames.Application.Json)
                 .Produces<ProblemDetails>(StatusCodes.Status500InternalServerError, MediaTypeNames.Application.Json);
 

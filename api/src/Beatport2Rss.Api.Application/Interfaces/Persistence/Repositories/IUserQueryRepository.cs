@@ -6,6 +6,8 @@ namespace Beatport2Rss.Api.Application.Interfaces.Persistence.Repositories;
 
 public interface IUserQueryRepository
 {
+    IQueryable<UserPaginableReadModel> GetUsersAsQueryable(EmailAddress? emailAddress);
+
     Task<bool> ExistsAsync(
         UserId userId,
         CancellationToken cancellationToken = default);

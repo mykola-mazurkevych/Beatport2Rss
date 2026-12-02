@@ -39,6 +39,7 @@ internal sealed class CreateSessionCommandValidator :
 
 internal sealed class CreateSessionCommandHandler(
     IAccessTokenService accessTokenService,
+    IAdminIdentityService adminIdentityService,
     IClock clock,
     IRefreshTokenService refreshTokenService,
     IPasswordHasher passwordHasher,
@@ -61,7 +62,8 @@ internal sealed class CreateSessionCommandHandler(
         }
 
         var sessionId = SessionId.Create(Guid.CreateVersion7());
-        (AccessToken accessToken, int expiresIn) = accessTokenService.Generate(userAuthDetails, sessionId);
+        var isAdministrator = await adminIdentityService.IsAdministratorAsync(userAuthDetails.Id, cancellationToken);
+        (AccessToken accessToken, int expiresIn) = accessTokenService.Generate(userAuthDetails, sessionId, isAdministrator);
         (RefreshToken refreshToken, DateTimeOffset expiresAt) = refreshTokenService.Generate();
         var refreshTokenHash = refreshTokenService.Hash(refreshToken);
 

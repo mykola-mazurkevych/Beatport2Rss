@@ -1,5 +1,6 @@
 using Beatport2Rss.Api.Application.Interfaces.Messages;
 using Beatport2Rss.Api.Application.Interfaces.Persistence.Repositories;
+using Beatport2Rss.Api.Application.Interfaces.Services.Security;
 using Beatport2Rss.Common.Domain.Common;
 using Beatport2Rss.Common.Domain.Users;
 using Beatport2Rss.Common.EntityFrameworkCore.Persistence.Interfaces;
@@ -30,6 +31,7 @@ internal sealed class UpdateUserEmailAddressCommandValidator :
 
 internal sealed class UpdateUserEmailAddressCommandHandler(
     IUserCommandRepository userCommandRepository,
+    IAdminIdentityService adminIdentityService,
     IUnitOfWork unitOfWork) :
     ICommandHandler<UpdateUserEmailAddressCommand, Result>
 {
@@ -39,16 +41,21 @@ internal sealed class UpdateUserEmailAddressCommandHandler(
     {
         var emailAddress = EmailAddress.Create(command.EmailAddress);
 
-        if (await userCommandRepository.ExistsExceptAsync(emailAddress, command.UserId, cancellationToken))
-        {
-            return Result.Conflict($"Email address '{emailAddress}' already taken.");
-        }
-
         var user = await userCommandRepository.LoadAsync(command.UserId, cancellationToken);
 
         if (user.EmailAddress == emailAddress)
         {
             return Result.Ok();
+        }
+
+        if (await adminIdentityService.IsAdministratorAsync(user.Id, cancellationToken))
+        {
+            return Result.Conflict("An administrator cannot change their email address.");
+        }
+
+        if (await userCommandRepository.ExistsExceptAsync(emailAddress, command.UserId, cancellationToken))
+        {
+            return Result.Conflict($"Email address '{emailAddress}' already taken.");
         }
 
         user.UpdateEmailAddress(emailAddress);

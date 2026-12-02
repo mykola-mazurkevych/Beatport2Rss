@@ -1,0 +1,12 @@
+.admin-form {
+    display: grid;
+    gap: 0.6rem;
+    margin: 1.5rem 0;
+    max-width: 28rem;
+}
+
+.admin-form input,
+.admin-form button {
+    font: inherit;
+    padding: 0.5rem;
+}

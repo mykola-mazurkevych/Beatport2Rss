@@ -72,4 +72,7 @@ public sealed class User :
 
     public void UpdateCountry(CountryCode? countryCode) =>
         CountryCode = countryCode;
+
+    public void UpdatePlan(UserPlanId userPlanId) =>
+        UserPlanId = userPlanId;
 }

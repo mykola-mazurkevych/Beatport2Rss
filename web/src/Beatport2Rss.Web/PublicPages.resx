@@ -10,6 +10,26 @@
   <data name="RegisterMessage" xml:space="preserve"><value>Registration is coming soon.</value></data>
   <data name="LoginTitle" xml:space="preserve"><value>Sign in</value></data>
   <data name="LoginMessage" xml:space="preserve"><value>Sign-in is coming soon.</value></data>
+  <data name="LoginAdminMessage" xml:space="preserve"><value>Administrator sign-in</value></data>
+  <data name="LoginError" xml:space="preserve"><value>Sign-in failed or administrator access is unavailable.</value></data>
+  <data name="Email" xml:space="preserve"><value>Email address</value></data>
+  <data name="Password" xml:space="preserve"><value>Password</value></data>
+  <data name="Logout" xml:space="preserve"><value>Sign out</value></data>
+  <data name="AdminTitle" xml:space="preserve"><value>Administration</value></data>
+  <data name="AdminSignInRequired" xml:space="preserve"><value>Administrator sign-in is required.</value></data>
+  <data name="AdminUnavailable" xml:space="preserve"><value>Administration is unavailable. Please try again later.</value></data>
+  <data name="AdminLookup" xml:space="preserve"><value>Find a user by email address</value></data>
+  <data name="AdminSearch" xml:space="preserve"><value>Search</value></data>
+  <data name="AdminNoResults" xml:space="preserve"><value>No user found.</value></data>
+  <data name="AdminStatus" xml:space="preserve"><value>Account status</value></data>
+  <data name="AdminStatusPending" xml:space="preserve"><value>Pending</value></data>
+  <data name="AdminStatusActive" xml:space="preserve"><value>Active</value></data>
+  <data name="AdminStatusInactive" xml:space="preserve"><value>Inactive</value></data>
+  <data name="AdminCurrentPlan" xml:space="preserve"><value>Current plan</value></data>
+  <data name="AdminChoosePlan" xml:space="preserve"><value>Plan</value></data>
+  <data name="AdminAssign" xml:space="preserve"><value>Assign plan</value></data>
+  <data name="AdminSaved" xml:space="preserve"><value>Plan assigned.</value></data>
+  <data name="AdminSaveError" xml:space="preserve"><value>Could not assign the plan. Please try again.</value></data>
   <data name="BackToHome" xml:space="preserve"><value>Back to home</value></data>
   <data name="NotFoundTitle" xml:space="preserve"><value>Page not found</value></data>
   <data name="NotFoundMessage" xml:space="preserve"><value>The page you are looking for may have moved or no longer exists.</value></data>

@@ -155,8 +155,15 @@ public static class ServiceCollectionExtensions
                     };
                 });
 
-            services.AddAuthorization();
+            services.AddAdministratorAuthorization();
 
+            return services;
+        }
+
+        public IServiceCollection AddAdministratorAuthorization()
+        {
+            services.AddAuthorization(options => options.AddPolicy("Administrator", policy =>
+                policy.RequireAuthenticatedUser().RequireClaim("administrator", "true")));
             return services;
         }
 
@@ -186,6 +193,7 @@ public static class ServiceCollectionExtensions
                 .AddTransient(provider => provider.GetRequiredService<ApiDbContext>().Tags)
                 .AddTransient(provider => provider.GetRequiredService<ApiDbContext>().UserQueryModels.AsNoTracking())
                 .AddTransient(provider => provider.GetRequiredService<ApiDbContext>().Users)
+                .AddTransient(provider => provider.GetRequiredService<ApiDbContext>().UserPlans)
                 .AddTransient<IEmailConfirmationCommandRepository, EmailConfirmationCommandRepository>()
                 .AddTransient<IEmailConfirmationQueryRepository, EmailConfirmationQueryRepository>()
                 .AddTransient<IFeedCommandRepository, FeedCommandRepository>()
@@ -197,17 +205,20 @@ public static class ServiceCollectionExtensions
                 .AddTransient<ITagCommandRepository, TagCommandRepository>()
                 .AddTransient<ITagQueryRepository, TagQueryRepository>()
                 .AddTransient<IUserCommandRepository, UserCommandRepository>()
+                .AddTransient<IUserPlanRepository, UserPlanRepository>()
                 .AddTransient<IUserQueryRepository, UserQueryRepository>();
 
         private IServiceCollection AddSecurityServices() =>
             services
                 .AddSingleton<IAccessTokenService, JwtService>()
+                .AddScoped<IAdminIdentityService, AdminIdentityService>()
                 .AddSingleton<IPasswordHasher, BCryptPasswordHasher>()
                 .AddSingleton<IRefreshTokenService, RefreshTokenService>();
 
         private IServiceCollection ConfigureOptions(IConfiguration configuration) =>
             services
                 .Configure<JsonSerializerOptions>(static options => options.Configure())
+                .Configure<AdminOptions>(configuration.GetSection("Admin"))
                 .Configure<JwtOptions>(options => configuration.GetSection(nameof(JwtOptions)).Bind(options))
                 .Configure<RefreshTokenOptions>(options => configuration.GetSection(nameof(RefreshTokenOptions)).Bind(options));
     }

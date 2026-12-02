@@ -1,4 +1,5 @@
 using Beatport2Rss.Web.Components;
+using Beatport2Rss.Web.Administration;
 using Beatport2Rss.Web.EmailConfirmations;
 using Microsoft.AspNetCore.Localization;
 
@@ -8,6 +9,9 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Logging.AddFilter("Microsoft.AspNetCore.Hosting.Diagnostics", LogLevel.Warning);
 
 builder.Services.AddHealthChecks();
+builder.Services.AddMemoryCache();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddSingleton<AdminSessionStore>();
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents(options => options.DetailedErrors = false);
 builder.Services.AddLocalization();
@@ -42,6 +46,18 @@ builder.Services.AddHttpClient<EmailConfirmationClient>(client =>
     })
     .RemoveAllLoggers();
 
+builder.Services.AddHttpClient<AdminApiClient>(client =>
+    {
+        client.BaseAddress = new Uri($"{apiAddress.AbsoluteUri.TrimEnd('/')}/");
+        client.Timeout = TimeSpan.FromSeconds(10);
+    })
+    .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+    {
+        AllowAutoRedirect = false,
+        UseCookies = false
+    })
+    .RemoveAllLoggers();
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
@@ -55,7 +71,10 @@ if (!app.Environment.IsDevelopment())
 app.Use(async (context, next) =>
 {
     var sensitive = context.Request.Path.StartsWithSegments("/confirm-email", StringComparison.OrdinalIgnoreCase)
-        || context.Request.Path.StartsWithSegments("/_blazor", StringComparison.OrdinalIgnoreCase);
+        || context.Request.Path.StartsWithSegments("/_blazor", StringComparison.OrdinalIgnoreCase)
+        || context.Request.Path.StartsWithSegments("/admin", StringComparison.OrdinalIgnoreCase)
+        || context.Request.Path.StartsWithSegments("/login", StringComparison.OrdinalIgnoreCase)
+        || context.Request.Path.StartsWithSegments("/auth", StringComparison.OrdinalIgnoreCase);
 
     context.Response.OnStarting(() =>
     {
@@ -122,6 +141,7 @@ app.Use(async (context, next) =>
 
 app.UseAntiforgery();
 
+app.MapAdminAuthentication();
 app.MapHealthChecks("/health");
 app.MapStaticAssets();
 app.MapRazorComponents<App>()
@@ -134,4 +154,3 @@ internal static partial class ProgramLoggerMessages
     [LoggerMessage(Level = LogLevel.Error, Message = "Confirmation web request failed ({ExceptionType}); trace {TraceId}.")]
     public static partial void ConfirmationRequestFailed(ILogger logger, string exceptionType, string traceId);
 }
-

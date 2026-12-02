@@ -5,5 +5,5 @@ namespace Beatport2Rss.Api.Application.Interfaces.Services.Security;
 
 public interface IAccessTokenService
 {
-    (AccessToken AccessToken, int ExpiresIn) Generate(IUserAuthDetails userAuthDetails, SessionId sessionId);
+    (AccessToken AccessToken, int ExpiresIn) Generate(IUserAuthDetails userAuthDetails, SessionId sessionId, bool isAdministrator);
 }

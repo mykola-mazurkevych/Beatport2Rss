@@ -1,0 +1,136 @@
+@page "/admin"
+@using System.Net
+@using System.Text.Json
+@using Beatport2Rss.Web.Administration
+@inject IStringLocalizer<PublicPages> Text
+@inject IHttpContextAccessor ContextAccessor
+@inject AdminSessionStore Sessions
+@inject AdminApiClient Api
+
+<PageTitle>@Text["AdminTitle"]</PageTitle>
+<h1>@Text["AdminTitle"]</h1>
+
+@if (_unauthorized)
+{
+    <p>@Text["AdminSignInRequired"] <a href="/login">@Text["LoginTitle"]</a></p>
+}
+else if (_unavailable)
+{
+    <p role="alert">@Text["AdminUnavailable"]</p>
+}
+else
+{
+    <form method="post" action="/auth/logout" data-enhance="false">
+        <AntiforgeryToken />
+        <button type="submit">@Text["Logout"]</button>
+    </form>
+    <form method="get" action="/admin" data-enhance="false" class="admin-form">
+        <label for="lookup">@Text["AdminLookup"]</label>
+        <input id="lookup" name="email" type="email" value="@Email" required />
+        <button type="submit">@Text["AdminSearch"]</button>
+    </form>
+
+    @if (Result == "saved")
+    {
+        <p role="status">@Text["AdminSaved"]</p>
+    }
+    else if (Result == "error")
+    {
+        <p role="alert">@Text["AdminSaveError"]</p>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(Email))
+    {
+        @if (_users.Length == 0)
+        {
+            <p>@Text["AdminNoResults"]</p>
+        }
+        @foreach (var user in _users)
+        {
+            <section class="admin-user">
+                <h2>@user.EmailAddress</h2>
+                <p>@user.FirstName @user.LastName</p>
+                <p>@Text["AdminStatus"]: @Text[$"AdminStatus{user.Status}"]</p>
+                <p>@Text["AdminCurrentPlan"]: @(_plans.FirstOrDefault(plan => plan.Id == user.UserPlanId)?.Name ?? user.UserPlanId.ToString())</p>
+                <form method="post" action="/admin/assign" data-enhance="false" class="admin-form">
+                    <AntiforgeryToken />
+                    <input type="hidden" name="userId" value="@user.Id" />
+                    <input type="hidden" name="email" value="@Email" />
+                    <label for="plan-@user.Id">@Text["AdminChoosePlan"]</label>
+                    <select id="plan-@user.Id" name="planId" required>
+                        @foreach (var plan in _plans)
+                        {
+                            <option value="@plan.Id" selected="@(plan.Id == user.UserPlanId)">@plan.Name</option>
+                        }
+                    </select>
+                    <button type="submit" disabled="@(_plans.Length == 0)">@Text["AdminAssign"]</button>
+                </form>
+            </section>
+        }
+    }
+}
+
+@code {
+    [SupplyParameterFromQuery(Name = "email")]
+    public string? Email { get; set; }
+
+    [SupplyParameterFromQuery(Name = "result")]
+    public string? Result { get; set; }
+
+    private bool _unauthorized;
+    private bool _unavailable;
+    private AdminUser[] _users = [];
+    private AdminPlan[] _plans = [];
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var context = ContextAccessor.HttpContext;
+        var token = context is null ? null : Sessions.Get(context);
+        if (token is null)
+        {
+            _unauthorized = true;
+            return;
+        }
+
+        try
+        {
+            var (status, plans) = await Api.GetAsync<AdminPlan[]>("user-plans", token, context!.RequestAborted);
+            if (status is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
+            {
+                Sessions.Remove(context);
+                _unauthorized = true;
+                return;
+            }
+
+            if (status != HttpStatusCode.OK || plans is null)
+            {
+                _unavailable = true;
+                return;
+            }
+
+            _plans = plans;
+            if (!string.IsNullOrWhiteSpace(Email))
+            {
+                var (userStatus, users) = await Api.GetAsync<AdminUser[]>($"users?email={Uri.EscapeDataString(Email)}", token, context.RequestAborted);
+                if (userStatus is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
+                {
+                    Sessions.Remove(context);
+                    _unauthorized = true;
+                    return;
+                }
+
+                if (userStatus != HttpStatusCode.OK || users is null)
+                {
+                    _unavailable = true;
+                    return;
+                }
+
+                _users = users;
+            }
+        }
+        catch (Exception exception) when (exception is HttpRequestException or OperationCanceledException or JsonException)
+        {
+            _unavailable = true;
+        }
+    }
+}

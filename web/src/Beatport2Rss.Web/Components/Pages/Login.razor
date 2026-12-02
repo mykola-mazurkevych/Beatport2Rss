@@ -4,6 +4,23 @@
 <PageTitle>@Text["LoginTitle"]</PageTitle>
 <h1>@Text["LoginTitle"]</h1>
 
-<p>@Text["LoginMessage"]</p>
+@if (Error is not null)
+{
+    <p role="alert">@Text["LoginError"]</p>
+}
+<p>@Text["LoginAdminMessage"]</p>
+<form method="post" action="/auth/login" data-enhance="false" class="admin-form">
+    <AntiforgeryToken />
+    <label for="email">@Text["Email"]</label>
+    <input id="email" name="email" type="email" autocomplete="username" required />
+    <label for="password">@Text["Password"]</label>
+    <input id="password" name="password" type="password" autocomplete="current-password" required />
+    <button type="submit">@Text["LoginTitle"]</button>
+</form>
 <p><a href="/">@Text["BackToHome"]</a></p>
 <p><a href="/register">@Text["RegisterTitle"]</a></p>
+
+@code {
+    [SupplyParameterFromQuery(Name = "error")]
+    public string? Error { get; set; }
+}

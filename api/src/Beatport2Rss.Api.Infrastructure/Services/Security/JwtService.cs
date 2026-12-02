@@ -21,7 +21,7 @@ internal sealed class JwtService(
 {
     private readonly JwtOptions _jwtOptions = jwtOptions.Value;
 
-    public (AccessToken AccessToken, int ExpiresIn) Generate(IUserAuthDetails userAuthDetails, SessionId sessionId)
+    public (AccessToken AccessToken, int ExpiresIn) Generate(IUserAuthDetails userAuthDetails, SessionId sessionId, bool isAdministrator)
     {
         var issuedAt = clock.UtcNow;
 
@@ -34,6 +34,11 @@ internal sealed class JwtService(
             new(JwtRegisteredClaimNames.Sid, sessionId.ToString()),
             new(JwtRegisteredClaimNames.Iat, issuedAt.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture), ClaimValueTypes.Integer64),
         };
+
+        if (isAdministrator)
+        {
+            claims.Add(new Claim("administrator", "true", ClaimValueTypes.Boolean));
+        }
 
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_jwtOptions.SigningKey));
         var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);

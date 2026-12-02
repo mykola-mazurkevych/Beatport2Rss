@@ -80,6 +80,7 @@ app
     .BuildSessionEndpoints(versionSet)
     .BuildSubscriptionEndpoints(versionSet)
     .BuildTagEndpoints(versionSet)
+    .BuildUserPlanEndpoints(versionSet)
     .BuildUserEndpoints(versionSet);
 
 app.MapGet("", () => "Hello, Beatport2Rss!");
