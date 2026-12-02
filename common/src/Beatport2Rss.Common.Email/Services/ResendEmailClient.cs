@@ -1,35 +1,31 @@
 using Beatport2Rss.Common.Email.Interfaces;
-
-using Resend;
+using Beatport2Rss.Common.Email.Models;
 
 namespace Beatport2Rss.Common.Email.Services;
 
-internal sealed class ResendEmailClient(IResend resend) :
+internal sealed class ResendEmailClient(Resend.IResend resend) :
     IEmailClient
 {
     public Task SendAsync(
-        string templateId,
-        (string emailAddress, string? displayName) recipient,
-        IReadOnlyDictionary<string, object> variables,
+        EmailMessage emailMessage,
         string? idempotencyKey = null,
         CancellationToken cancellationToken = default)
     {
-        var emailMessage = new EmailMessage
+        var resendEmailMessage = new Resend.EmailMessage
         {
-            To = new EmailAddress
+            From = emailMessage.Sender,
+            To = new Resend.EmailAddress
             {
-                Email = recipient.emailAddress,
-                DisplayName = recipient.displayName,
+                Email = emailMessage.Recipient.Address,
+                DisplayName = emailMessage.Recipient.DisplayName,
             },
-            Template = new EmailMessageTemplate
-            {
-                TemplateId = templateId,
-                Variables = variables.ToDictionary(),
-            }
+            Subject = emailMessage.Content.Subject,
+            HtmlBody = emailMessage.Content.HtmlBody,
+            TextBody = emailMessage.Content.TextBody,
         };
 
         return string.IsNullOrEmpty(idempotencyKey)
-            ? resend.EmailSendAsync(emailMessage, cancellationToken)
-            : resend.EmailSendAsync(idempotencyKey, emailMessage, cancellationToken);
+            ? resend.EmailSendAsync(resendEmailMessage, cancellationToken)
+            : resend.EmailSendAsync(idempotencyKey, resendEmailMessage, cancellationToken);
     }
 }

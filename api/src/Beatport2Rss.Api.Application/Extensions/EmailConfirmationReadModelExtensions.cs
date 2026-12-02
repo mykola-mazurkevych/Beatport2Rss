@@ -11,5 +11,18 @@ internal static class EmailConfirmationReadModelExtensions
 
         public bool IsExpired(IClock clock) =>
             emailConfirmationReadModel.ExpiresAt <= clock.UtcNow;
+
+        public string? RecipientName
+        {
+            get
+            {
+                List<string?> names = [emailConfirmationReadModel.FirstName?.Trim(), emailConfirmationReadModel.LastName?.Trim()];
+                var displayName = string.Join(", ", names.Where(name => !string.IsNullOrEmpty(name)));
+
+                return string.IsNullOrEmpty(displayName)
+                    ? null
+                    : displayName;
+            }
+        }
     }
 }

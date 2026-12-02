@@ -1,6 +1,7 @@
 using Beatport2Rss.Api.Application.Interfaces.Persistence.Repositories;
 using Beatport2Rss.Api.Application.UseCases.Users.Commands;
 using Beatport2Rss.Api.Domain.Users;
+using Beatport2Rss.Api.Domain.UserPlans;
 using Beatport2Rss.Api.Domain.EmailConfirmations;
 using Beatport2Rss.Common.Domain.Common;
 using Beatport2Rss.Common.Domain.Users;
@@ -39,7 +40,8 @@ public sealed class UpdateUserStatusCommandHandlerTests
             firstName: null,
             lastName: null,
             initialStatus,
-            countryCode: null);
+            countryCode: null,
+            userPlanId: UserPlanIds.Demo);
         var confirmation = EmailConfirmation.Create(
             EmailConfirmationId.Create(Guid.NewGuid()),
             user.CreatedAt,

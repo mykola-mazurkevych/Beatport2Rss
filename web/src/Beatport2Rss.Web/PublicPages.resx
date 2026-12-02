@@ -11,13 +11,21 @@
   <data name="LoginTitle" xml:space="preserve"><value>Sign in</value></data>
   <data name="LoginMessage" xml:space="preserve"><value>Sign-in is coming soon.</value></data>
   <data name="BackToHome" xml:space="preserve"><value>Back to home</value></data>
+  <data name="NotFoundTitle" xml:space="preserve"><value>Page not found</value></data>
+  <data name="NotFoundMessage" xml:space="preserve"><value>The page you are looking for may have moved or no longer exists.</value></data>
+  <data name="ErrorPageTitle" xml:space="preserve"><value>Something went wrong</value></data>
+  <data name="ErrorPageEyebrow" xml:space="preserve"><value>UNEXPECTED ERROR</value></data>
+  <data name="ErrorPageMessage" xml:space="preserve"><value>An unexpected error occurred while processing your request.</value></data>
+  <data name="ErrorRequestId" xml:space="preserve"><value>Request ID:</value></data>
+  <data name="ErrorDevelopmentTitle" xml:space="preserve"><value>For local debugging</value></data>
+  <data name="ErrorDevelopmentMessage" xml:space="preserve"><value>Detailed error information is available in the Development environment. Do not enable that environment in production, as it may expose sensitive information.</value></data>
   <data name="PageTitle" xml:space="preserve"><value>Beatport2Rss — New releases in your RSS feed</value></data>
   <data name="PrimaryNavigation" xml:space="preserve"><value>Main navigation</value></data>
   <data name="FeaturesNav" xml:space="preserve"><value>How it works</value></data>
   <data name="PreviewNav" xml:space="preserve"><value>Preview</value></data>
   <data name="PricingNav" xml:space="preserve"><value>Pricing</value></data>
   <data name="HeroEyebrow" xml:space="preserve"><value>YOUR MUSIC, YOUR WAY</value></data>
-  <data name="HeroHeadline" xml:space="preserve"><value>New releases from your favorite artists and labels — in your RSS feed.</value></data>
+  <data name="HeroHeadline" xml:space="preserve"><value>Beatport releases, right in your RSS reader.</value></data>
   <data name="HeroDescription" xml:space="preserve"><value>Follow Beatport artists and labels, organize them into feeds, and read release updates in your RSS reader.</value></data>
   <data name="PreviewAction" xml:space="preserve"><value>RSS preview</value></data>
   <data name="ReaderPreviewLabel" xml:space="preserve"><value>Illustrative RSS reader preview with three fictional release entries</value></data>

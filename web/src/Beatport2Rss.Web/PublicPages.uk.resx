@@ -11,13 +11,21 @@
   <data name="LoginTitle" xml:space="preserve"><value>Увійти</value></data>
   <data name="LoginMessage" xml:space="preserve"><value>Вхід буде доступний незабаром.</value></data>
   <data name="BackToHome" xml:space="preserve"><value>На головну</value></data>
+  <data name="NotFoundTitle" xml:space="preserve"><value>Сторінку не знайдено</value></data>
+  <data name="NotFoundMessage" xml:space="preserve"><value>Можливо, сторінку переміщено або видалено.</value></data>
+  <data name="ErrorPageTitle" xml:space="preserve"><value>Щось пішло не так</value></data>
+  <data name="ErrorPageEyebrow" xml:space="preserve"><value>НЕПЕРЕДБАЧЕНА ПОМИЛКА</value></data>
+  <data name="ErrorPageMessage" xml:space="preserve"><value>Під час обробки запиту сталася неочікувана помилка.</value></data>
+  <data name="ErrorRequestId" xml:space="preserve"><value>Ідентифікатор запиту:</value></data>
+  <data name="ErrorDevelopmentTitle" xml:space="preserve"><value>Для локального налагодження</value></data>
+  <data name="ErrorDevelopmentMessage" xml:space="preserve"><value>Докладні відомості про помилку доступні в середовищі Development. Не вмикай його у production, адже це може розкрити конфіденційну інформацію.</value></data>
   <data name="PageTitle" xml:space="preserve"><value>Beatport2Rss — нові релізи у твоєму RSS</value></data>
   <data name="PrimaryNavigation" xml:space="preserve"><value>Головна навігація</value></data>
   <data name="FeaturesNav" xml:space="preserve"><value>Як це працює</value></data>
   <data name="PreviewNav" xml:space="preserve"><value>Попередній перегляд</value></data>
   <data name="PricingNav" xml:space="preserve"><value>Ціни</value></data>
   <data name="HeroEyebrow" xml:space="preserve"><value>ТВОЯ МУЗИКА — ТВОЇ ПРАВИЛА</value></data>
-  <data name="HeroHeadline" xml:space="preserve"><value>Нові релізи улюблених артистів і лейблів — у твоєму RSS.</value></data>
+  <data name="HeroHeadline" xml:space="preserve"><value>Релізи з Beatport — просто у твоєму RSS.</value></data>
   <data name="HeroDescription" xml:space="preserve"><value>Стеж за артистами й лейблами на Beatport, об’єднуй їх у стрічки та читай оновлення про релізи у своєму RSS-рідері.</value></data>
   <data name="PreviewAction" xml:space="preserve"><value>Приклад RSS</value></data>
   <data name="ReaderPreviewLabel" xml:space="preserve"><value>Ілюстративний приклад RSS-рідера з трьома вигаданими релізами</value></data>

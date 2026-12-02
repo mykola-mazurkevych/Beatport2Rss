@@ -29,7 +29,7 @@ internal sealed class UserCommandRepository(DbSet<User> users, ApiDbContext dbCo
         UserId userId,
         EmailAddress emailAddress,
         CancellationToken cancellationToken = default) =>
-        await dbContext.Database.ExecuteSqlInterpolatedAsync(
+        await dbContext.Database.ExecuteSqlAsync(
             $"""UPDATE api."Users" SET "Status" = {UserStatus.Active.ToString()} WHERE "Id" = {userId.Value} AND "Status" = {UserStatus.Pending.ToString()} AND "EmailAddress" COLLATE "C" = {emailAddress.Value} COLLATE "C" """,
             cancellationToken) > 0;
 

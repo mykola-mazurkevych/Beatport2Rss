@@ -1,5 +1,6 @@
 using Beatport2Rss.Api.Domain.Countries;
 using Beatport2Rss.Api.Domain.Users;
+using Beatport2Rss.Api.Domain.UserPlans;
 using Beatport2Rss.Common.Domain.Common;
 using Beatport2Rss.Common.EntityFrameworkCore.Extensions;
 
@@ -18,6 +19,9 @@ internal sealed class UserConfiguration :
         builder.HasKey(user => user.Id);
 
         builder.Property(user => user.Id)
+            .IsRequired();
+
+        builder.Property(user => user.UserPlanId)
             .IsRequired();
 
         builder.Property(user => user.CreatedAt)
@@ -48,6 +52,11 @@ internal sealed class UserConfiguration :
         builder.HasOne<Country>()
             .WithMany()
             .HasForeignKey(user => user.CountryCode);
+
+        builder.HasOne<UserPlan>()
+            .WithMany()
+            .HasForeignKey(user => user.UserPlanId)
+            .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasIndex(user => user.EmailAddress)
             .IsUnique();

@@ -187,7 +187,8 @@ services:
       - ResendOptions__ApiToken=${RESEND_API_TOKEN}
       - EmailConfirmationOptions__IsEnabled=${EMAIL_CONFIRMATION_IS_ENABLED}
       - EmailConfirmationOptions__LifetimeInHours=${EMAIL_CONFIRMATION_LIFETIME_IN_HOURS}
-      - EmailConfirmationOptions__TemplateName=${EMAIL_CONFIRMATION_TEMPLATE_NAME}
+      - EmailConfirmationOptions__From=${EMAIL_CONFIRMATION_FROM}
+      - EmailConfirmationOptions__Uri=${EMAIL_CONFIRMATION_URI}
     depends_on:
       postgres:
         condition: service_healthy

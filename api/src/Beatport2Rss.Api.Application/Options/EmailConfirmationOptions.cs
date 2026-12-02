@@ -12,9 +12,16 @@ public sealed record EmailConfirmationOptions :
 
     public required int LifetimeInHours { get; init; }
 
-    public required string TemplateName { get; init; }
+    public required string From { get; init; }
+
+    public required Uri Uri { get; init; }
 
     public static bool Validate(EmailConfirmationOptions options) =>
         options.LifetimeInHours is >= MinLifetimeInHours and <= MaxLifetimeInHours &&
-        !string.IsNullOrWhiteSpace(options.TemplateName);
+        !string.IsNullOrWhiteSpace(options.From) &&
+        options.Uri is { IsAbsoluteUri: true } uri &&
+        (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps) &&
+        string.IsNullOrEmpty(uri.Query) &&
+        string.IsNullOrEmpty(uri.Fragment) &&
+        string.IsNullOrEmpty(uri.UserInfo);
 }

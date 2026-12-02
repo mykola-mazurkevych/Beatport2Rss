@@ -3,16 +3,17 @@ using System.Data.Common;
 using Beatport2Rss.Api.Application;
 using Beatport2Rss.Api.Application.Interfaces.Persistence;
 using Beatport2Rss.Api.Application.Interfaces.Persistence.Repositories;
-using Beatport2Rss.Api.Application.UseCases.EmailConfirmations;
 using Beatport2Rss.Api.Application.UseCases.EmailConfirmations.Commands;
 using Beatport2Rss.Api.Application.UseCases.Users.IntegrationEvents;
 using Beatport2Rss.Api.Domain.EmailConfirmations;
 using Beatport2Rss.Api.Domain.Users;
+using Beatport2Rss.Api.Domain.UserPlans;
 using Beatport2Rss.Api.Infrastructure.Persistence;
 using Beatport2Rss.Api.Infrastructure.Persistence.Repositories;
 using Beatport2Rss.Common.Domain.Common;
 using Beatport2Rss.Common.Domain.Users;
 using Beatport2Rss.Common.Email.Interfaces;
+using Beatport2Rss.Common.Email.Models;
 using Beatport2Rss.Common.EntityFrameworkCore.Persistence.Interfaces;
 using Beatport2Rss.Common.IntegrationEvents;
 using Beatport2Rss.Common.IntegrationEvents.EmailConfirmations;
@@ -68,20 +69,20 @@ public sealed class EmailConfirmationRepositoryTests
 
         try
         {
+            await SeedDemoUserPlanAsync(db, cancellationToken);
             await CreateEmailConfirmationsViewAsync(db, cancellationToken);
             var user = User.Create(UserId.Create(Guid.NewGuid()), IssuedAt, EmailAddress.Create("user@example.test"),
-                PasswordHash.Create("test-hash"), null, null, UserStatus.Pending, null);
+                PasswordHash.Create("test-hash"), null, null, UserStatus.Pending, null, UserPlanIds.Demo);
 
             var received = new TaskCompletionSource<EmailConfirmationId>(TaskCreationOptions.RunContinuationsAsynchronously);
             var gate = new ConfirmationPublishGate();
             var lockAttempts = new UserLockInterceptor();
-            var sender = new Mock<IEmailClient>(MockBehavior.Strict);
-            sender.Setup(value => value.SendAsync(
-                    It.IsAny<string>(), It.IsAny<(string, string?)>(), It.IsAny<IReadOnlyDictionary<string, object>>(),
-                    It.IsAny<string?>(), It.IsAny<CancellationToken>()))
-                .Callback<string, (string, string?), IReadOnlyDictionary<string, object>, string?, CancellationToken>(
-                    (_, _, _, key, _) => received.TrySetResult(EmailConfirmationId.Create(Guid.Parse(key!))))
-                .Returns(Task.CompletedTask);
+            EmailData? sentEmailData = null;
+            var sender = new CapturingEmailSender((emailData, key, _) =>
+            {
+                sentEmailData = emailData;
+                received.TrySetResult(EmailConfirmationId.Create(Guid.Parse(key!)));
+            });
             using var host = Host.CreateDefaultBuilder()
                 .ConfigureLogging(logging => logging.SetMinimumLevel(LogLevel.Warning))
                 .ConfigureServices(services =>
@@ -96,7 +97,7 @@ public sealed class EmailConfirmationRepositoryTests
                     services.AddTransient<IEmailConfirmationCommandRepository, EmailConfirmationCommandRepository>();
                     services.AddSingleton<IClock>(new FixedClock(IssuedAt));
                     services.AddTransient<IEmailConfirmationQueryRepository, EmailConfirmationQueryRepository>();
-                    services.AddSingleton(sender.Object);
+                    services.AddSingleton<IEmailSender>(sender);
                     services.AddScoped<IIntegrationEventOutbox>(provider =>
                         new TestIntegrationEventOutbox(provider.GetRequiredService<IDbContextOutbox<ApiDbContext>>(), gate));
                     services.AddScoped<IUnitOfWork>(provider =>
@@ -136,6 +137,7 @@ public sealed class EmailConfirmationRepositoryTests
             var confirmation = await db.EmailConfirmations.SingleAsync(cancellationToken);
             Assert.Equal(confirmation.Id, deliveredId);
             Assert.NotEqual(message.Id, confirmation.Id.Value);
+            Assert.Equal(user.EmailAddress.Value, sentEmailData?.Recipient.EmailAddress);
 
             await using (var firstScope = host.Services.CreateAsyncScope())
             await using (var secondScope = host.Services.CreateAsyncScope())
@@ -177,7 +179,7 @@ public sealed class EmailConfirmationRepositoryTests
             Assert.NotNull((await db.EmailConfirmations.SingleAsync(cancellationToken)).ConfirmedAt);
 
             var otherUser = User.Create(UserId.Create(Guid.NewGuid()), IssuedAt, EmailAddress.Create("other@example.test"),
-                PasswordHash.Create("test-hash"), null, null, UserStatus.Pending, null);
+                PasswordHash.Create("test-hash"), null, null, UserStatus.Pending, null, UserPlanIds.Demo);
             var otherConfirmation = EmailConfirmation.Create(
                 EmailConfirmationId.Create(Guid.NewGuid()), IssuedAt, otherUser.Id, otherUser.EmailAddress, IssuedAt.AddHours(24));
             await db.Users.AddAsync(otherUser, cancellationToken);
@@ -224,8 +226,9 @@ public sealed class EmailConfirmationRepositoryTests
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options;
         await using var db = new ApiDbContext(dbOptions);
+        await SeedDemoUserPlanAsync(db, cancellationToken);
         var user = User.Create(UserId.Create(Guid.NewGuid()), IssuedAt, EmailAddress.Create("user@example.test"),
-            PasswordHash.Create("test-hash"), null, null, UserStatus.Pending, null);
+            PasswordHash.Create("test-hash"), null, null, UserStatus.Pending, null, UserPlanIds.Demo);
         await db.Users.AddAsync(user, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
 
@@ -245,7 +248,13 @@ public sealed class EmailConfirmationRepositoryTests
             .AddTransient<IEmailConfirmationCommandRepository, EmailConfirmationCommandRepository>()
             .AddSingleton<IClock>(new FixedClock(IssuedAt.AddHours(25)))
             .AddSingleton<IOptions<CurrentConfirmationOptions>>(new OptionsWrapper<CurrentConfirmationOptions>(
-                new CurrentConfirmationOptions { IsEnabled = true, LifetimeInHours = 24, TemplateName = "confirmation" }))
+                new CurrentConfirmationOptions
+                {
+                    IsEnabled = true,
+                    LifetimeInHours = 24,
+                    From = "Beatport2Rss <no-reply@example.test>",
+                    Uri = new Uri("https://example.test/confirm-email"),
+                }))
             .AddSingleton(delivery.Object)
             .AddSingleton(unit.Object)
             .BuildServiceProvider();
@@ -280,8 +289,9 @@ public sealed class EmailConfirmationRepositoryTests
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options;
         await using var db = new ApiDbContext(dbOptions);
+        await SeedDemoUserPlanAsync(db, cancellationToken);
         var user = User.Create(UserId.Create(Guid.NewGuid()), IssuedAt, EmailAddress.Create("user@example.test"),
-            PasswordHash.Create("test-hash"), null, null, UserStatus.Pending, null);
+            PasswordHash.Create("test-hash"), null, null, UserStatus.Pending, null, UserPlanIds.Demo);
         if (scenario != "missing")
         {
             await db.Users.AddAsync(user, cancellationToken);
@@ -298,7 +308,13 @@ public sealed class EmailConfirmationRepositoryTests
             .AddTransient<IEmailConfirmationCommandRepository, EmailConfirmationCommandRepository>()
             .AddSingleton<IClock>(new FixedClock(IssuedAt))
             .AddSingleton<IOptions<CurrentConfirmationOptions>>(new OptionsWrapper<CurrentConfirmationOptions>(
-                new CurrentConfirmationOptions { IsEnabled = scenario != "disabled", LifetimeInHours = 24, TemplateName = "confirmation" }))
+                new CurrentConfirmationOptions
+                {
+                    IsEnabled = scenario != "disabled",
+                    LifetimeInHours = 24,
+                    From = "Beatport2Rss <no-reply@example.test>",
+                    Uri = new Uri("https://example.test/confirm-email"),
+                }))
             .AddSingleton(delivery.Object)
             .AddSingleton(unit.Object)
             .BuildServiceProvider();
@@ -325,9 +341,10 @@ public sealed class EmailConfirmationRepositoryTests
 
         try
         {
+            await SeedDemoUserPlanAsync(db, cancellationToken);
             await CreateEmailConfirmationsViewAsync(db, cancellationToken);
             var user = User.Create(UserId.Create(Guid.NewGuid()), IssuedAt, EmailAddress.Create("user@example.test"),
-                PasswordHash.Create("test-hash"), null, null, UserStatus.Pending, null);
+                PasswordHash.Create("test-hash"), null, null, UserStatus.Pending, null, UserPlanIds.Demo);
             var id = EmailConfirmationId.Create(Guid.NewGuid());
             var confirmation = EmailConfirmation.Create(
                 id, user.CreatedAt, user.Id, user.EmailAddress, IssuedAt.AddHours(24));
@@ -417,12 +434,40 @@ public sealed class EmailConfirmationRepositoryTests
         await db.Database.ExecuteSqlRawAsync(sql, cancellationToken);
     }
 
+    private static async Task SeedDemoUserPlanAsync(ApiDbContext db, CancellationToken cancellationToken)
+    {
+        await db.UserPlans.AddAsync(
+            UserPlan.Create(
+                UserPlanIds.Demo,
+                IssuedAt,
+                "Demo",
+                maxFeedsPerUser: 1,
+                maxSubscriptionsPerFeed: 10,
+                isHidden: false),
+            cancellationToken);
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
+    private sealed class CapturingEmailSender(Action<EmailData, string?, CancellationToken> onSend) : IEmailSender
+    {
+        public Task SendAsync<TEmailData>(
+            TEmailData emailData,
+            string? idempotencyKey = null,
+            CancellationToken cancellationToken = default)
+            where TEmailData : EmailData
+        {
+            onSend(emailData, idempotencyKey, cancellationToken);
+            return Task.CompletedTask;
+        }
+    }
+
     private static IConfiguration CreateConfiguration() =>
         new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["EmailConfirmationOptions:IsEnabled"] = "true",
             ["EmailConfirmationOptions:LifetimeInHours"] = "24",
-            ["EmailConfirmationOptions:TemplateName"] = "confirmation",
+            ["EmailConfirmationOptions:From"] = "Beatport2Rss <no-reply@example.test>",
+            ["EmailConfirmationOptions:Uri"] = "https://example.test/confirm-email",
         }).Build();
 
     private sealed class FixedClock(DateTimeOffset utcNow) : IClock

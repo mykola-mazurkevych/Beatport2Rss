@@ -11,6 +11,7 @@ using Beatport2Rss.Api.Application.Interfaces.Services.Feeds;
 using Beatport2Rss.Api.Application.Interfaces.Services.Misc;
 using Beatport2Rss.Api.Application.Interfaces.Services.Security;
 using Beatport2Rss.Api.Domain.Countries;
+using Beatport2Rss.Api.Domain.UserPlans;
 using Beatport2Rss.Api.Infrastructure.Constants;
 using Beatport2Rss.Api.Infrastructure.Extensions;
 using Beatport2Rss.Api.Infrastructure.Options;
@@ -114,11 +115,13 @@ public static class ServiceCollectionExtensions
                     .UseSeeding((dbContext, _) =>
                     {
                         CountriesSeeder.Seed(dbContext.Set<Country>());
+                        UserPlansSeeder.Seed(dbContext.Set<UserPlan>());
                         dbContext.SaveChanges();
                     })
                     .UseAsyncSeeding(async (dbContext, _, cancellationToken) =>
                     {
                         await CountriesSeeder.SeedAsync(dbContext.Set<Country>(), cancellationToken);
+                        await UserPlansSeeder.SeedAsync(dbContext.Set<UserPlan>(), cancellationToken);
                         await dbContext.SaveChangesAsync(cancellationToken);
                     }));
 

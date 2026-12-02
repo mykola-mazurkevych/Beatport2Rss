@@ -2,6 +2,7 @@ using Beatport2Rss.Api.Application.Extensions;
 using Beatport2Rss.Api.Application.Interfaces.Persistence.Repositories;
 using Beatport2Rss.Api.Domain.EmailConfirmations;
 using Beatport2Rss.Common.Email.Interfaces;
+using Beatport2Rss.Common.Email.Models;
 using Beatport2Rss.Common.Miscellaneous.Interfaces;
 
 using Microsoft.Extensions.Options;
@@ -14,7 +15,7 @@ public sealed record SendEmailConfirmationCommand(Guid EmailConfirmationId);
 
 public sealed class SendEmailConfirmationCommandHandler(
     IEmailConfirmationQueryRepository emailConfirmationQueryRepository,
-    IEmailClient emailClient,
+    IEmailSender emailSender,
     IClock clock,
     IOptions<EmailConfirmationOptions> emailConfirmationOptions)
 {
@@ -36,18 +37,22 @@ public sealed class SendEmailConfirmationCommandHandler(
             return;
         }
 
-        List<string?> names = [emailConfirmation.FirstName?.Trim(), emailConfirmation.LastName?.Trim()];
-        var displayName = string.Join(", ", names.Where(name => !string.IsNullOrEmpty(name)));
-        await emailClient.SendAsync(
-            _emailConfirmationOptions.TemplateName,
-            recipient: (emailConfirmation.EmailAddress.Value, displayName),
-            variables: new Dictionary<string, object>
-            {
-                { "hours", _emailConfirmationOptions.LifetimeInHours },
-                { "expiresAt", emailConfirmation.ExpiresAt },
-                { "confirmationLink", "" },
-            },
-            idempotencyKey: emailConfirmationId.ToString(),
-            cancellationToken);
+        var emailData = new ConfirmationEmailData(
+            Sender: _emailConfirmationOptions.From,
+            Recipient: (emailConfirmation.EmailAddress.Value, emailConfirmation.RecipientName),
+            ConfirmationLink: $"{_emailConfirmationOptions.Uri.AbsoluteUri.TrimEnd('/')}/{emailConfirmationId}",
+            emailConfirmation.ExpiresAt,
+            _emailConfirmationOptions.LifetimeInHours);
+
+        await emailSender.SendAsync(emailData, idempotencyKey: emailConfirmationId.ToString(), cancellationToken);
     }
+
+    // ReSharper disable NotAccessedPositionalProperty.Local
+    private sealed record ConfirmationEmailData(
+        string Sender,
+        (string EmailAddress, string? DisplayName) Recipient,
+        string ConfirmationLink,
+        DateTimeOffset ExpiresAt,
+        int LifetimeInHours) :
+        EmailData(Sender, Recipient);
 }

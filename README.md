@@ -51,7 +51,7 @@ Copy-Item .env.example .env
 
 Update `docker/.env` with your Beatport credentials and secure values for the database, RabbitMQ, JWT, and Resend settings. Do not commit this file; local `.env` files are ignored by Git.
 
-Email confirmation is disabled by default until confirmation links are implemented. Its lifetime must be between 24 and 168 hours, and its template name must be nonempty even while disabled.
+Email confirmation is disabled by default. Its lifetime must be between 24 and 168 hours. Set `EMAIL_CONFIRMATION_FROM` to a sender address on a domain verified with your email provider and `EMAIL_CONFIRMATION_URI` to the public confirmation page URI without the ID. The ID is appended to the URI. The `/confirm-email/{id}` page is currently a placeholder and cannot confirm an email address. The subject, HTML, and plain-text content are rendered from Scriban templates embedded in API Application; no provider-managed template is required. Template resources are stored under `EmailTemplates/<name>/`, where `<name>` is the email data type name without the `EmailData` suffix.
 
 Start the services in the same terminal:
 
@@ -64,6 +64,8 @@ Compose starts PostgreSQL, RabbitMQ, the token interceptor, separate API, Builde
 RabbitMQ uses a fixed hostname and a persistent volume so its node data remains available when the container is recreated. If an existing volume was created with a different hostname, back up and migrate its RabbitMQ data before switching to the fixed hostname; changing the hostname alone starts a different node.
 
 Database view definitions are versioned SQL resources: keep existing versions unchanged and reference the appropriate versions in migration `Up` and `Down` methods. Version `v00` drops the view.
+
+When applying the user-plan schema change, the migration inserts both built-in plans using the stable IDs in `UserPlanIds`, then assigns every existing user the Demo plan before making `Users.UserPlanId` required. Preserve all existing user data. The application seeder runs after migrations and idempotently ensures both plans exist.
 
 By default, the API is available at `http://localhost:8080` and its development API reference at `http://localhost:8080/scalar`. RabbitMQ management is available at `http://localhost:15672`. Ports and service settings can be changed in `docker/.env`.
 

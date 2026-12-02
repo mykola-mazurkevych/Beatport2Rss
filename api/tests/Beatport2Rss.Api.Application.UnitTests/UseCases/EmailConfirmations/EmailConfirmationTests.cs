@@ -7,6 +7,7 @@ using Beatport2Rss.Api.Application.UseCases.EmailConfirmations.Queries;
 using Beatport2Rss.Api.Application.UseCases.Users.Commands;
 using Beatport2Rss.Api.Domain.EmailConfirmations;
 using Beatport2Rss.Api.Domain.Users;
+using Beatport2Rss.Api.Domain.UserPlans;
 using Beatport2Rss.Common.Domain.Common;
 using Beatport2Rss.Common.Domain.Users;
 using Beatport2Rss.Common.EntityFrameworkCore.Persistence.Interfaces;
@@ -43,7 +44,8 @@ public sealed class EmailConfirmationTests
     {
         IsEnabled = true,
         LifetimeInHours = 24,
-        TemplateName = "confirmation",
+        From = "Beatport2Rss <no-reply@example.test>",
+        Uri = new Uri("https://example.test/confirm-email"),
     });
 
     [Theory]
@@ -244,7 +246,7 @@ public sealed class EmailConfirmationTests
     private static (User, EmailConfirmation) CreateConfirmation(UserStatus status)
     {
         var user = User.Create(UserId.Create(Guid.NewGuid()), IssuedAt, EmailAddress.Create("user@example.test"),
-            PasswordHash.Create("test-hash"), null, null, status, null);
+            PasswordHash.Create("test-hash"), null, null, status, null, UserPlanIds.Demo);
         return (user, EmailConfirmation.Create(
             EmailConfirmationId.Create(Guid.NewGuid()), user.CreatedAt, user.Id, user.EmailAddress, IssuedAt.AddHours(24)));
     }
