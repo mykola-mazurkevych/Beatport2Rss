@@ -1,0 +1,25 @@
+.confirm-button {
+    background: var(--color-accent);
+    border: 1px solid transparent;
+    border-radius: 999px;
+    color: #14150f;
+    cursor: pointer;
+    font: inherit;
+    font-weight: 650;
+    min-height: 2.85rem;
+    padding: 0 1.25rem;
+}
+
+.confirm-button:hover:not(:disabled) {
+    background: var(--color-accent-hover);
+}
+
+.confirm-button:focus-visible {
+    outline: 2px solid var(--color-text);
+    outline-offset: 3px;
+}
+
+.confirm-button:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+}
