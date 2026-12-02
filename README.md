@@ -53,6 +53,8 @@ Update `docker/.env` with your Beatport credentials and secure values for the da
 
 Email confirmation is disabled by default. Its lifetime must be between 24 and 168 hours. Set `EMAIL_CONFIRMATION_FROM` to a sender address on a domain verified with your email provider and `EMAIL_CONFIRMATION_URI` to the public confirmation page URI without the ID. The ID is appended to the URI. The `/confirm-email/{id}` page is currently a placeholder and cannot confirm an email address. The subject, HTML, and plain-text content are rendered from Scriban templates embedded in API Application; no provider-managed template is required. Template resources are stored under `EmailTemplates/<name>/`, where `<name>` is the email data type name without the `EmailData` suffix.
 
+Authenticated users can request another confirmation with `POST /email-confirmations` (no request body). A 202 response means the confirmation and delivery event were durably accepted, not that the email was delivered. Each request creates a fresh link using the configured lifetime without invalidating earlier links. Disabled delivery returns 422; a missing user returns 404. Resend throttling and a profile UI are future work.
+
 Start the services in the same terminal:
 
 ```powershell

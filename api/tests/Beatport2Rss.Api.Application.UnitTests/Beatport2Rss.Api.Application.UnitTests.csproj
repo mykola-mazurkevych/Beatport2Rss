@@ -11,6 +11,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\src\Beatport2Rss.Api\Beatport2Rss.Api.csproj" />
     <ProjectReference Include="..\..\src\Beatport2Rss.Api.Application\Beatport2Rss.Api.Application.csproj" />
     <ProjectReference Include="..\..\src\Beatport2Rss.Api.Domain\Beatport2Rss.Api.Domain.csproj" />
   </ItemGroup>

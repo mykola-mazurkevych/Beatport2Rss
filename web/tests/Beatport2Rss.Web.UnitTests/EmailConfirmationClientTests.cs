@@ -25,9 +25,10 @@ public sealed class EmailConfirmationClientTests
     [Fact]
     public async Task GetState_UsesOnlyGetAndMapsPendingToReady()
     {
-        var handler = new StubHandler(HttpStatusCode.OK, """{"isExpired":false,"isConfirmed":false}""");
+        using var handler = new StubHandler(HttpStatusCode.OK, """{"isExpired":false,"isConfirmed":false}""");
+        using var httpClient = CreateHttpClient(handler);
 
-        var state = await CreateClient(handler).GetStateAsync(Id);
+        var state = await new EmailConfirmationClient(httpClient).GetStateAsync(Id);
 
         Assert.Equal(ConfirmationState.Ready, state);
         var request = Assert.Single(handler.Requests);
@@ -41,7 +42,9 @@ public sealed class EmailConfirmationClientTests
     [InlineData("""{}""", "Unavailable")]
     public async Task GetState_MapsResource(string body, string expected)
     {
-        var state = await CreateClient(new StubHandler(HttpStatusCode.OK, body)).GetStateAsync(Id);
+        using var handler = new StubHandler(HttpStatusCode.OK, body);
+        using var httpClient = CreateHttpClient(handler);
+        var state = await new EmailConfirmationClient(httpClient).GetStateAsync(Id);
 
         Assert.Equal(Enum.Parse<ConfirmationState>(expected), state);
     }
@@ -52,7 +55,9 @@ public sealed class EmailConfirmationClientTests
     [InlineData(HttpStatusCode.InternalServerError, "Unavailable")]
     public async Task GetState_MapsErrors(HttpStatusCode status, string expected)
     {
-        var state = await CreateClient(new StubHandler(status, "")).GetStateAsync(Id);
+        using var handler = new StubHandler(status);
+        using var httpClient = CreateHttpClient(handler);
+        var state = await new EmailConfirmationClient(httpClient).GetStateAsync(Id);
 
         Assert.Equal(Enum.Parse<ConfirmationState>(expected), state);
     }
@@ -60,7 +65,9 @@ public sealed class EmailConfirmationClientTests
     [Fact]
     public async Task GetState_ReturnsUnavailable_WhenApiIsDown()
     {
-        var state = await CreateClient(new StubHandler(throws: true)).GetStateAsync(Id);
+        using var handler = new StubHandler(throws: true);
+        using var httpClient = CreateHttpClient(handler);
+        var state = await new EmailConfirmationClient(httpClient).GetStateAsync(Id);
 
         Assert.Equal(ConfirmationState.Unavailable, state);
     }
@@ -68,9 +75,10 @@ public sealed class EmailConfirmationClientTests
     [Fact]
     public async Task Confirm_PutsConfirmedTrue()
     {
-        var handler = new StubHandler(HttpStatusCode.NoContent, "");
+        using var handler = new StubHandler(HttpStatusCode.NoContent);
+        using var httpClient = CreateHttpClient(handler);
 
-        var state = await CreateClient(handler).ConfirmAsync(Id);
+        var state = await new EmailConfirmationClient(httpClient).ConfirmAsync(Id);
 
         Assert.Equal(ConfirmationState.Confirmed, state);
         var request = Assert.Single(handler.Requests);
@@ -82,13 +90,15 @@ public sealed class EmailConfirmationClientTests
     [Fact]
     public async Task Confirm_ReturnsUnavailable_WhenOutcomeIsUncertain()
     {
-        var state = await CreateClient(new StubHandler(throws: true)).ConfirmAsync(Id);
+        using var handler = new StubHandler(throws: true);
+        using var httpClient = CreateHttpClient(handler);
+        var state = await new EmailConfirmationClient(httpClient).ConfirmAsync(Id);
 
         Assert.Equal(ConfirmationState.Unavailable, state);
     }
 
-    private static EmailConfirmationClient CreateClient(StubHandler handler) =>
-        new(new HttpClient(handler) { BaseAddress = new Uri("http://api.test/") });
+    private static HttpClient CreateHttpClient(StubHandler handler) =>
+        new(handler, disposeHandler: false) { BaseAddress = new Uri("http://api.test/") };
 
     private sealed class StubHandler(HttpStatusCode status = HttpStatusCode.OK, string body = "", bool throws = false)
         : HttpMessageHandler

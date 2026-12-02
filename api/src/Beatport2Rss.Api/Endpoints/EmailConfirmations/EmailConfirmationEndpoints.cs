@@ -17,7 +17,6 @@ internal static class EmailConfirmationEndpoints
         {
             var groupBuilder = routeBuilder
                 .MapGroup("email-confirmations")
-                .AllowAnonymous()
                 .WithApiVersionSet(versionSet)
                 .HasApiVersion(ApiVersionsContainer.V1)
                 .WithTags("Email Confirmations");
@@ -27,8 +26,21 @@ internal static class EmailConfirmationEndpoints
                 .WithName(EmailConfirmationEndpointNames.Get)
                 .WithDescription("Get email confirmation by its id")
                 .WithSummary("Get Details")
+                .AllowAnonymous()
                 .Produces<EmailConfirmationResponse>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)
                 .Produces<ProblemDetails>(StatusCodes.Status404NotFound, MediaTypeNames.Application.Json)
+                .Produces<ProblemDetails>(StatusCodes.Status500InternalServerError, MediaTypeNames.Application.Json);
+
+            groupBuilder
+                .MapPost("", CreateEmailConfirmationEndpointHandler.Handle)
+                .RequireAuthorization()
+                .WithName(EmailConfirmationEndpointNames.Create)
+                .WithDescription("Request an email confirmation for the current user")
+                .WithSummary("Request Confirmation")
+                .Produces(StatusCodes.Status202Accepted)
+                .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized, MediaTypeNames.Application.Json)
+                .Produces<ProblemDetails>(StatusCodes.Status404NotFound, MediaTypeNames.Application.Json)
+                .Produces<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, MediaTypeNames.Application.Json)
                 .Produces<ProblemDetails>(StatusCodes.Status500InternalServerError, MediaTypeNames.Application.Json);
 
             return routeBuilder;

@@ -3,37 +3,47 @@ using Beatport2Rss.Api.Application.Options;
 using Beatport2Rss.Api.Domain.EmailConfirmations;
 using Beatport2Rss.Common.Domain.Users;
 using Beatport2Rss.Common.EntityFrameworkCore.Persistence.Interfaces;
+using Beatport2Rss.Common.FluentResults.Extensions;
 using Beatport2Rss.Common.IntegrationEvents;
 using Beatport2Rss.Common.IntegrationEvents.EmailConfirmations;
 using Beatport2Rss.Common.Miscellaneous.Interfaces;
+
+using FluentResults;
+
+using Mediator;
 
 using Microsoft.Extensions.Options;
 
 namespace Beatport2Rss.Api.Application.UseCases.EmailConfirmations.Commands;
 
-public sealed record CreateEmailConfirmationCommand(Guid UserId);
+public sealed record CreateEmailConfirmationCommand(UserId UserId) :
+    ICommand<Result>;
 
-public sealed class CreateEmailConfirmationCommandHandler(
+internal sealed class CreateEmailConfirmationCommandHandler(
     IEmailConfirmationCommandRepository emailConfirmationCommandRepository,
     IUserCommandRepository userCommandRepository,
     IIntegrationEventOutbox integrationEventOutbox,
     IUnitOfWork unitOfWork,
     IClock clock,
-    IOptions<EmailConfirmationOptions> emailConfirmationOptions)
+    IOptions<EmailConfirmationOptions> emailConfirmationOptions) :
+    ICommandHandler<CreateEmailConfirmationCommand, Result>
 {
     private readonly EmailConfirmationOptions _emailConfirmationOptions = emailConfirmationOptions.Value;
 
-    public async Task HandleAsync(
+    public async ValueTask<Result> Handle(
         CreateEmailConfirmationCommand command,
         CancellationToken cancellationToken = default)
     {
         if (!_emailConfirmationOptions.IsEnabled)
         {
-            return;
+            return Result.Unprocessable("Email confirmation delivery is disabled.");
         }
 
-        var userId = UserId.Create(command.UserId);
-        var user = await userCommandRepository.LoadAsync(userId, cancellationToken);
+        var user = await userCommandRepository.FindAsync(command.UserId, cancellationToken);
+        if (user is null)
+        {
+            return Result.NotFound("User not found.");
+        }
 
         var emailConfirmationId = EmailConfirmationId.Create(Guid.NewGuid());
         var createdAt = clock.UtcNow;
@@ -53,5 +63,7 @@ public sealed class CreateEmailConfirmationCommandHandler(
         await integrationEventOutbox.EnqueueAsync(emailConfirmationCreated, cancellationToken);
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
+
+        return Result.Ok();
     }
 }

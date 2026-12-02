@@ -19,6 +19,10 @@ public interface IUserCommandRepository
         UserId userId,
         CancellationToken cancellationToken = default);
 
+    Task<User?> FindAsync(
+        UserId userId,
+        CancellationToken cancellationToken = default);
+
     Task AddAsync(
         User user,
         CancellationToken cancellationToken = default);
