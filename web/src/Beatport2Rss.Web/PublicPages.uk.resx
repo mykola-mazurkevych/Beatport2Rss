@@ -61,4 +61,16 @@
   <data name="ComingSoon" xml:space="preserve"><value>Незабаром</value></data>
   <data name="FooterMessage" xml:space="preserve"><value>Оновлення про релізи — у твоєму RSS-рідері.</value></data>
   <data name="BackToTop" xml:space="preserve"><value>На початок</value></data>
+  <data name="ConfirmEmailTitle" xml:space="preserve"><value>Підтвердь свою пошту</value></data>
+  <data name="ConfirmEmailLoading" xml:space="preserve"><value>Перевіряємо посилання для підтвердження…</value></data>
+  <data name="ConfirmEmailInvalid" xml:space="preserve"><value>Це посилання для підтвердження недійсне або прострочене.</value></data>
+  <data name="ConfirmEmailReady" xml:space="preserve"><value>Натисни «Підтвердити пошту», щоб підтвердити свою адресу електронної пошти.</value></data>
+  <data name="ConfirmEmailSubmitting" xml:space="preserve"><value>Підтверджуємо пошту…</value></data>
+  <data name="ConfirmEmailConfirmed" xml:space="preserve"><value>Твою адресу електронної пошти підтверджено. Активація акаунта може завершитися трохи згодом. Цю сторінку можна закрити.</value></data>
+  <data name="ConfirmEmailCheckAfterSubmit" xml:space="preserve"><value>Не вдалося визначити, чи підтвердження завершилося успішно. Перевір статус посилання, перш ніж пробувати знову.</value></data>
+  <data name="ConfirmEmailUnavailable" xml:space="preserve"><value>Зараз не вдалося перевірити посилання для підтвердження. Спробуй ще раз.</value></data>
+  <data name="ConfirmEmailAction" xml:space="preserve"><value>Підтвердити пошту</value></data>
+  <data name="ConfirmEmailCheckStatus" xml:space="preserve"><value>Перевірити статус</value></data>
+  <data name="ConfirmEmailRetry" xml:space="preserve"><value>Повторити</value></data>
+  <data name="ConfirmEmailNoScript" xml:space="preserve"><value>Для перевірки й підтвердження пошти на цій сторінці потрібен JavaScript.</value></data>
 </root>

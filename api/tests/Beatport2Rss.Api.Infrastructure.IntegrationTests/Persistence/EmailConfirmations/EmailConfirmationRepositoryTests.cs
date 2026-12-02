@@ -241,6 +241,7 @@ public sealed class EmailConfirmationRepositoryTests
         unit.Setup(value => value.SaveChangesAsync(cancellationToken))
             .Returns((Func<CancellationToken, Task>)db.SaveChangesAsync);
         await using var services = new ServiceCollection()
+            .AddApplication(CreateConfiguration())
             .AddLogging()
             .AddSingleton(db)
             .AddTransient(provider => provider.GetRequiredService<ApiDbContext>().Users)
@@ -301,6 +302,7 @@ public sealed class EmailConfirmationRepositoryTests
         var delivery = new Mock<IIntegrationEventOutbox>(MockBehavior.Strict);
         var unit = new Mock<IUnitOfWork>(MockBehavior.Strict);
         await using var services = new ServiceCollection()
+            .AddApplication(CreateConfiguration())
             .AddLogging()
             .AddSingleton(db)
             .AddTransient(provider => provider.GetRequiredService<ApiDbContext>().Users)
@@ -319,7 +321,16 @@ public sealed class EmailConfirmationRepositoryTests
             .AddSingleton(unit.Object)
             .BuildServiceProvider();
 
-        await HandleUserCreatedAsync(new UserCreated(Guid.NewGuid(), IssuedAt, user.Id.Value), services, cancellationToken);
+        var message = new UserCreated(Guid.NewGuid(), IssuedAt, user.Id.Value);
+        if (scenario == "missing")
+        {
+            await Assert.ThrowsAsync<InvalidOperationException>(
+                () => HandleUserCreatedAsync(message, services, cancellationToken));
+        }
+        else
+        {
+            await HandleUserCreatedAsync(message, services, cancellationToken);
+        }
 
         Assert.Empty(await db.EmailConfirmations.ToListAsync(cancellationToken));
         delivery.Verify(value => value.EnqueueAsync(It.IsAny<EmailConfirmationCreated>(), It.IsAny<CancellationToken>()), Times.Never);
@@ -477,8 +488,7 @@ public sealed class EmailConfirmationRepositoryTests
     }
 
     private static Task HandleUserCreatedAsync(UserCreated message, IServiceProvider services, CancellationToken cancellationToken) =>
-        ActivatorUtilities.CreateInstance<CreateEmailConfirmationCommandHandler>(services)
-            .HandleAsync(UserCreatedHandler.Handle(message), cancellationToken);
+        UserCreatedHandler.Handle(message, services.GetRequiredService<IMediator>(), cancellationToken);
 
     internal sealed class TestIntegrationEventOutbox(
         IDbContextOutbox<ApiDbContext> outbox,

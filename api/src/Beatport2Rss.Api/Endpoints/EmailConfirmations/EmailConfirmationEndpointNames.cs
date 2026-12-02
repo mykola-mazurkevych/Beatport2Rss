@@ -5,4 +5,5 @@ internal static class EmailConfirmationEndpointNames
     private const string Prefix = "EmailConfirmation";
 
     public const string Get = $"{Prefix}{nameof(Get)}";
+    public const string Create = $"{Prefix}{nameof(Create)}";
 }

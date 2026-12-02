@@ -2,44 +2,48 @@ using Beatport2Rss.Api.Application.Interfaces.Persistence.Repositories;
 using Beatport2Rss.Api.Domain.EmailConfirmations;
 using Beatport2Rss.Common.Domain.Users;
 using Beatport2Rss.Common.EntityFrameworkCore.Persistence.Interfaces;
+using Beatport2Rss.Common.FluentResults.Extensions;
 using Beatport2Rss.Common.IntegrationEvents;
 using Beatport2Rss.Common.IntegrationEvents.EmailConfirmations;
 using Beatport2Rss.Common.Miscellaneous.Interfaces;
 
-using Microsoft.Extensions.Logging;
+using FluentResults;
+
+using Mediator;
+
 using Microsoft.Extensions.Options;
 
 using EmailConfirmationOptions = Beatport2Rss.Api.Application.Options.EmailConfirmationOptions;
 
 namespace Beatport2Rss.Api.Application.UseCases.EmailConfirmations.Commands;
 
-public sealed record CreateEmailConfirmationCommand(Guid UserId);
+public sealed record CreateEmailConfirmationCommand(UserId UserId) :
+    ICommand<Result>;
 
-public sealed class CreateEmailConfirmationCommandHandler(
-    IUserCommandRepository userCommandRepository,
+internal sealed class CreateEmailConfirmationCommandHandler(
     IEmailConfirmationCommandRepository emailConfirmationCommandRepository,
+    IUserCommandRepository userCommandRepository,
     IIntegrationEventOutbox integrationEventOutbox,
     IUnitOfWork unitOfWork,
     IClock clock,
-    IOptions<EmailConfirmationOptions> emailConfirmationOptions,
-    ILogger<CreateEmailConfirmationCommandHandler> logger)
+    IOptions<EmailConfirmationOptions> emailConfirmationOptions) :
+    ICommandHandler<CreateEmailConfirmationCommand, Result>
 {
     private readonly EmailConfirmationOptions _emailConfirmationOptions = emailConfirmationOptions.Value;
 
-    public async Task HandleAsync(CreateEmailConfirmationCommand command, CancellationToken cancellationToken = default)
+    public async ValueTask<Result> Handle(
+        CreateEmailConfirmationCommand command,
+        CancellationToken cancellationToken = default)
     {
         if (!_emailConfirmationOptions.IsEnabled)
         {
-            CreateEmailConfirmationCommandHandlerLoggerMessages.EmailConfirmationDisabled(logger);
-            return;
+            return Result.Unprocessable("Email confirmation delivery is disabled.");
         }
 
-        var userId = UserId.Create(command.UserId);
-        var user = await userCommandRepository.FindAsync(userId, cancellationToken);
+        var user = await userCommandRepository.FindAsync(command.UserId, cancellationToken);
         if (user is null)
         {
-            CreateEmailConfirmationCommandHandlerLoggerMessages.UserNotFound(logger, command.UserId);
-            return;
+            return Result.NotFound("User not found.");
         }
 
         var emailConfirmationId = EmailConfirmationId.Create(Guid.NewGuid());
@@ -60,14 +64,7 @@ public sealed class CreateEmailConfirmationCommandHandler(
         await integrationEventOutbox.EnqueueAsync(emailConfirmationCreated, cancellationToken);
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
+
+        return Result.Ok();
     }
-}
-
-internal static partial class CreateEmailConfirmationCommandHandlerLoggerMessages
-{
-    [LoggerMessage(Level = LogLevel.Information, Message = "Email confirmation disabled.")]
-    public static partial void EmailConfirmationDisabled(ILogger logger);
-
-    [LoggerMessage(Level = LogLevel.Information, Message = "User {UserId} not found.")]
-    public static partial void UserNotFound(ILogger logger, Guid userId);
 }

@@ -23,6 +23,9 @@ public static class ResultBaseExtensions
         public bool IsNotModified =>
             result.IsSuccess && result.Successes.Any(success => success is NotModifiedSuccess);
 
+        public bool IsUnprocessable =>
+            result.IsFailed && result.Errors.Any(error => error is UnprocessableError);
+
         public bool TryGetSuccessMetadata(string key, out object? value)
         {
             value = null;

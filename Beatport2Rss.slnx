@@ -80,4 +80,7 @@
   <Folder Name="/web/src/">
     <Project Path="web/src/Beatport2Rss.Web/Beatport2Rss.Web.csproj" />
   </Folder>
+  <Folder Name="/web/tests/">
+    <Project Path="web/tests/Beatport2Rss.Web.UnitTests/Beatport2Rss.Web.UnitTests.csproj" />
+  </Folder>
 </Solution>

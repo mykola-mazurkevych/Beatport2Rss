@@ -33,8 +33,8 @@ internal abstract class RequireUserBehavior<TMessage, TResult>(
 
         return userStatusDetails.Status switch
         {
-            UserStatus.Pending or UserStatus.Inactive => (TResult)Result.Forbidden(ErrorMessages.Forbidden),
-            UserStatus.Active => await next(message, cancellationToken),
+            UserStatus.Inactive => (TResult)Result.Forbidden(ErrorMessages.Forbidden),
+            UserStatus.Pending or UserStatus.Active => await next(message, cancellationToken),
             _ => throw new NotSupportedException(string.Format(CultureInfo.InvariantCulture, ErrorMessages.NotSupported, userStatusDetails.Status))
         };
     }
@@ -54,8 +54,8 @@ internal abstract class RequireUserBehavior<TMessage, TResult, TResponse>(
 
         return userStatusDetails.Status switch
         {
-            UserStatus.Pending or UserStatus.Inactive => (TResult)Result.Forbidden(ErrorMessages.Forbidden),
-            UserStatus.Active => await next(message, cancellationToken),
+            UserStatus.Inactive => (TResult)Result.Forbidden(ErrorMessages.Forbidden),
+            UserStatus.Pending or UserStatus.Active => await next(message, cancellationToken),
             _ => throw new NotSupportedException(string.Format(CultureInfo.InvariantCulture, ErrorMessages.NotSupported, userStatusDetails.Status))
         };
     }

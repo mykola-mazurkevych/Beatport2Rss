@@ -123,9 +123,6 @@ app.Use(async (context, next) =>
 app.UseAntiforgery();
 
 app.MapHealthChecks("/health");
-app.MapGet("/confirm-email/{id:guid}",
-    static IResult (Guid id) =>
-    throw new NotImplementedException("Email confirmation page is not implemented."));
 app.MapStaticAssets();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();

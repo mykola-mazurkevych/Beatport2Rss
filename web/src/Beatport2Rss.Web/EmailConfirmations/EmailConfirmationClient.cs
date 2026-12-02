@@ -6,13 +6,13 @@ namespace Beatport2Rss.Web.EmailConfirmations;
 
 internal sealed class EmailConfirmationClient(HttpClient httpClient)
 {
-    public Task<ConfirmationState> GetStateAsync(string token) => SendAsync(HttpMethod.Get, token);
+    public Task<ConfirmationState> GetStateAsync(Guid id) => SendAsync(HttpMethod.Get, id);
 
-    public Task<ConfirmationState> ConfirmAsync(string token) => SendAsync(HttpMethod.Put, token);
+    public Task<ConfirmationState> ConfirmAsync(Guid id) => SendAsync(HttpMethod.Put, id);
 
-    private async Task<ConfirmationState> SendAsync(HttpMethod method, string token)
+    private async Task<ConfirmationState> SendAsync(HttpMethod method, Guid id)
     {
-        using var request = new HttpRequestMessage(method, $"email-confirmations/{Uri.EscapeDataString(token)}");
+        using var request = new HttpRequestMessage(method, $"email-confirmations/{id:D}");
         request.Headers.CacheControl = new CacheControlHeaderValue { NoCache = true, NoStore = true };
         if (method == HttpMethod.Put)
         {
