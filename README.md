@@ -51,9 +51,27 @@ Copy-Item .env.example .env
 
 Update `docker/.env` with your Beatport credentials and secure values for the database, RabbitMQ, JWT, and Resend settings. Do not commit this file; local `.env` files are ignored by Git.
 
-Email confirmation is disabled by default. Its lifetime must be between 24 and 168 hours. Set `EMAIL_CONFIRMATION_FROM` to a sender address on a domain verified with your email provider and `EMAIL_CONFIRMATION_URI` to the public confirmation page URI without the ID. The ID is appended to the URI. The `/confirm-email/{id}` page is currently a placeholder and cannot confirm an email address. The subject, HTML, and plain-text content are rendered from Scriban templates embedded in API Application; no provider-managed template is required. Template resources are stored under `EmailTemplates/<name>/`, where `<name>` is the email data type name without the `EmailData` suffix.
+### Email confirmation
 
-Authenticated users can request another confirmation with `POST /email-confirmations` (no request body). A 202 response means the confirmation and delivery event were durably accepted, not that the email was delivered. Each request creates a fresh link using the configured lifetime without invalidating earlier links. Disabled delivery returns 422; a missing user returns 404. Resend throttling and a profile UI are future work.
+Email confirmation delivery is disabled by default. Configure these API options through the corresponding Compose variables:
+
+| Option | Environment variable | Purpose |
+| --- | --- | --- |
+| `IsEnabled` | `EMAIL_CONFIRMATION_IS_ENABLED` | Enable confirmation creation and delivery. |
+| `LifetimeInHours` | `EMAIL_CONFIRMATION_LIFETIME_IN_HOURS` | Link lifetime, from 24 to 168 hours inclusive. |
+| `From` | `EMAIL_CONFIRMATION_FROM` | Sender address on a domain verified with Resend. |
+| `Uri` | `EMAIL_CONFIRMATION_URI` | Public absolute HTTP(S) URL of the web page, ending in `/confirm-email`, without the ID, credentials, query, or fragment. |
+
+Supply a valid `RESEND_API_TOKEN` and verify the sender domain with Resend before enabling delivery. Even when delivery is disabled, the options must pass validation. For local use, the public URI must be reachable by the email recipient; a Compose service name is not a public address. The sender appends the confirmation ID to produce `/confirm-email/{id}`. Subject, HTML, and plain-text content come from Scriban templates embedded in API Application under `EmailTemplates/Confirmation/`; no provider-managed template is required.
+
+The current API and web behavior is:
+
+- New users start as `Pending`; normal operations guarded by user status allow both `Pending` and `Active`, while `Inactive` is forbidden by those guards.
+- When delivery is enabled, user creation requests a confirmation asynchronously. Anonymous `GET /email-confirmations/{id}` returns the ID and `isExpired`/`isConfirmed` flags, or 404 if not found.
+- Authenticated `POST /email-confirmations` takes no body and uses the caller's user ID, not a supplied user ID. A 202 means the new confirmation and delivery event were durably accepted, not that email was delivered. Disabled delivery returns 422; a missing user returns 404. Each request creates a fresh link without invalidating earlier unexpired links.
+- The localized `/confirm-email/{id}` page checks the link with GET after becoming interactive; opening it does not confirm anything. An explicit button click sends `PUT /email-confirmations/{id}` with `{"confirmed":true}` and expects 204. **This PUT endpoint is not implemented in the current `main` API**, so the page cannot complete confirmation until the missing backend functionality is reconciled from the feature branch. Uncertain PUT outcomes require a status check before retrying.
+
+The authenticated `PUT /users/current/status` endpoint is temporary and **for testing only, not production-safe**. Account, reminder, and resend UI, resend throttling, admin management ([#122](https://github.com/mykola-mazurkevych/Beatport2Rss/issues/122)), and reverification after changing an email address are deferred.
 
 Start the services in the same terminal:
 
@@ -107,7 +125,7 @@ For local development without Docker, run the web project from the repository ro
 dotnet run --project .\web\src\Beatport2Rss.Web\Beatport2Rss.Web.csproj
 ```
 
-The initial frontend runs independently of the API and other backend services.
+The frontend can start independently of the API, but confirmation link checks require it. Compose configures the web container's `ApiBaseUrl` as `http://api:8080`; outside Compose, configure `ApiBaseUrl` for your API (the default is `http://localhost:5162`). This internal API address is separate from the public `EMAIL_CONFIRMATION_URI`.
 The `/register` and `/login` pages are informational placeholders. Use the shared language switch to choose English or Ukrainian; the choice is remembered in the browser.
 
 ## Build and tests
