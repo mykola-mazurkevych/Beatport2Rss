@@ -7,6 +7,11 @@ namespace Beatport2Rss.Api.Application.Interfaces.Persistence.Repositories;
 public interface IUserCommandRepository
 {
     Task<bool> ExistsAsync(
+        UserId userId,
+        EmailAddress emailAddress,
+        CancellationToken cancellationToken = default);
+
+    Task<bool> ExistsAsync(
         EmailAddress emailAddress,
         CancellationToken cancellationToken = default);
 
@@ -21,15 +26,6 @@ public interface IUserCommandRepository
 
     Task<User?> FindAsync(
         UserId userId,
-        CancellationToken cancellationToken = default);
-
-    Task<User?> FindForUpdateAsync(
-        UserId userId,
-        CancellationToken cancellationToken = default);
-
-    Task<bool> ActivatePendingAsync(
-        UserId userId,
-        EmailAddress emailAddress,
         CancellationToken cancellationToken = default);
 
     Task AddAsync(

@@ -32,6 +32,9 @@ public sealed class User :
 
     public UserPlanId UserPlanId { get; private set; }
 
+    public bool IsActive =>
+        Status == UserStatus.Active;
+
     public static User Create(
         UserId id,
         DateTimeOffset createdAt,

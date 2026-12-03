@@ -9,4 +9,5 @@ public sealed record EmailConfirmationReadModel(
     string? LastName,
     EmailAddress EmailAddress,
     DateTimeOffset ExpiresAt,
-    DateTimeOffset? ConfirmedAt);
+    DateTimeOffset? ConfirmedAt) :
+    IEmailConfirmation;

@@ -4,7 +4,6 @@ using System.Text;
 using System.Text.Json;
 
 using Beatport2Rss.Api.Application;
-using Beatport2Rss.Api.Application.Interfaces.Persistence;
 using Beatport2Rss.Api.Application.Interfaces.Persistence.Repositories;
 using Beatport2Rss.Api.Application.Interfaces.Querying.Paging;
 using Beatport2Rss.Api.Application.Interfaces.Services.Feeds;
@@ -59,8 +58,8 @@ public static class ServiceCollectionExtensions
             services
                 .ConfigureHttpJsonOptions(static options => options.SerializerOptions.Configure())
                 .ConfigureOptions(configuration)
-                .AddEmailClient(configuration)
                 .AddBeatportServices(configuration)
+                .AddEmailClient(configuration)
                 .AddHealthServices()
                 .AddHttpClient()
                 .AddRssFeedDocumentClient(configuration)
@@ -71,29 +70,29 @@ public static class ServiceCollectionExtensions
                 .AddPersistence(configuration)
                 .AddWolverine<ApiDbContext, ApiApplication>(
                     configuration,
-                    configurePublisher: options =>
-                    {
-                        options
-                            .Publishes<EmailConfirmationCreated>()
-                            .Publishes<FeedCreated>()
-                            .Publishes<FeedDeleted>()
-                            .Publishes<FeedSubscriptionCreated>()
-                            .Publishes<FeedSubscriptionDeleted>()
-                            .Publishes<FeedUpdated>()
-                            .Publishes<SubscriptionRequested>()
-                            .Publishes<SubscriptionTagCreated>()
-                            .Publishes<SubscriptionTagDeleted>()
-                            .Publishes<TagCreated>()
-                            .Publishes<TagDeleted>()
-                            .Publishes<TagUpdated>()
-                            .Publishes<UserCreated>()
-                            .Publishes<UserDeleted>();
-                        options.LocalQueueFor<EmailConfirmed>().Sequential().UseDurableInbox();
-                    },
+                    configurePublisher: options => options
+                        .Publishes<EmailConfirmationCreated>()
+                        .Publishes<EmailConfirmed>()
+                        .Publishes<FeedCreated>()
+                        .Publishes<FeedDeleted>()
+                        .Publishes<FeedSubscriptionCreated>()
+                        .Publishes<FeedSubscriptionDeleted>()
+                        .Publishes<FeedUpdated>()
+                        .Publishes<SubscriptionRequested>()
+                        .Publishes<SubscriptionTagCreated>()
+                        .Publishes<SubscriptionTagDeleted>()
+                        .Publishes<TagCreated>()
+                        .Publishes<TagDeleted>()
+                        .Publishes<TagUpdated>()
+                        .Publishes<UserCreated>()
+                        .Publishes<UserDeleted>(),
                     configureListener: listener => listener
                         .ListensTo<SubscriptionCreated>()
                         .ListensTo<UserCreated>()
-                        .ListensTo<EmailConfirmationCreated>())
+                        .ListensTo<EmailConfirmationCreated>()
+                        .ListensTo<EmailConfirmed>(),
+                    configureRetries: options =>
+                        options.Retries<DbUpdateConcurrencyException>())
                 .AddSecurityServices();
 
         public IServiceCollection AddMigrator(IConfiguration configuration) =>
@@ -178,7 +177,6 @@ public static class ServiceCollectionExtensions
         private IServiceCollection AddPersistence(IConfiguration configuration) =>
             services
                 .AddDbContext(configuration)
-                .AddTransient<ITransactionFactory, TransactionFactory>()
                 .AddTransient(provider => provider.GetRequiredService<ApiDbContext>().EmailConfirmationQueryModels.AsNoTracking())
                 .AddTransient(provider => provider.GetRequiredService<ApiDbContext>().EmailConfirmations)
                 .AddTransient(provider => provider.GetRequiredService<ApiDbContext>().FeedQueryModels.AsNoTracking())
@@ -216,6 +214,5 @@ public static class ServiceCollectionExtensions
                 .Configure<JsonSerializerOptions>(static options => options.Configure())
                 .Configure<JwtOptions>(options => configuration.GetSection(nameof(JwtOptions)).Bind(options))
                 .Configure<RefreshTokenOptions>(options => configuration.GetSection(nameof(RefreshTokenOptions)).Bind(options));
-
     }
 }

@@ -1,6 +1,7 @@
 using Beatport2Rss.Api.Domain.EmailConfirmations;
 using Beatport2Rss.Api.Domain.Users;
 using Beatport2Rss.Common.Domain.Common;
+using Beatport2Rss.Common.EntityFrameworkCore.Extensions;
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -15,6 +16,8 @@ internal sealed class EmailConfirmationConfiguration :
         builder.ToTable(nameof(ApiDbContext.EmailConfirmations));
 
         builder.HasKey(emailConfirmation => emailConfirmation.Id);
+
+        builder.HasRowVerion();
 
         builder.Property(emailConfirmation => emailConfirmation.Id)
             .IsRequired();

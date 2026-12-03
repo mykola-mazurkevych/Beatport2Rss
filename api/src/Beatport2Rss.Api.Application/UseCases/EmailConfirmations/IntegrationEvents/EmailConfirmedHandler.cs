@@ -1,4 +1,5 @@
 using Beatport2Rss.Api.Application.UseCases.Users.Commands;
+using Beatport2Rss.Common.Domain.Users;
 using Beatport2Rss.Common.IntegrationEvents.EmailConfirmations;
 
 using Mediator;
@@ -7,17 +8,15 @@ namespace Beatport2Rss.Api.Application.UseCases.EmailConfirmations.IntegrationEv
 
 public static class EmailConfirmedHandler
 {
-    public static async Task HandleAsync(
+    public static async Task Handle(
         EmailConfirmed message,
         IMediator mediator,
         CancellationToken cancellationToken)
     {
-        var result = await mediator.Send(
-            new UpdateUserStatusCommand(message.UserId, IsActive: true, message.EmailAddress),
-            cancellationToken);
-        if (result.IsFailed)
-        {
-            throw new InvalidOperationException(string.Join("; ", result.Errors.Select(error => error.Message)));
-        }
+        var command = new UpdateUserStatusCommand(
+            UserId.Create(message.UserId),
+            IsActive: true,
+            message.EmailAddress);
+        await mediator.Send(command, cancellationToken); // TODO: handle result somehow in the future?
     }
 }

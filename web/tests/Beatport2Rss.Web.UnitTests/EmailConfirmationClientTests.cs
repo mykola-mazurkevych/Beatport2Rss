@@ -84,7 +84,7 @@ public sealed class EmailConfirmationClientTests
         var request = Assert.Single(handler.Requests);
         Assert.Equal(HttpMethod.Put, request.Method);
         Assert.Equal($"/email-confirmations/{Id:D}", request.Path);
-        Assert.Equal("""{"confirmed":true}""", request.Body);
+        Assert.Equal("""{"isConfirmed":true}""", request.Body);
     }
 
     [Fact]

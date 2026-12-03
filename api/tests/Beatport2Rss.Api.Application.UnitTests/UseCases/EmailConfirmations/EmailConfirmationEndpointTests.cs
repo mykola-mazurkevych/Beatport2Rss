@@ -1,10 +1,13 @@
 using System.Security.Claims;
+using System.Text;
 
 using Asp.Versioning;
 
 using Beatport2Rss.Api.Application.UseCases.EmailConfirmations.Commands;
 using Beatport2Rss.Api.Endpoints.EmailConfirmations;
 using Beatport2Rss.Api.Endpoints.EmailConfirmations.Handlers;
+using Beatport2Rss.Api.Endpoints.EmailConfirmations.Requests;
+using Beatport2Rss.Api.Domain.EmailConfirmations;
 using Beatport2Rss.Common.Domain.Users;
 using Beatport2Rss.Common.FluentResults.Extensions;
 
@@ -16,6 +19,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -65,6 +69,132 @@ public sealed class EmailConfirmationEndpointTests
 
         Assert.False(reachedHandler);
         Assert.Equal(StatusCodes.Status401Unauthorized, context.Response.StatusCode);
+    }
+
+    [Theory]
+    [InlineData(true, StatusCodes.Status204NoContent)]
+    [InlineData(false, StatusCodes.Status422UnprocessableEntity)]
+    public async Task Put_MapsResults(bool confirmed, int statusCode)
+    {
+        var id = EmailConfirmationId.Create(Guid.NewGuid());
+        var mediator = new Mock<IMediator>(MockBehavior.Strict);
+        mediator.Setup(value => value.Send(new ConfirmEmailConfirmationCommand(id, confirmed), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(confirmed ? Result.Ok() : Result.Unprocessable("Email confirmation was not confirmed"));
+
+        var result = await ConfirmEmailEndpointHandler.Handle(id, new ConfirmEmailRequest(confirmed),
+            mediator.Object, new DefaultHttpContext(), TestContext.Current.CancellationToken);
+
+        Assert.Equal(statusCode, Assert.IsAssignableFrom<IStatusCodeHttpResult>(result).StatusCode);
+    }
+
+    [Theory]
+    [InlineData("{\"isConfirmed\":null}", true)]
+    [InlineData("{\"isConfirmed\":\"true\"}", true)]
+    [InlineData("null", true)]
+    [InlineData("{", true)]
+    [InlineData("", true)]
+    [InlineData("{\"isConfirmed\":true}", false)]
+    public async Task Put_InvalidBodyOrId_IsRejectedBeforeHandler(string body, bool validId)
+    {
+        var mediator = new Mock<IMediator>(MockBehavior.Strict);
+        var builder = WebApplication.CreateBuilder();
+        builder.Services.AddAuthorization();
+        builder.Services.AddApiVersioning();
+        builder.Services.AddSingleton(mediator.Object);
+        await using var app = builder.Build();
+        var versionSet = app.NewApiVersionSet().HasApiVersion(new ApiVersion(1)).Build();
+        app.BuildEmailConfirmationEndpoints(versionSet);
+        var put = Assert.Single(
+            ((IEndpointRouteBuilder)app).DataSources.SelectMany(source => source.Endpoints),
+            endpoint => endpoint.Metadata.GetMetadata<HttpMethodMetadata>()?.HttpMethods.Contains("PUT") == true);
+        var context = new DefaultHttpContext { RequestServices = app.Services };
+        context.SetEndpoint(put);
+        context.Request.Method = HttpMethods.Put;
+        context.Request.RouteValues["id"] = validId ? Guid.NewGuid().ToString() : "invalid";
+        context.Request.ContentType = "application/json";
+        var bytes = Encoding.UTF8.GetBytes(body);
+        context.Request.ContentLength = bytes.Length;
+        context.Request.Body = new MemoryStream(bytes);
+        context.Features.Set<IHttpRequestBodyDetectionFeature>(new RequestBodyDetectionFeature());
+        context.Response.Body = new MemoryStream();
+
+        await put.RequestDelegate!(context);
+
+        Assert.Equal(StatusCodes.Status400BadRequest, context.Response.StatusCode);
+        mediator.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task Put_ExplicitTrue_ReachesCommand()
+    {
+        var id = EmailConfirmationId.Create(Guid.NewGuid());
+        var mediator = new Mock<IMediator>(MockBehavior.Strict);
+        mediator.Setup(value => value.Send(new ConfirmEmailConfirmationCommand(id, true), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Ok());
+        var builder = WebApplication.CreateBuilder();
+        builder.Services.AddAuthorization();
+        builder.Services.AddApiVersioning();
+        builder.Services.AddSingleton(mediator.Object);
+        await using var app = builder.Build();
+        var versionSet = app.NewApiVersionSet().HasApiVersion(new ApiVersion(1)).Build();
+        app.BuildEmailConfirmationEndpoints(versionSet);
+        var put = Assert.Single(
+            ((IEndpointRouteBuilder)app).DataSources.SelectMany(source => source.Endpoints),
+            endpoint => endpoint.Metadata.GetMetadata<HttpMethodMetadata>()?.HttpMethods.Contains("PUT") == true);
+        var context = new DefaultHttpContext { RequestServices = app.Services };
+        context.SetEndpoint(put);
+        context.Request.Method = HttpMethods.Put;
+        context.Request.RouteValues["id"] = id.ToString();
+        context.Request.ContentType = "application/json";
+        var body = Encoding.UTF8.GetBytes("""{"isConfirmed":true}""");
+        context.Request.ContentLength = body.Length;
+        context.Request.Body = new MemoryStream(body);
+        context.Features.Set<IHttpRequestBodyDetectionFeature>(new RequestBodyDetectionFeature());
+        context.Response.Body = new MemoryStream();
+
+        await put.RequestDelegate!(context);
+
+        Assert.Equal(StatusCodes.Status204NoContent, context.Response.StatusCode);
+        mediator.Verify(value => value.Send(new ConfirmEmailConfirmationCommand(id, true), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task Put_MissingField_IsRejected()
+    {
+        var id = EmailConfirmationId.Create(Guid.NewGuid());
+        var mediator = new Mock<IMediator>(MockBehavior.Strict);
+        mediator.Setup(value => value.Send(new ConfirmEmailConfirmationCommand(id, false), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Unprocessable("Email confirmation was not confirmed"));
+        var builder = WebApplication.CreateBuilder();
+        builder.Services.AddAuthorization();
+        builder.Services.AddApiVersioning();
+        builder.Services.AddSingleton(mediator.Object);
+        await using var app = builder.Build();
+        var versionSet = app.NewApiVersionSet().HasApiVersion(new ApiVersion(1)).Build();
+        app.BuildEmailConfirmationEndpoints(versionSet);
+        var put = Assert.Single(
+            ((IEndpointRouteBuilder)app).DataSources.SelectMany(source => source.Endpoints),
+            endpoint => endpoint.Metadata.GetMetadata<HttpMethodMetadata>()?.HttpMethods.Contains("PUT") == true);
+        var context = new DefaultHttpContext { RequestServices = app.Services };
+        context.SetEndpoint(put);
+        context.Request.Method = HttpMethods.Put;
+        context.Request.RouteValues["id"] = id.ToString();
+        context.Request.ContentType = "application/json";
+        var body = Encoding.UTF8.GetBytes("{}");
+        context.Request.ContentLength = body.Length;
+        context.Request.Body = new MemoryStream(body);
+        context.Features.Set<IHttpRequestBodyDetectionFeature>(new RequestBodyDetectionFeature());
+        context.Response.Body = new MemoryStream();
+
+        await put.RequestDelegate!(context);
+
+        Assert.Equal(StatusCodes.Status422UnprocessableEntity, context.Response.StatusCode);
+        mediator.Verify(value => value.Send(new ConfirmEmailConfirmationCommand(id, false), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    private sealed class RequestBodyDetectionFeature : IHttpRequestBodyDetectionFeature
+    {
+        public bool CanHaveBody => true;
     }
 
     [Fact]
