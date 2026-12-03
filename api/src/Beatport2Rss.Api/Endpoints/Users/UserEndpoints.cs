@@ -90,13 +90,12 @@ internal static class UserEndpoints
             groupBuilder
                 .MapPut("/current/status", UpdateCurrentUserStatusEndpointHandler.Handle)
                 .WithName(UserEndpointNames.UpdateCurrentStatus)
-                .WithDescription("Status updates are disabled pending email verification")
+                .WithDescription("Update the current user's account status")
                 .WithSummary("Update Status")
                 .RequireAuthorization("Administrator")
                 .Accepts<UpdateUserStatusRequest>(MediaTypeNames.Application.Json)
                 .Produces(StatusCodes.Status204NoContent)
                 .Produces<ProblemDetails>(StatusCodes.Status400BadRequest, MediaTypeNames.Application.Json)
-                .Produces<ProblemDetails>(StatusCodes.Status409Conflict, MediaTypeNames.Application.Json)
                 .Produces<ProblemDetails>(StatusCodes.Status500InternalServerError, MediaTypeNames.Application.Json);
 
             groupBuilder

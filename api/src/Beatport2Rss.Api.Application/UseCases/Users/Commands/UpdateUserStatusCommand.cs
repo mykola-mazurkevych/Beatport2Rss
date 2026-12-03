@@ -1,5 +1,6 @@
+using Beatport2Rss.Api.Application.Interfaces.Persistence.Repositories;
 using Beatport2Rss.Common.Domain.Users;
-using Beatport2Rss.Common.FluentResults.Extensions;
+using Beatport2Rss.Common.EntityFrameworkCore.Persistence.Interfaces;
 
 using FluentResults;
 
@@ -12,11 +13,21 @@ public sealed record UpdateUserStatusCommand(
     bool IsActive) :
     ICommand<Result>;
 
-internal sealed class UpdateUserStatusCommandHandler :
+internal sealed class UpdateUserStatusCommandHandler(
+    IUserCommandRepository userCommandRepository,
+    IUnitOfWork unitOfWork) :
     ICommandHandler<UpdateUserStatusCommand, Result>
 {
-    public ValueTask<Result> Handle(
+    public async ValueTask<Result> Handle(
         UpdateUserStatusCommand command,
-        CancellationToken cancellationToken) =>
-        ValueTask.FromResult(Result.Conflict("Status updates are disabled until email confirmation can be verified."));
+        CancellationToken cancellationToken)
+    {
+        var user = await userCommandRepository.LoadAsync(command.UserId, cancellationToken).ConfigureAwait(false);
+
+        user.UpdateStatus(command.IsActive);
+
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+
+        return Result.Ok();
+    }
 }

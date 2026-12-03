@@ -79,7 +79,7 @@ The current API and web behavior is:
 - Authenticated `POST /email-confirmations` takes no body and uses the caller's user ID, not a supplied user ID. A 202 means the new confirmation and delivery event were durably accepted, not that email was delivered. Disabled delivery returns 422; a missing user returns 404. Each request creates a fresh link without invalidating earlier unexpired links.
 - The localized `/confirm-email/{id}` page checks the link with GET after becoming interactive; opening it does not confirm anything. An explicit button click sends `PUT /email-confirmations/{id}` with `{"confirmed":true}` and expects 204. **This PUT endpoint is not implemented in the current `main` API**, so the page cannot complete confirmation until the missing backend functionality is reconciled from the feature branch. Uncertain PUT outcomes require a status check before retrying.
 
-The temporary `PUT /users/current/status` endpoint requires administrator authorization and rejects updates: the existing status model cannot safely distinguish confirmed from unconfirmed email addresses. Status-transition behavior needs a separate decision. Account, reminder, and resend UI, resend throttling, and reverification after changing an email address are deferred.
+The existing `PUT /users/current/status` endpoint is restricted to administrators and retains its existing active/inactive behavior. It updates account status only and does not confirm an email address. Account, reminder, and resend UI, resend throttling, and reverification after changing an email address are deferred.
 
 Start the services in the same terminal:
 
