@@ -12,7 +12,7 @@ x-migrator: &migrator
 
 services:
   postgres:
-    image: postgres:latest
+    image: postgres:18.7
     container_name: postgresql
     environment:
       POSTGRES_USER: ${POSTGRES_USER}

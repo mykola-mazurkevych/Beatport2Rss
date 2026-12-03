@@ -90,6 +90,8 @@ Compose starts PostgreSQL, RabbitMQ, the token interceptor, separate API, Builde
 
 The application and migrator images run as the non-root .NET `app` user. The interceptor still launches Chromium with its sandbox disabled.
 
+PostgreSQL is pinned to 18.7. Before a major-version upgrade, back up the database and follow the [PostgreSQL upgrade guide](https://www.postgresql.org/docs/current/upgrading.html); changing the image tag alone does not migrate existing data.
+
 RabbitMQ uses a fixed hostname and a persistent volume so its node data remains available when the container is recreated. If an existing volume was created with a different hostname, back up and migrate its RabbitMQ data before switching to the fixed hostname; changing the hostname alone starts a different node.
 
 When upgrading an existing RabbitMQ 3.13 volume, do not start it directly with the 4.4 image. Stop publishers and consumers, back up the stopped broker's data, and follow the supported upgrade path through RabbitMQ 4.2 before 4.4. Check broker health and enable all stable feature flags before each upgrade, preserving the hostname and volume. RabbitMQ 3.13 with Khepri enabled requires a different migration strategy. See the [RabbitMQ upgrade guide](https://www.rabbitmq.com/docs/upgrade) and [Erlang compatibility matrix](https://www.rabbitmq.com/docs/which-erlang). Downgrading an upgraded volume is not a supported rollback; keep a verified backup.
