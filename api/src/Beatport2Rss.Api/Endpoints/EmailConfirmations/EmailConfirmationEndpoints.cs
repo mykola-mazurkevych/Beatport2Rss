@@ -11,12 +11,15 @@ namespace Beatport2Rss.Api.Endpoints.EmailConfirmations;
 
 internal static class EmailConfirmationEndpoints
 {
+    public const string Route = "/email-confirmations";
+    public const string ResourceRoute = Route + "/{id}";
+
     extension(IEndpointRouteBuilder routeBuilder)
     {
         public IEndpointRouteBuilder BuildEmailConfirmationEndpoints(ApiVersionSet versionSet)
         {
             var groupBuilder = routeBuilder
-                .MapGroup("email-confirmations")
+                .MapGroup(Route)
                 .WithApiVersionSet(versionSet)
                 .HasApiVersion(ApiVersionsContainer.V1)
                 .WithTags("Email Confirmations");

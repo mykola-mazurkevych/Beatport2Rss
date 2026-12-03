@@ -78,6 +78,8 @@ The authenticated `PUT /users/current/status` endpoint is temporary and **for te
 
 The `xmin` mapping protects EF user and confirmation writes. A stale synchronous update fails with a concurrency error instead of overwriting a concurrent edit. The mapping must also be recorded in the EF model snapshot through a migration, even though no physical `xmin` column needs to be added.
 
+Confirmation IDs are secret link credentials: restrict access to confirmation records, message storage, backups, dead letters, and provider idempotency keys. Configure external access logs and telemetry to redact the full `/email-confirmations/{id}` and `/confirm-email/{id}` paths, and do not enable provider link tracking.
+
 Start the services in the same terminal:
 
 ```powershell

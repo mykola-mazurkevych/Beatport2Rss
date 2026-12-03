@@ -1,4 +1,6 @@
-﻿using Microsoft.AspNetCore.Authentication;
+﻿using Beatport2Rss.Api.Endpoints.EmailConfirmations;
+
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.OpenApi;
 
@@ -8,6 +10,12 @@ internal sealed class BearerSecuritySchemeTransformer(
     IAuthenticationSchemeProvider authenticationSchemeProvider) :
     IOpenApiDocumentTransformer
 {
+    private static readonly HashSet<(string Path, HttpMethod Method)> OperationsToExcludeSecurityRequirements =
+    [
+        (EmailConfirmationEndpoints.ResourceRoute, HttpMethod.Get),
+        (EmailConfirmationEndpoints.ResourceRoute, HttpMethod.Put),
+    ];
+
     public async Task TransformAsync(OpenApiDocument document, OpenApiDocumentTransformerContext context, CancellationToken cancellationToken)
     {
         var authenticationSchemes = await authenticationSchemeProvider.GetAllSchemesAsync();
@@ -31,9 +39,11 @@ internal sealed class BearerSecuritySchemeTransformer(
 
         var securityRequirement = new OpenApiSecurityRequirement { [new OpenApiSecuritySchemeReference("Bearer", document)] = [] };
 
-        var operations = document.Paths.Values
-            .Where(pathItem => pathItem.Operations is not null)
-            .SelectMany(pathItem => pathItem.Operations!.Values);
+        var operations = document.Paths
+            .Where(path => path.Value.Operations is not null)
+            .SelectMany(path => (path.Value.Operations ?? [])
+                .Where(operation => !OperationsToExcludeSecurityRequirements.Contains((path.Key, operation.Key)))
+                .Select(operation => operation.Value));
         foreach (var operation in operations)
         {
             operation.Security ??= [];
