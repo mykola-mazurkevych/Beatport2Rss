@@ -53,7 +53,7 @@ public sealed class Beatport2RssIncrementalGenerator :
         var provider = MediatorMessageInfoProvider.Provide(context, "Mediator.IMessage");
         var targetsProvider = ServiceCollectionExtensionsInfoProvider.Provide(context);
         context.RegisterSourceOutput(
-            provider.Combine(targetsProvider),
+            provider.Combine(targetsProvider).WithTrackingName("GenerationInputs"),
             static (ctx, source) =>
             {
                 var (infos, targets) = source;

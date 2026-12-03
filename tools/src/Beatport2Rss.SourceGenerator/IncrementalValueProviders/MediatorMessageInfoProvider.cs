@@ -1,5 +1,3 @@
-using System.Collections.Immutable;
-
 using Beatport2Rss.SourceGenerator.Models;
 
 using Microsoft.CodeAnalysis;
@@ -9,7 +7,7 @@ namespace Beatport2Rss.SourceGenerator.IncrementalValueProviders;
 
 internal static class MediatorMessageInfoProvider
 {
-    public static IncrementalValueProvider<ImmutableArray<MessageInfo>> Provide(
+    public static IncrementalValueProvider<EquatableArray<MessageInfo>> Provide(
         IncrementalGeneratorInitializationContext context,
         string metadataName) =>
         context.SyntaxProvider
@@ -30,8 +28,8 @@ internal static class MediatorMessageInfoProvider
                     {
                         return new MessageInfo(
                             recordSymbol.Name,
-                            recordSymbol.ContainingNamespace.ToDisplayString(),
-                            recordSymbol.Interfaces);
+                            Namespace:recordSymbol.ContainingNamespace.ToDisplayString(),
+                            Interfaces: new EquatableArray<NamedTypeInfo>([.. recordSymbol.Interfaces.Select(NamedTypeInfo.Create)]));
                     }
                 }
 
@@ -39,5 +37,6 @@ internal static class MediatorMessageInfoProvider
             })
             .Where(static messageInfo => messageInfo is not null)
             .Select(static (messageInfo, _) => messageInfo!)
-            .Collect();
+            .Collect()
+            .Select(static (messages, _) => new EquatableArray<MessageInfo>(messages));
 }

@@ -4,7 +4,6 @@ using System.Text;
 
 using Beatport2Rss.SourceGenerator.Models;
 
-using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
 
 namespace Beatport2Rss.SourceGenerator.Builders;
@@ -32,9 +31,9 @@ internal sealed class ServiceCollectionExtensionValidatorsBuilder(string targetN
         _builder.Append($"            .AddSingleton<IValidator<{info.Name}>, {info.Name}Validator>()");
     }
 
-    public bool CanHandle(INamedTypeSymbol interfaceSymbol) =>
+    public bool CanHandle(NamedTypeInfo interfaceSymbol) =>
         string.Equals(
-            interfaceSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
+            interfaceSymbol.FullyQualifiedName,
             _supportedSymbolMetadataName,
             StringComparison.Ordinal);
 
