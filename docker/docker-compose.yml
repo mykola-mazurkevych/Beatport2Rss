@@ -148,6 +148,12 @@ services:
       - RabbitMQOptions__VirtualHost=${RABBITMQ_VIRTUAL_HOST}
       - GrpcOptions__BeatportTokenProvider__Address=${INTERCEPTOR_GRPC_URI}
       - CollectorJobOptions__CollectReleasesCronSchedule=${COLLECTOR_COLLECT_RELEASES_CRON}
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5003/health"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
     depends_on:
       postgres:
         condition: service_healthy
@@ -218,6 +224,12 @@ services:
     ports:
       - "${WEB_PORT:-8081}:8080"
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "--max-time", "2", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
 
 volumes:
   postgresql-data:

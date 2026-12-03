@@ -79,10 +79,6 @@ EXPOSE 5000
 # Set environment variables
 ENV ASPNETCORE_HTTP_PORT=5000
 
-# Health check using plain HTTP for the health endpoint
-HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-    CMD curl -f http://localhost:5001/health || exit 1
-
 USER $APP_UID
 
 ENTRYPOINT ["dotnet", "Beatport2Rss.Interceptor.dll"]

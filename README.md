@@ -88,6 +88,8 @@ docker compose up --build
 
 Compose starts PostgreSQL, RabbitMQ, the token interceptor, separate API, Builder, and Collector migrators, the three backend application services, and the standalone web frontend. Each migrator runs after PostgreSQL is healthy and applies migrations only to its service's database. The API and workers wait for their own migrator to finish successfully, so a migration failure in one service does not block the others.
 
+Compose defines the application health checks; images run without Compose do not have built-in checks. The Collector health endpoint on port 5003 checks host liveness, not database, broker, or job readiness.
+
 The application and migrator images run as the non-root .NET `app` user. The interceptor still launches Chromium with its sandbox disabled.
 
 PostgreSQL is pinned to 18.7. Before a major-version upgrade, back up the database and follow the [PostgreSQL upgrade guide](https://www.postgresql.org/docs/current/upgrading.html); changing the image tag alone does not migrate existing data.
