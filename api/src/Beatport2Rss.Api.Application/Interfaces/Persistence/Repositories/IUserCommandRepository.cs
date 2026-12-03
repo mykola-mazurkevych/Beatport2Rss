@@ -7,6 +7,11 @@ namespace Beatport2Rss.Api.Application.Interfaces.Persistence.Repositories;
 public interface IUserCommandRepository
 {
     Task<bool> ExistsAsync(
+        UserId userId,
+        EmailAddress emailAddress,
+        CancellationToken cancellationToken = default);
+
+    Task<bool> ExistsAsync(
         EmailAddress emailAddress,
         CancellationToken cancellationToken = default);
 

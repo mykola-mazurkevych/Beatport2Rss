@@ -16,7 +16,7 @@ internal sealed class EmailConfirmationClient(HttpClient httpClient)
         request.Headers.CacheControl = new CacheControlHeaderValue { NoCache = true, NoStore = true };
         if (method == HttpMethod.Put)
         {
-            request.Content = JsonContent.Create(new { confirmed = true });
+            request.Content = JsonContent.Create(new { isConfirmed = true });
         }
 
         try

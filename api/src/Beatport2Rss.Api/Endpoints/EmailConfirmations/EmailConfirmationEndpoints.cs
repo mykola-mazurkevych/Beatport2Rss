@@ -32,6 +32,16 @@ internal static class EmailConfirmationEndpoints
                 .Produces<ProblemDetails>(StatusCodes.Status500InternalServerError, MediaTypeNames.Application.Json);
 
             groupBuilder
+                .MapPut("/{id}", ConfirmEmailEndpointHandler.Handle)
+                .WithName(EmailConfirmationEndpointNames.Confirm)
+                .WithDescription("Confirm an email address")
+                .WithSummary("Confirm Email")
+                .AllowAnonymous()
+                .Produces(StatusCodes.Status204NoContent)
+                .Produces<ProblemDetails>(StatusCodes.Status400BadRequest, MediaTypeNames.Application.Json)
+                .Produces<ProblemDetails>(StatusCodes.Status500InternalServerError, MediaTypeNames.Application.Json);
+
+            groupBuilder
                 .MapPost("", CreateEmailConfirmationEndpointHandler.Handle)
                 .RequireAuthorization()
                 .WithName(EmailConfirmationEndpointNames.Create)
