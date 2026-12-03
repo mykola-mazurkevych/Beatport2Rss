@@ -20,7 +20,8 @@ internal static class UpdateCurrentUserStatusEndpointHandler
     {
         var command = new UpdateUserStatusCommand(
             context.User.Id,
-            request.IsActive);
+            request.IsActive,
+            request.EmailAddress);
         var result = await mediator.Send(command, cancellationToken);
         return result.ToAspNetCoreResult(Results.NoContent, context);
     }
