@@ -44,7 +44,7 @@ public sealed class AdminCommandsTests
         var users = new Mock<IUserCommandRepository>(MockBehavior.Strict);
         users.Setup(x => x.FindAsync(id, token)).ReturnsAsync(user);
         users.Setup(x => x.Update(user));
-        var plans = new Mock<IUserPlanRepository>(MockBehavior.Strict);
+        var plans = new Mock<IUserPlanQueryRepository>(MockBehavior.Strict);
         plans.Setup(x => x.ExistsAsync(UserPlanIds.HiddenUnlimited, token)).ReturnsAsync(true);
         var work = new Mock<IUnitOfWork>(MockBehavior.Strict);
         work.Setup(x => x.SaveChangesAsync(token)).Returns(Task.CompletedTask);
@@ -62,7 +62,7 @@ public sealed class AdminCommandsTests
     {
         var token = TestContext.Current.CancellationToken;
         var users = new Mock<IUserCommandRepository>(MockBehavior.Strict);
-        var plans = new Mock<IUserPlanRepository>(MockBehavior.Strict);
+        var plans = new Mock<IUserPlanQueryRepository>(MockBehavior.Strict);
         plans.Setup(x => x.ExistsAsync(UserPlanIds.Demo, token)).ReturnsAsync(false);
         var work = new Mock<IUnitOfWork>(MockBehavior.Strict);
         var handler = new UpdateUserPlanCommandHandler(users.Object, plans.Object, work.Object);
@@ -75,13 +75,29 @@ public sealed class AdminCommandsTests
     }
 
     [Fact]
+    public async Task AssignPlan_RejectsEmptyIdWithoutQuerying()
+    {
+        var users = new Mock<IUserCommandRepository>(MockBehavior.Strict);
+        var plans = new Mock<IUserPlanQueryRepository>(MockBehavior.Strict);
+        var work = new Mock<IUnitOfWork>(MockBehavior.Strict);
+        var handler = new UpdateUserPlanCommandHandler(users.Object, plans.Object, work.Object);
+
+        var result = await handler.Handle(new UpdateUserPlanCommand(UserId.Create(Guid.NewGuid()), Guid.Empty), TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsFailed);
+        plans.VerifyNoOtherCalls();
+        users.VerifyNoOtherCalls();
+        work.VerifyNoOtherCalls();
+    }
+
+    [Fact]
     public async Task AssignPlan_RejectsMissingUser()
     {
         var token = TestContext.Current.CancellationToken;
         var id = UserId.Create(Guid.NewGuid());
         var users = new Mock<IUserCommandRepository>(MockBehavior.Strict);
         users.Setup(x => x.FindAsync(id, token)).ReturnsAsync((User?)null);
-        var plans = new Mock<IUserPlanRepository>(MockBehavior.Strict);
+        var plans = new Mock<IUserPlanQueryRepository>(MockBehavior.Strict);
         plans.Setup(x => x.ExistsAsync(UserPlanIds.Demo, token)).ReturnsAsync(true);
         var work = new Mock<IUnitOfWork>(MockBehavior.Strict);
         var handler = new UpdateUserPlanCommandHandler(users.Object, plans.Object, work.Object);

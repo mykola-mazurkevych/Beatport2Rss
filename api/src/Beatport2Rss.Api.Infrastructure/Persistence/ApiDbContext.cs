@@ -38,6 +38,7 @@ internal sealed class ApiDbContext(DbContextOptions<ApiDbContext> options) :
     public DbSet<SubscriptionTagQueryModel> SubscriptionTagQueryModels => Set<SubscriptionTagQueryModel>();
     public DbSet<TagQueryModel> TagQueryModels => Set<TagQueryModel>();
     public DbSet<UserQueryModel> UserQueryModels => Set<UserQueryModel>();
+    public DbSet<UserPlanQueryModel> UserPlanQueryModels => Set<UserPlanQueryModel>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {

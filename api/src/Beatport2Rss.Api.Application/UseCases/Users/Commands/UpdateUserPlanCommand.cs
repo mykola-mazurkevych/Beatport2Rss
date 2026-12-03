@@ -12,7 +12,7 @@ public sealed record UpdateUserPlanCommand(UserId UserId, Guid UserPlanId) : ICo
 
 internal sealed class UpdateUserPlanCommandHandler(
     IUserCommandRepository users,
-    IUserPlanRepository plans,
+    IUserPlanQueryRepository plans,
     IUnitOfWork unitOfWork) : ICommandHandler<UpdateUserPlanCommand, Result>
 {
     public async ValueTask<Result> Handle(UpdateUserPlanCommand command, CancellationToken cancellationToken)
