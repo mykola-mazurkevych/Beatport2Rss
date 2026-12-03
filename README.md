@@ -88,6 +88,8 @@ docker compose up --build
 
 Compose starts PostgreSQL, RabbitMQ, the token interceptor, separate API, Builder, and Collector migrators, the three backend application services, and the standalone web frontend. Each migrator runs after PostgreSQL is healthy and applies migrations only to its service's database. The API and workers wait for their own migrator to finish successfully, so a migration failure in one service does not block the others.
 
+The application and migrator images run as the non-root .NET `app` user. The interceptor still launches Chromium with its sandbox disabled.
+
 RabbitMQ uses a fixed hostname and a persistent volume so its node data remains available when the container is recreated. If an existing volume was created with a different hostname, back up and migrate its RabbitMQ data before switching to the fixed hostname; changing the hostname alone starts a different node.
 
 When upgrading an existing RabbitMQ 3.13 volume, do not start it directly with the 4.4 image. Stop publishers and consumers, back up the stopped broker's data, and follow the supported upgrade path through RabbitMQ 4.2 before 4.4. Check broker health and enable all stable feature flags before each upgrade, preserving the hostname and volume. RabbitMQ 3.13 with Khepri enabled requires a different migration strategy. See the [RabbitMQ upgrade guide](https://www.rabbitmq.com/docs/upgrade) and [Erlang compatibility matrix](https://www.rabbitmq.com/docs/which-erlang). Downgrading an upgraded volume is not a supported rollback; keep a verified backup.

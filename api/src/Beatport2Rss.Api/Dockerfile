@@ -65,4 +65,6 @@ ENV ASPNETCORE_HTTP_PORTS=8080
 HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
     CMD curl -f http://localhost:8080/health || exit 1
 
+USER $APP_UID
+
 ENTRYPOINT ["dotnet", "Beatport2Rss.Api.dll"]
