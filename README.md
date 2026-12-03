@@ -145,14 +145,14 @@ The `/register` and `/login` pages are informational placeholders. Use the share
 
 ## Build and tests
 
-Install the .NET 11 SDK, then run these commands from the repository root:
+Install the .NET 11 SDK and start Docker, then run these commands from the repository root:
 
 ```powershell
 dotnet restore Beatport2Rss.slnx
 dotnet test Beatport2Rss.slnx
 ```
 
-The focused PostgreSQL confirmation and activation tests require `EMAIL_CONFIRMATION_TEST_POSTGRES` pointing to a **test-only** PostgreSQL server with database creation rights. They create and delete uniquely named test databases and check concurrent confirmations, rollback, repository matching, and stale activation writes. The confirmation tests use a transactional test outbox, not RabbitMQ or the production Wolverine outbox. Without this variable they are explicitly skipped, not validated by the in-memory tests.
+The API confirmation and activation tests and Collector persistence tests use Testcontainers to start temporary PostgreSQL 18.7 containers. Docker must be available; these tests fail rather than skip if the containers cannot start. They create isolated test databases and check concurrent confirmations, rollback, repository matching, stale activation writes, and Collector message persistence. The confirmation tests use a transactional test outbox, not RabbitMQ or the production Wolverine outbox.
 
 ## Repository layout
 

@@ -13,6 +13,7 @@ using Beatport2Rss.Common.EntityFrameworkCore.Persistence.Interfaces;
 using Beatport2Rss.Common.IntegrationEvents;
 using Beatport2Rss.Common.IntegrationEvents.EmailConfirmations;
 using Beatport2Rss.Common.Miscellaneous.Interfaces;
+using Beatport2Rss.Common.Testing;
 
 using Mediator;
 
@@ -26,17 +27,16 @@ using Xunit;
 
 namespace Beatport2Rss.Api.Infrastructure.IntegrationTests.Persistence.EmailConfirmations;
 
-public sealed class EmailConfirmationConcurrencyTests
+[Collection("PostgreSQL")]
+public sealed class EmailConfirmationConcurrencyTests(PostgresFixture postgres)
 {
-    private const string ConnectionVariable = "EMAIL_CONFIRMATION_TEST_POSTGRES";
     private static readonly DateTimeOffset Now = new(2026, 12, 3, 10, 0, 0, TimeSpan.Zero);
-    public static bool HasPostgres => !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(ConnectionVariable));
 
-    [Fact(Skip = "Set EMAIL_CONFIRMATION_TEST_POSTGRES to a test PostgreSQL server with database creation rights.", SkipUnless = nameof(HasPostgres))]
+    [Fact]
     public async Task ConcurrentConfirmations_CommitOneEvent_AndRejectStaleWrite()
     {
         var token = TestContext.Current.CancellationToken;
-        var options = CreateOptions();
+        var options = CreateOptions(postgres.ConnectionString);
         await using var setup = new ApiDbContext(options);
         await setup.Database.EnsureCreatedAsync(token);
         try
@@ -66,11 +66,11 @@ public sealed class EmailConfirmationConcurrencyTests
         }
     }
 
-    [Fact(Skip = "Set EMAIL_CONFIRMATION_TEST_POSTGRES to a test PostgreSQL server with database creation rights.", SkipUnless = nameof(HasPostgres))]
+    [Fact]
     public async Task EmailChangedBeforeConfirmation_RejectsLinkWithoutEvent()
     {
         var token = TestContext.Current.CancellationToken;
-        var options = CreateOptions();
+        var options = CreateOptions(postgres.ConnectionString);
         await using var setup = new ApiDbContext(options);
         await setup.Database.EnsureCreatedAsync(token);
         try
@@ -94,11 +94,11 @@ public sealed class EmailConfirmationConcurrencyTests
         }
     }
 
-    [Fact(Skip = "Set EMAIL_CONFIRMATION_TEST_POSTGRES to a test PostgreSQL server with database creation rights.", SkipUnless = nameof(HasPostgres))]
+    [Fact]
     public async Task UserRepository_RequiresMatchingIdAndExactEmail()
     {
         var token = TestContext.Current.CancellationToken;
-        var options = CreateOptions();
+        var options = CreateOptions(postgres.ConnectionString);
         await using var setup = new ApiDbContext(options);
         await setup.Database.EnsureCreatedAsync(token);
         try
@@ -117,13 +117,13 @@ public sealed class EmailConfirmationConcurrencyTests
         }
     }
 
-    [Theory(Skip = "Set EMAIL_CONFIRMATION_TEST_POSTGRES to a test PostgreSQL server with database creation rights.", SkipUnless = nameof(HasPostgres))]
+    [Theory]
     [InlineData(true)]
     [InlineData(false)]
     public async Task EnqueueOrSaveFailure_RollsBackConfirmationAndEvent(bool failEnqueue)
     {
         var token = TestContext.Current.CancellationToken;
-        var options = CreateOptions();
+        var options = CreateOptions(postgres.ConnectionString);
         await using var setup = new ApiDbContext(options);
         await setup.Database.EnsureCreatedAsync(token);
         try
@@ -176,9 +176,9 @@ public sealed class EmailConfirmationConcurrencyTests
         }
     }
 
-    private static DbContextOptions<ApiDbContext> CreateOptions()
+    private static DbContextOptions<ApiDbContext> CreateOptions(string connectionString)
     {
-        var connection = new NpgsqlConnectionStringBuilder(Environment.GetEnvironmentVariable(ConnectionVariable))
+        var connection = new NpgsqlConnectionStringBuilder(connectionString)
         {
             Database = $"email_confirmation_test_{Guid.NewGuid():N}",
             Pooling = false,

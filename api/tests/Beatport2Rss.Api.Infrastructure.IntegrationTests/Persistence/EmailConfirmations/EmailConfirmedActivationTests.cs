@@ -10,6 +10,7 @@ using Beatport2Rss.Common.Domain.Common;
 using Beatport2Rss.Common.Domain.Users;
 using Beatport2Rss.Common.EntityFrameworkCore.Persistence.Interfaces;
 using Beatport2Rss.Common.IntegrationEvents.EmailConfirmations;
+using Beatport2Rss.Common.Testing;
 
 using Mediator;
 
@@ -23,13 +24,10 @@ using Xunit;
 
 namespace Beatport2Rss.Api.Infrastructure.IntegrationTests.Persistence.EmailConfirmations;
 
-public sealed class EmailConfirmedActivationTests
+[Collection("PostgreSQL")]
+public sealed class EmailConfirmedActivationTests(PostgresFixture postgres)
 {
-    private const string ConnectionVariable = "EMAIL_CONFIRMATION_TEST_POSTGRES";
-
-    public static bool HasPostgres => !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(ConnectionVariable));
-
-    [Theory(Skip = "Set EMAIL_CONFIRMATION_TEST_POSTGRES to a test PostgreSQL server with database creation rights.", SkipUnless = nameof(HasPostgres))]
+    [Theory]
     [InlineData(UserStatus.Pending, "User@example.test", UserStatus.Active)]
     [InlineData(UserStatus.Pending, "user@example.test", UserStatus.Active)]
     [InlineData(UserStatus.Pending, "other@example.test", UserStatus.Pending)]
@@ -40,7 +38,7 @@ public sealed class EmailConfirmedActivationTests
         UserStatus expectedStatus)
     {
         var cancellationToken = TestContext.Current.CancellationToken;
-        var options = CreateOptions();
+        var options = CreateOptions(postgres.ConnectionString);
         await using var context = new ApiDbContext(options);
         await context.Database.EnsureCreatedAsync(cancellationToken);
 
@@ -70,7 +68,7 @@ public sealed class EmailConfirmedActivationTests
         }
     }
 
-    [Theory(Skip = "Set EMAIL_CONFIRMATION_TEST_POSTGRES to a test PostgreSQL server with database creation rights.", SkipUnless = nameof(HasPostgres))]
+    [Theory]
     [InlineData("other@example.test", UserStatus.Pending)]
     [InlineData("user@example.test", UserStatus.Active)]
     public async Task Activation_RejectsStaleWrite_AndRetryRespectsEmailChanges(
@@ -78,7 +76,7 @@ public sealed class EmailConfirmedActivationTests
         UserStatus expectedStatus)
     {
         var cancellationToken = TestContext.Current.CancellationToken;
-        var options = CreateOptions();
+        var options = CreateOptions(postgres.ConnectionString);
         await using var writer = new ApiDbContext(options);
         await writer.Database.EnsureCreatedAsync(cancellationToken);
 
@@ -127,9 +125,9 @@ public sealed class EmailConfirmedActivationTests
         Assert.DoesNotContain("\"xmin\"", context.Database.GenerateCreateScript(), StringComparison.Ordinal);
     }
 
-    private static DbContextOptions<ApiDbContext> CreateOptions()
+    private static DbContextOptions<ApiDbContext> CreateOptions(string connectionString)
     {
-        var connection = new NpgsqlConnectionStringBuilder(Environment.GetEnvironmentVariable(ConnectionVariable))
+        var connection = new NpgsqlConnectionStringBuilder(connectionString)
         {
             Database = $"email_activation_test_{Guid.NewGuid():N}",
             Pooling = false,

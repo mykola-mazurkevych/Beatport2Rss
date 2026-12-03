@@ -12,6 +12,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\..\..\common\tests\Beatport2Rss.Common.Testing\Beatport2Rss.Common.Testing.csproj" />
     <ProjectReference Include="..\..\src\Beatport2Rss.Collector.Infrastructure\Beatport2Rss.Collector.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\Beatport2Rss.Collector.Jobs\Beatport2Rss.Collector.Jobs.csproj" />
   </ItemGroup>

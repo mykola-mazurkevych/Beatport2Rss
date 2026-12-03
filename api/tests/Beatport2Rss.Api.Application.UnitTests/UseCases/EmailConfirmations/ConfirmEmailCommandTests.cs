@@ -73,7 +73,7 @@ public sealed class ConfirmEmailCommandTests
 
         var result = await Handler().Handle(new ConfirmEmailConfirmationCommand(_id, true), _token);
         Assert.Equal(success, result.IsSuccess);
-        Assert.Equal(success ? (DateTimeOffset?)Now : null, confirmation.ConfirmedAt);
+        Assert.Equal(success ? Now : null, confirmation.ConfirmedAt);
         if (!success)
         {
             _outbox.VerifyNoOtherCalls();

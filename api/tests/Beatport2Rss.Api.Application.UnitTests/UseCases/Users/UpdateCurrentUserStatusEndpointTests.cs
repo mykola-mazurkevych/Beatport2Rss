@@ -2,7 +2,6 @@ using System.Security.Claims;
 
 using Asp.Versioning;
 
-using Beatport2Rss.Api.Application;
 using Beatport2Rss.Api.Application.Interfaces.Persistence.Repositories;
 using Beatport2Rss.Api.Domain.UserPlans;
 using Beatport2Rss.Api.Domain.Users;

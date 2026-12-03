@@ -35,6 +35,7 @@
   <Folder Name="/common/tests/">
     <Project Path="common/tests/Beatport2Rss.Common.Beatport.UnitTests/Beatport2Rss.Common.Beatport.UnitTests.csproj" />
     <Project Path="common/tests/Beatport2Rss.Common.Email.UnitTests/Beatport2Rss.Common.Email.UnitTests.csproj" />
+    <Project Path="common/tests/Beatport2Rss.Common.Testing/Beatport2Rss.Common.Testing.csproj" />
   </Folder>
   <Folder Name="/docker/">
     <File Path="docker/.env.example" />
