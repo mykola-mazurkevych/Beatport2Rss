@@ -5,6 +5,7 @@ using Asp.Versioning.Builder;
 using Beatport2Rss.Api.Endpoints.Subscriptions.Handlers;
 using Beatport2Rss.Api.Endpoints.Subscriptions.Requests;
 using Beatport2Rss.Api.Endpoints.Subscriptions.Responses;
+using Beatport2Rss.Api.Transformers;
 
 using Microsoft.AspNetCore.Mvc;
 
@@ -21,6 +22,7 @@ internal static class SubscriptionEndpoints
                 .RequireAuthorization()
                 .WithApiVersionSet(versionSet)
                 .HasApiVersion(ApiVersionsContainer.V1)
+                .WithMetadata(new ProducesResponseTypeAttribute(typeof(ProblemDetails), StatusCodes.Status400BadRequest, MediaTypeNames.Application.ProblemJson))
                 .WithTags("Subscriptions");
 
             groupBuilder
@@ -28,21 +30,23 @@ internal static class SubscriptionEndpoints
                 .WithName(SubscriptionEndpointNames.List)
                 .WithDescription("List subscriptions")
                 .WithSummary("List")
+                .AddOpenApiOperationTransformer(ResponseHeadersOperationTransformer.Pagination)
                 .Produces<IEnumerable<SubscriptionPaginableResponse>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)
-                .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized, MediaTypeNames.Application.Json)
-                .Produces<ProblemDetails>(StatusCodes.Status500InternalServerError, MediaTypeNames.Application.Json);
+                .Produces<ProblemDetails>(StatusCodes.Status400BadRequest, MediaTypeNames.Application.ProblemJson)
+                .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized, MediaTypeNames.Application.ProblemJson)
+                .Produces<ProblemDetails>(StatusCodes.Status500InternalServerError, MediaTypeNames.Application.ProblemJson);
 
             groupBuilder
                 .MapPost("", RequestSubscriptionEndpointHandler.Handle)
                 .WithName(SubscriptionEndpointNames.Create)
-                .WithDescription("Request creating a subscription by type")
+                .WithDescription("Request creating a subscription by type. The type value is case-insensitive.")
                 .WithSummary("Request Subscription Creation")
                 .Accepts<RequestSubscriptionRequest>(MediaTypeNames.Application.Json)
                 .Produces(StatusCodes.Status202Accepted)
-                .Produces<ProblemDetails>(StatusCodes.Status400BadRequest, MediaTypeNames.Application.Json)
-                .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized, MediaTypeNames.Application.Json)
-                .Produces<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, MediaTypeNames.Application.Json)
-                .Produces<ProblemDetails>(StatusCodes.Status500InternalServerError, MediaTypeNames.Application.Json);
+                .Produces<ProblemDetails>(StatusCodes.Status400BadRequest, MediaTypeNames.Application.ProblemJson)
+                .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized, MediaTypeNames.Application.ProblemJson)
+                .Produces<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, MediaTypeNames.Application.ProblemJson)
+                .Produces<ProblemDetails>(StatusCodes.Status500InternalServerError, MediaTypeNames.Application.ProblemJson);
 
             groupBuilder
                 .MapGet("{slug}", GetSubscriptionEndpointHandler.Handle)
@@ -50,9 +54,10 @@ internal static class SubscriptionEndpoints
                 .WithDescription("Get a subscription by slug")
                 .WithSummary("Get Subscription")
                 .Produces<SubscriptionResponse>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)
-                .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized, MediaTypeNames.Application.Json)
-                .Produces<ProblemDetails>(StatusCodes.Status404NotFound, MediaTypeNames.Application.Json)
-                .Produces<ProblemDetails>(StatusCodes.Status500InternalServerError, MediaTypeNames.Application.Json);
+                .Produces<ProblemDetails>(StatusCodes.Status400BadRequest, MediaTypeNames.Application.ProblemJson)
+                .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized, MediaTypeNames.Application.ProblemJson)
+                .Produces<ProblemDetails>(StatusCodes.Status404NotFound, MediaTypeNames.Application.ProblemJson)
+                .Produces<ProblemDetails>(StatusCodes.Status500InternalServerError, MediaTypeNames.Application.ProblemJson);
 
             groupBuilder
                 .MapPost("{slug}/tags", CreateSubscriptionTagEndpointHandler.Handle)
@@ -61,11 +66,12 @@ internal static class SubscriptionEndpoints
                 .WithSummary("Create Subscription Tag")
                 .Accepts<CreateSubscriptionTagRequest>(MediaTypeNames.Application.Json)
                 .Produces(StatusCodes.Status204NoContent)
-                .Produces<ProblemDetails>(StatusCodes.Status400BadRequest, MediaTypeNames.Application.Json)
-                .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized, MediaTypeNames.Application.Json)
-                .Produces<ProblemDetails>(StatusCodes.Status404NotFound, MediaTypeNames.Application.Json)
-                .Produces<ProblemDetails>(StatusCodes.Status409Conflict, MediaTypeNames.Application.Json)
-                .Produces<ProblemDetails>(StatusCodes.Status500InternalServerError, MediaTypeNames.Application.Json);
+                .Produces<ProblemDetails>(StatusCodes.Status400BadRequest, MediaTypeNames.Application.ProblemJson)
+                .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized, MediaTypeNames.Application.ProblemJson)
+                .Produces<ProblemDetails>(StatusCodes.Status403Forbidden, MediaTypeNames.Application.ProblemJson)
+                .Produces<ProblemDetails>(StatusCodes.Status404NotFound, MediaTypeNames.Application.ProblemJson)
+                .Produces<ProblemDetails>(StatusCodes.Status409Conflict, MediaTypeNames.Application.ProblemJson)
+                .Produces<ProblemDetails>(StatusCodes.Status500InternalServerError, MediaTypeNames.Application.ProblemJson);
 
             groupBuilder
                 .MapDelete("{slug}/tags", DeleteSubscriptionTagsEndpointHandler.Handle)
@@ -73,9 +79,10 @@ internal static class SubscriptionEndpoints
                 .WithDescription("Delete all tags from a subscription")
                 .WithSummary("Delete Subscription Tags")
                 .Produces(StatusCodes.Status204NoContent)
-                .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized, MediaTypeNames.Application.Json)
-                .Produces<ProblemDetails>(StatusCodes.Status404NotFound, MediaTypeNames.Application.Json)
-                .Produces<ProblemDetails>(StatusCodes.Status500InternalServerError, MediaTypeNames.Application.Json);
+                .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized, MediaTypeNames.Application.ProblemJson)
+                .Produces<ProblemDetails>(StatusCodes.Status403Forbidden, MediaTypeNames.Application.ProblemJson)
+                .Produces<ProblemDetails>(StatusCodes.Status404NotFound, MediaTypeNames.Application.ProblemJson)
+                .Produces<ProblemDetails>(StatusCodes.Status500InternalServerError, MediaTypeNames.Application.ProblemJson);
 
             groupBuilder
                 .MapDelete("{slug}/tags/{tagSlug}", DeleteSubscriptionTagEndpointHandler.Handle)
@@ -83,9 +90,10 @@ internal static class SubscriptionEndpoints
                 .WithDescription("Delete tag from a subscription")
                 .WithSummary("Delete Subscription Tag")
                 .Produces(StatusCodes.Status204NoContent)
-                .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized, MediaTypeNames.Application.Json)
-                .Produces<ProblemDetails>(StatusCodes.Status404NotFound, MediaTypeNames.Application.Json)
-                .Produces<ProblemDetails>(StatusCodes.Status500InternalServerError, MediaTypeNames.Application.Json);
+                .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized, MediaTypeNames.Application.ProblemJson)
+                .Produces<ProblemDetails>(StatusCodes.Status403Forbidden, MediaTypeNames.Application.ProblemJson)
+                .Produces<ProblemDetails>(StatusCodes.Status404NotFound, MediaTypeNames.Application.ProblemJson)
+                .Produces<ProblemDetails>(StatusCodes.Status500InternalServerError, MediaTypeNames.Application.ProblemJson);
 
             return routeBuilder;
         }

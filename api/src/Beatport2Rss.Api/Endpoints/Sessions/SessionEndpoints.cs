@@ -2,9 +2,11 @@ using System.Net.Mime;
 
 using Asp.Versioning.Builder;
 
+using Beatport2Rss.Api.Application.UseCases.Sessions.Queries;
 using Beatport2Rss.Api.Endpoints.Sessions.Handlers;
 using Beatport2Rss.Api.Endpoints.Sessions.Requests;
 using Beatport2Rss.Api.Endpoints.Sessions.Responses;
+using Beatport2Rss.Api.Transformers;
 
 using Microsoft.AspNetCore.Mvc;
 
@@ -21,6 +23,7 @@ internal static class SessionEndpoints
                 .RequireAuthorization()
                 .WithApiVersionSet(versionSet)
                 .HasApiVersion(ApiVersionsContainer.V1)
+                .WithMetadata(new ProducesResponseTypeAttribute(typeof(ProblemDetails), StatusCodes.Status400BadRequest, MediaTypeNames.Application.ProblemJson))
                 .WithTags("Sessions");
 
             //// groupBuilder.MapGet("", ...); // Get sessions for curent user. Think if it's needed to see all sessions (for admin?) (should be moved to user/current/sessions maybe?)
@@ -31,21 +34,22 @@ internal static class SessionEndpoints
                 .WithName(SessionEndpointNames.Create)
                 .WithDescription("Create a new user session")
                 .WithSummary("Log In")
+                .AddOpenApiOperationTransformer(ResponseHeadersOperationTransformer.CreatedLocation)
                 .Accepts<CreateSessionRequest>(MediaTypeNames.Application.Json)
                 .Produces<SessionResponse>(StatusCodes.Status201Created, MediaTypeNames.Application.Json)
-                .Produces<ProblemDetails>(StatusCodes.Status400BadRequest, MediaTypeNames.Application.Json)
-                .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized, MediaTypeNames.Application.Json)
-                .Produces<ProblemDetails>(StatusCodes.Status403Forbidden, MediaTypeNames.Application.Json)
-                .Produces<ProblemDetails>(StatusCodes.Status500InternalServerError, MediaTypeNames.Application.Json);
+                .Produces<ProblemDetails>(StatusCodes.Status400BadRequest, MediaTypeNames.Application.ProblemJson)
+                .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized, MediaTypeNames.Application.ProblemJson)
+                .Produces<ProblemDetails>(StatusCodes.Status403Forbidden, MediaTypeNames.Application.ProblemJson)
+                .Produces<ProblemDetails>(StatusCodes.Status500InternalServerError, MediaTypeNames.Application.ProblemJson);
 
             groupBuilder
                 .MapGet("/current", GetCurrentSessionEndpointHandler.Handle)
                 .WithName(SessionEndpointNames.GetCurrent)
                 .WithDescription("Get current session details")
                 .WithSummary("Get Details")
-                .Produces<SessionResponse>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)
-                .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized, MediaTypeNames.Application.Json)
-                .Produces<ProblemDetails>(StatusCodes.Status500InternalServerError, MediaTypeNames.Application.Json);
+                .Produces<GetSessionResponse>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)
+                .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized, MediaTypeNames.Application.ProblemJson)
+                .Produces<ProblemDetails>(StatusCodes.Status500InternalServerError, MediaTypeNames.Application.ProblemJson);
 
             groupBuilder
                 .MapPut("/current", UpdateCurrentSessionEndpointHandler.Handle)
@@ -54,10 +58,10 @@ internal static class SessionEndpoints
                 .WithSummary("Refresh Access Token")
                 .Accepts<UpdateSessionRequest>(MediaTypeNames.Application.Json)
                 .Produces<SessionResponse>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)
-                .Produces<ProblemDetails>(StatusCodes.Status400BadRequest, MediaTypeNames.Application.Json)
-                .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized, MediaTypeNames.Application.Json)
-                .Produces<ProblemDetails>(StatusCodes.Status403Forbidden, MediaTypeNames.Application.Json)
-                .Produces<ProblemDetails>(StatusCodes.Status500InternalServerError, MediaTypeNames.Application.Json);
+                .Produces<ProblemDetails>(StatusCodes.Status400BadRequest, MediaTypeNames.Application.ProblemJson)
+                .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized, MediaTypeNames.Application.ProblemJson)
+                .Produces<ProblemDetails>(StatusCodes.Status403Forbidden, MediaTypeNames.Application.ProblemJson)
+                .Produces<ProblemDetails>(StatusCodes.Status500InternalServerError, MediaTypeNames.Application.ProblemJson);
 
             groupBuilder
                 .MapDelete("/current", DeleteCurrentSessionEndpointHandler.Handle)
@@ -65,9 +69,9 @@ internal static class SessionEndpoints
                 .WithDescription("Delete current user session")
                 .WithSummary("Log Out")
                 .Produces(StatusCodes.Status204NoContent)
-                .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized, MediaTypeNames.Application.Json)
-                .Produces<ProblemDetails>(StatusCodes.Status404NotFound, MediaTypeNames.Application.Json)
-                .Produces<ProblemDetails>(StatusCodes.Status500InternalServerError, MediaTypeNames.Application.Json);
+                .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized, MediaTypeNames.Application.ProblemJson)
+                .Produces<ProblemDetails>(StatusCodes.Status404NotFound, MediaTypeNames.Application.ProblemJson)
+                .Produces<ProblemDetails>(StatusCodes.Status500InternalServerError, MediaTypeNames.Application.ProblemJson);
 
             groupBuilder
                 .MapDelete("/{id}", DeleteSessionEndpointHandler.Handle)
@@ -75,9 +79,9 @@ internal static class SessionEndpoints
                 .WithDescription("Delete a user session by its id (log out from a session)")
                 .WithSummary("Delete")
                 .Produces(StatusCodes.Status204NoContent)
-                .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized, MediaTypeNames.Application.Json)
-                .Produces<ProblemDetails>(StatusCodes.Status404NotFound, MediaTypeNames.Application.Json)
-                .Produces<ProblemDetails>(StatusCodes.Status500InternalServerError, MediaTypeNames.Application.Json);
+                .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized, MediaTypeNames.Application.ProblemJson)
+                .Produces<ProblemDetails>(StatusCodes.Status404NotFound, MediaTypeNames.Application.ProblemJson)
+                .Produces<ProblemDetails>(StatusCodes.Status500InternalServerError, MediaTypeNames.Application.ProblemJson);
 
             groupBuilder
                 .MapDelete("", DeleteAllSessionsEndpointHandler.Handle)
@@ -85,8 +89,8 @@ internal static class SessionEndpoints
                 .WithDescription("Delete all user sessions (log out from all sessions)")
                 .WithSummary("Delete All")
                 .Produces(StatusCodes.Status204NoContent)
-                .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized, MediaTypeNames.Application.Json)
-                .Produces<ProblemDetails>(StatusCodes.Status500InternalServerError, MediaTypeNames.Application.Json);
+                .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized, MediaTypeNames.Application.ProblemJson)
+                .Produces<ProblemDetails>(StatusCodes.Status500InternalServerError, MediaTypeNames.Application.ProblemJson);
 
             return routeBuilder;
         }

@@ -1,6 +1,7 @@
 using System.Text;
 
 using Beatport2Rss.Api.Application.UseCases.Feeds.Queries;
+using Beatport2Rss.Api.Constants;
 using Beatport2Rss.Api.Extensions;
 using Beatport2Rss.Common.Domain.Common;
 
@@ -23,7 +24,7 @@ internal static class GetRssFeedEndpointHandler
         var result = await mediator.Send(query, cancellationToken);
 
         return result.ToAspNetCoreResult(
-            response => Results.Content(response.Content, "application/rss+xml", Encoding.UTF8),
+            response => Results.Content(response.Content, MediaTypes.Rss, Encoding.UTF8),
             context);
     }
 }

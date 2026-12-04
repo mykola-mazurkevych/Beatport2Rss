@@ -8,7 +8,6 @@ using Beatport2Rss.Api.Endpoints.EmailConfirmations;
 using Beatport2Rss.Api.Endpoints.EmailConfirmations.Handlers;
 using Beatport2Rss.Api.Endpoints.EmailConfirmations.Requests;
 using Beatport2Rss.Api.Domain.EmailConfirmations;
-using Beatport2Rss.Api.Transformers;
 using Beatport2Rss.Common.Domain.Users;
 using Beatport2Rss.Common.FluentResults.Extensions;
 
@@ -23,46 +22,15 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.OpenApi;
 
 using Moq;
 
 using Xunit;
 
-namespace Beatport2Rss.Api.Application.UnitTests.UseCases.EmailConfirmations;
+namespace Beatport2Rss.Api.IntegrationTests.Endpoints.EmailConfirmations;
 
 public sealed class EmailConfirmationEndpointTests
 {
-    [Fact]
-    public async Task OpenApi_ConfirmationResourceIsAnonymousWhilePostRequiresBearer()
-    {
-        var schemes = new Mock<IAuthenticationSchemeProvider>();
-        schemes.Setup(value => value.GetAllSchemesAsync()).ReturnsAsync(
-            [new AuthenticationScheme("Bearer", null, typeof(IAuthenticationHandler))]);
-        var get = new OpenApiOperation();
-        var put = new OpenApiOperation();
-        var post = new OpenApiOperation();
-        var delete = new OpenApiOperation();
-        var otherGet = new OpenApiOperation();
-        var document = new OpenApiDocument
-        {
-            Paths = new OpenApiPaths
-            {
-                [EmailConfirmationEndpoints.Route] = new OpenApiPathItem { Operations = new() { [HttpMethod.Post] = post } },
-                [EmailConfirmationEndpoints.ResourceRoute] = new OpenApiPathItem { Operations = new() { [HttpMethod.Get] = get, [HttpMethod.Put] = put, [HttpMethod.Delete] = delete } },
-                ["/users/{id}"] = new OpenApiPathItem { Operations = new() { [HttpMethod.Get] = otherGet } },
-            },
-        };
-
-        await new BearerSecuritySchemeTransformer(schemes.Object).TransformAsync(document, null!, TestContext.Current.CancellationToken);
-
-        Assert.True(get.Security is null or { Count: 0 });
-        Assert.True(put.Security is null or { Count: 0 });
-        Assert.Single(Assert.IsAssignableFrom<IList<OpenApiSecurityRequirement>>(post.Security));
-        Assert.Single(Assert.IsAssignableFrom<IList<OpenApiSecurityRequirement>>(delete.Security));
-        Assert.Single(Assert.IsAssignableFrom<IList<OpenApiSecurityRequirement>>(otherGet.Security));
-    }
-
     [Fact]
     public async Task Post_RequiresAuthorization_WhileGetAndPutRemainAnonymous()
     {

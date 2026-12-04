@@ -1,13 +1,15 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
+    <Description>API for managing Beatport subscriptions and RSS feeds.</Description>
     <NoWarn>
       CA1515; <!-- Consider making public types internal -->
     </NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
-    <InternalsVisibleTo Include="Beatport2Rss.Api.Application.UnitTests" />
+    <InternalsVisibleTo Include="Beatport2Rss.Api.IntegrationTests" />
+    <InternalsVisibleTo Include="Beatport2Rss.Api.UnitTests" />
   </ItemGroup>
 
   <ItemGroup>

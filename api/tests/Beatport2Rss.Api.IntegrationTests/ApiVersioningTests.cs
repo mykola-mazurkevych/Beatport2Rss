@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Mime;
 using System.Text.Json;
 
 using Asp.Versioning;
@@ -27,7 +28,7 @@ using Moq;
 
 using Xunit;
 
-namespace Beatport2Rss.Api.Application.UnitTests;
+namespace Beatport2Rss.Api.IntegrationTests;
 
 public sealed class ApiVersioningTests
 {
@@ -57,6 +58,7 @@ public sealed class ApiVersioningTests
         Assert.Equal("1", Assert.Single(response.Headers.GetValues("api-supported-versions")));
         if (expectedError is not null)
         {
+            Assert.Equal(MediaTypeNames.Application.ProblemJson, response.Content.Headers.ContentType?.MediaType);
             using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
             Assert.Equal(expectedError, body.RootElement.GetProperty("code").GetString());
         }

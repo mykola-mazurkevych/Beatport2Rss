@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <InternalsVisibleTo Include="Beatport2Rss.Api.IntegrationTests" />
     <InternalsVisibleTo Include="Beatport2Rss.Api.Infrastructure.IntegrationTests" />
     <InternalsVisibleTo Include="Beatport2Rss.Api.Infrastructure.UnitTests" />
   </ItemGroup>

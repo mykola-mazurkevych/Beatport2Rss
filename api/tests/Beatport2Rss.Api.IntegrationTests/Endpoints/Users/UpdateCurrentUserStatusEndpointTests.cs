@@ -2,6 +2,7 @@ using System.Security.Claims;
 
 using Asp.Versioning;
 
+using Beatport2Rss.Api.Application;
 using Beatport2Rss.Api.Application.Interfaces.Persistence.Repositories;
 using Beatport2Rss.Api.Domain.UserPlans;
 using Beatport2Rss.Api.Domain.Users;
@@ -21,7 +22,7 @@ using Moq;
 
 using Xunit;
 
-namespace Beatport2Rss.Api.Application.UnitTests.UseCases.Users;
+namespace Beatport2Rss.Api.IntegrationTests.Endpoints.Users;
 
 public sealed class UpdateCurrentUserStatusEndpointTests
 {
