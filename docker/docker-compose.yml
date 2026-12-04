@@ -147,6 +147,7 @@ services:
       - RabbitMQOptions__Password=${RABBITMQ_PASSWORD}
       - RabbitMQOptions__VirtualHost=${RABBITMQ_VIRTUAL_HOST}
       - GrpcOptions__BeatportTokenProvider__Address=${INTERCEPTOR_GRPC_URI}
+      - GrpcOptions__BeatportTokenProvider__DefaultTimeout=${INTERCEPTOR_GRPC_TIMEOUT:-00:05:00}
       - CollectorJobOptions__CollectReleasesCronSchedule=${COLLECTOR_COLLECT_RELEASES_CRON}
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:5003/health"]
@@ -177,7 +178,9 @@ services:
       - ASPNETCORE_ENVIRONMENT=Development
       - ConnectionStrings__ApiDbContext=${API_DB_CONNECTION};GSS Encryption Mode=Disable
       - GrpcOptions__BeatportTokenProvider__Address=${INTERCEPTOR_GRPC_URI}
+      - GrpcOptions__BeatportTokenProvider__DefaultTimeout=${INTERCEPTOR_GRPC_TIMEOUT:-00:05:00}
       - GrpcOptions__RssFeedDocumentGrpcClient__Address=http://builder:5000
+      - GrpcOptions__RssFeedDocumentGrpcClient__DefaultTimeout=${RSS_GRPC_TIMEOUT:-00:00:10}
       - BeatportCredentials__Username=${BEATPORT_USERNAME}
       - BeatportCredentials__Password=${BEATPORT_PASSWORD}
       - RabbitMQOptions__HostName=${RABBITMQ_HOSTNAME}
