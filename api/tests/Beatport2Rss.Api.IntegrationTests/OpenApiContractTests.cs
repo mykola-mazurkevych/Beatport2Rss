@@ -3,10 +3,15 @@ using System.Security.Claims;
 using System.Text;
 using System.Text.Json;
 
+using Beatport2Rss.Api.Application.Interfaces.Persistence.Repositories;
 using Beatport2Rss.Api.Application.UseCases.Sessions.Queries;
 using Beatport2Rss.Api.Application.UseCases.Subscriptions.Commands;
+using Beatport2Rss.Api.Application.UseCases.UserPlans.Queries;
+using Beatport2Rss.Api.Application.Dtos.UserPlans;
+using Beatport2Rss.Api.Application.Querying.Paging;
 using Beatport2Rss.Api.Domain.Sessions;
 using Beatport2Rss.Api.Domain.Users;
+using Beatport2Rss.Api.Domain.UserPlans;
 using Beatport2Rss.Api.Endpoints.EmailConfirmations;
 using Beatport2Rss.Api.Endpoints.Feeds;
 using Beatport2Rss.Api.Endpoints.Feeds.Requests;
@@ -16,10 +21,13 @@ using Beatport2Rss.Api.Endpoints.Subscriptions;
 using Beatport2Rss.Api.Endpoints.Subscriptions.Requests;
 using Beatport2Rss.Api.Endpoints.Tags;
 using Beatport2Rss.Api.Endpoints.Users;
+using Beatport2Rss.Api.Endpoints.UserPlans;
 using Beatport2Rss.Api.Infrastructure.Extensions;
+using Beatport2Rss.Api.Infrastructure;
 using Beatport2Rss.Common.Domain.Common;
 using Beatport2Rss.Common.Domain.Feeds;
 using Beatport2Rss.Common.Domain.Subscriptions;
+using Beatport2Rss.Common.Domain.Users;
 
 using FluentResults;
 
@@ -30,6 +38,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
@@ -37,11 +46,54 @@ using Moq;
 
 using Xunit;
 
+using AdminListUserPlansQuery = Beatport2Rss.Api.Application.UseCases.Users.Queries.ListUserPlansQuery;
+using AdminUserPlanReadModel = Beatport2Rss.Api.Application.ReadModels.Users.UserPlanReadModel;
+
 namespace Beatport2Rss.Api.IntegrationTests;
 
 public sealed class OpenApiContractTests
 {
     private static readonly string[] s_subscriptionTypeNames = ["Artist", "Label"];
+
+    [Fact]
+    public async Task UserPlans_AreAvailableAnonymously()
+    {
+        await using var app = await StartAppAsync(authenticated: false);
+        using var client = CreateClient(app);
+        using var response = await client.GetAsync(new Uri("/user-plans?size=2&next=cursor", UriKind.Relative), TestContext.Current.CancellationToken);
+        response.EnsureSuccessStatusCode();
+        Mock.Get(app.Services.GetRequiredService<IMediator>()).Verify(value => value.Send(
+            It.Is<ListUserPlansQuery>(query => query.Pagination.Size == 2 && query.Pagination.Next == "cursor"),
+            It.IsAny<CancellationToken>()), Times.Once);
+        Assert.Equal("10", response.Headers.GetValues("X-Page-Size").Single());
+        Assert.Equal("1", response.Headers.GetValues("X-Page-Total-Items-Count").Single());
+        Assert.False(response.Headers.Contains("X-Page-Next"));
+        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        var plan = Assert.Single(document.RootElement.EnumerateArray());
+        Assert.Equal("Demo", plan.GetProperty("name").GetString());
+        Assert.Equal(1, plan.GetProperty("maxFeedsPerUser").GetInt32());
+        Assert.False(plan.TryGetProperty("isHidden", out _));
+    }
+
+    [Theory]
+    [InlineData(false, HttpStatusCode.Forbidden)]
+    [InlineData(true, HttpStatusCode.OK)]
+    public async Task AdminUserPlans_RequireAdministratorAndIncludeHiddenPlans(bool administrator, HttpStatusCode expected)
+    {
+        await using var app = await StartAppAsync(administrator: administrator);
+        using var client = CreateClient(app);
+        using var response = await client.GetAsync(new Uri("/admin/user-plans", UriKind.Relative), TestContext.Current.CancellationToken);
+
+        Assert.Equal(expected, response.StatusCode);
+        if (administrator)
+        {
+            using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+            Assert.True(Assert.Single(document.RootElement.EnumerateArray()).GetProperty("isHidden").GetBoolean());
+        }
+        Mock.Get(app.Services.GetRequiredService<IMediator>()).Verify(
+            mediator => mediator.Send(It.IsAny<AdminListUserPlansQuery>(), It.IsAny<CancellationToken>()),
+            administrator ? Times.Once : Times.Never);
+    }
 
     [Fact]
     public async Task CurrentSession_ProductionJsonUsesScalarValueObjects()
@@ -168,7 +220,7 @@ public sealed class OpenApiContractTests
         {
             ("/users", "get", new[] { "400", "401", "403", "500" }),
             ("/users/{id}/plan", "put", new[] { "400", "401", "403", "404", "500" }),
-            ("/user-plans", "get", new[] { "400", "401", "403", "500" })
+            ("/admin/user-plans", "get", new[] { "400", "401", "403", "500" })
         })
         {
             var operation = paths.GetProperty(path).GetProperty(method);
@@ -225,6 +277,7 @@ public sealed class OpenApiContractTests
             ("/sessions", "post"),
             ("/email-confirmations/{id}", "get"),
             ("/email-confirmations/{id}", "put"),
+            ("/user-plans", "get"),
             ("/feeds/{slug}/rss", "get")
         })
         {
@@ -325,7 +378,7 @@ public sealed class OpenApiContractTests
                 .TryGetProperty("Last-Modified", out _));
         }
 
-        foreach (var path in new[] { "/feeds", "/tags", "/subscriptions" })
+        foreach (var path in new[] { "/feeds", "/tags", "/subscriptions", "/user-plans" })
         {
             var headers = paths.GetProperty(path).GetProperty("get").GetProperty("responses")
                 .GetProperty("200").GetProperty("headers");
@@ -359,15 +412,31 @@ public sealed class OpenApiContractTests
         }
     }
 
-    private static async Task<WebApplication> StartAppAsync()
+    private static async Task<WebApplication> StartAppAsync(bool authenticated = true, bool administrator = false)
     {
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.Configure());
         builder.Services.ConfigureHttpJsonOptions(JsonOptionsConfiguration.Configure);
-        builder.Services.AddAuthorization();
+        builder.Services.AddAdministratorAuthorization();
         builder.Services.AddAuthentication();
-        var principal = new ClaimsPrincipal(new ClaimsIdentity("Bearer"));
+        var id = UserId.Create(Guid.NewGuid());
+        var user = User.Create(id, DateTimeOffset.UtcNow, EmailAddress.Create("admin@example.test"),
+            PasswordHash.Create("hash"), null, null, UserStatus.Active, null, UserPlanIds.Demo);
+        var users = new Mock<IUserCommandRepository>();
+        users.Setup(value => value.FindAsync(id, It.IsAny<CancellationToken>())).ReturnsAsync(user);
+        builder.Services.AddSingleton(users.Object);
+        var claims = new List<Claim> { new(ClaimTypes.NameIdentifier, id.ToString()) };
+        if (administrator)
+        {
+            claims.Add(new Claim("administrator", "true"));
+        }
+        var principal = new ClaimsPrincipal(new ClaimsIdentity(claims, "Bearer"));
+        var authentication = new Mock<IAuthenticationService>();
+        authentication.Setup(value => value.ForbidAsync(It.IsAny<HttpContext>(), It.IsAny<string?>(), It.IsAny<AuthenticationProperties?>()))
+            .Callback<HttpContext, string?, AuthenticationProperties?>((context, _, _) => context.Response.StatusCode = StatusCodes.Status403Forbidden)
+            .Returns(Task.CompletedTask);
+        builder.Services.AddSingleton(authentication.Object);
         var schemes = new Mock<IAuthenticationSchemeProvider>();
         schemes.Setup(value => value.GetAllSchemesAsync()).ReturnsAsync(
             [new AuthenticationScheme("Bearer", null, typeof(IAuthenticationHandler))]);
@@ -375,6 +444,13 @@ public sealed class OpenApiContractTests
         var mediator = new Mock<IMediator>();
         mediator.Setup(value => value.Send(It.IsAny<RequestSubscriptionCommand>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Ok());
+        mediator.Setup(value => value.Send(It.IsAny<ListUserPlansQuery>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Ok(new Page<UserPlanPaginableDto>(
+                [new UserPlanPaginableDto(UserPlanIds.Demo, UserPlanName.Create("Demo"), 1, 10)],
+                new PageInfo(10, 1, 1, null, null))));
+        mediator.Setup(value => value.Send(It.IsAny<AdminListUserPlansQuery>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Ok<IReadOnlyList<AdminUserPlanReadModel>>(
+                [new(UserPlanIds.HiddenUnlimited, "Hidden", null, null, true)]));
         builder.Services.AddSingleton(mediator.Object);
         builder.Services.AddApiVersioning(ApiVersioningConfiguration.Configure)
             .AddApiExplorer(options =>
@@ -388,7 +464,10 @@ public sealed class OpenApiContractTests
         app.UseAuthentication();
         app.Use((context, next) =>
         {
-            context.User = principal;
+            if (authenticated)
+            {
+                context.User = principal;
+            }
             return next(context);
         });
         app.UseAuthorization();
@@ -400,6 +479,7 @@ public sealed class OpenApiContractTests
             .BuildSessionEndpoints(versionSet)
             .BuildSubscriptionEndpoints(versionSet)
             .BuildTagEndpoints(versionSet)
+            .BuildAdminUserPlanEndpoints(versionSet)
             .BuildUserEndpoints(versionSet)
             .BuildUserPlanEndpoints(versionSet);
         await app.StartAsync(TestContext.Current.CancellationToken);

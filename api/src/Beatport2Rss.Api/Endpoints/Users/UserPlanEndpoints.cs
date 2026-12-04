@@ -11,15 +11,15 @@ internal static class UserPlanEndpoints
 {
     extension(IEndpointRouteBuilder routeBuilder)
     {
-        public IEndpointRouteBuilder BuildUserPlanEndpoints(ApiVersionSet versionSet)
+        public IEndpointRouteBuilder BuildAdminUserPlanEndpoints(ApiVersionSet versionSet)
         {
-            routeBuilder.MapGroup("/user-plans")
+            routeBuilder.MapGroup("/admin/user-plans")
                 .WithApiVersionSet(versionSet)
                 .HasApiVersion(ApiVersionsContainer.V1)
                 .WithTags("Users")
                 .RequireAuthorization("Administrator")
                 .MapGet("", ListAsync)
-                .WithName("UserPlanList")
+                .WithName("AdminUserPlanList")
                 .Produces<IEnumerable<UserPlanResponse>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)
                 .Produces<ProblemDetails>(StatusCodes.Status400BadRequest, MediaTypeNames.Application.ProblemJson)
                 .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized, MediaTypeNames.Application.ProblemJson)

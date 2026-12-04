@@ -8,6 +8,7 @@ using Beatport2Rss.Api.Endpoints.Sessions;
 using Beatport2Rss.Api.Endpoints.Subscriptions;
 using Beatport2Rss.Api.Endpoints.Tags;
 using Beatport2Rss.Api.Endpoints.Users;
+using Beatport2Rss.Api.Endpoints.UserPlans;
 using Beatport2Rss.Api.Infrastructure;
 using Beatport2Rss.Api.Middlewares;
 using Beatport2Rss.Api.Jobs;
@@ -73,8 +74,9 @@ app
     .BuildSessionEndpoints(versionSet)
     .BuildSubscriptionEndpoints(versionSet)
     .BuildTagEndpoints(versionSet)
-    .BuildUserPlanEndpoints(versionSet)
-    .BuildUserEndpoints(versionSet);
+    .BuildAdminUserPlanEndpoints(versionSet)
+    .BuildUserEndpoints(versionSet)
+    .BuildUserPlanEndpoints(versionSet);
 
 app.MapGet("", () => "Hello, Beatport2Rss!");
 

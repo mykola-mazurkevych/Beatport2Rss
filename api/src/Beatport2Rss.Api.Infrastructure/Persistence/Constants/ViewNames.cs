@@ -10,6 +10,6 @@ internal static class ViewNames
     public const string Subscriptions = ViewPrefix + nameof(Subscriptions);
     public const string SubscriptionTags = ViewPrefix + nameof(SubscriptionTags);
     public const string Tags = ViewPrefix + nameof(Tags);
-    public const string Users = ViewPrefix + nameof(Users);
     public const string UserPlans = ViewPrefix + nameof(UserPlans);
+    public const string Users = ViewPrefix + nameof(Users);
 }

@@ -94,7 +94,7 @@ else
 
         try
         {
-            var (status, plans) = await Api.GetAsync<AdminPlan[]>("user-plans", token, context!.RequestAborted);
+            var (status, plans) = await Api.GetAsync<AdminPlan[]>("admin/user-plans", token, context!.RequestAborted);
             if (status is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
             {
                 Sessions.Remove(context);

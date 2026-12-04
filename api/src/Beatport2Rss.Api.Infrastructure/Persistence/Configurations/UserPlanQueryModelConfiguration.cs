@@ -10,12 +10,14 @@ internal sealed class UserPlanQueryModelConfiguration : IEntityTypeConfiguration
     public void Configure(EntityTypeBuilder<UserPlanQueryModel> builder)
     {
         builder.ToView(ViewNames.UserPlans);
+
         builder.HasKey(plan => plan.Id);
+
         builder.Property(plan => plan.Id);
-        builder.Property(plan => plan.CreatedAt);
         builder.Property(plan => plan.Name);
         builder.Property(plan => plan.MaxFeedsPerUser);
         builder.Property(plan => plan.MaxSubscriptionsPerFeed);
         builder.Property(plan => plan.IsHidden);
+        builder.Property(plan => plan.CreatedAt);
     }
 }

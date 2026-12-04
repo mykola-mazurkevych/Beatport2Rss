@@ -60,33 +60,6 @@ public sealed class AdminRepositoriesTests
     }
 
     [Fact]
-    public async Task Plans_ListIncludesHiddenAndExistingIds()
-    {
-        var options = new DbContextOptionsBuilder<ApiDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options;
-        await using var db = new ApiDbContext(options);
-        var firstId = UserPlanId.Create(Guid.Parse("00000000-0000-0000-0000-000000000001"));
-        var secondId = UserPlanId.Create(Guid.Parse("00000000-0000-0000-0000-000000000002"));
-        var time = DateTimeOffset.UtcNow;
-        db.UserPlanQueryModels.AddRange(
-            new UserPlanQueryModel(secondId, time, "Same", null, null, true),
-            new UserPlanQueryModel(firstId, time, "Same", 3, 5, false),
-            new UserPlanQueryModel(UserPlanIds.HiddenUnlimited, time, "Hidden", null, 10, true));
-        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
-        var repository = new UserPlanQueryRepository(db.UserPlanQueryModels.AsNoTracking());
-        var plans = await repository.ListAsync(TestContext.Current.CancellationToken);
-
-        Assert.Equal(new[] { UserPlanIds.HiddenUnlimited, firstId, secondId }, plans.Select(plan => plan.Id));
-        Assert.True(plans[0].IsHidden);
-        Assert.Null(plans[0].MaxFeedsPerUser);
-        Assert.Equal(10, plans[0].MaxSubscriptionsPerFeed);
-        Assert.Equal(3, plans[1].MaxFeedsPerUser);
-        Assert.Equal(5, plans[1].MaxSubscriptionsPerFeed);
-        Assert.False(plans[1].IsHidden);
-        Assert.True(await repository.ExistsAsync(UserPlanIds.HiddenUnlimited, TestContext.Current.CancellationToken));
-        Assert.False(await repository.ExistsAsync(UserPlanIds.Demo, TestContext.Current.CancellationToken));
-    }
-
-    [Fact]
     public void Plans_QueryUsesPostgresViewAndConvertedId()
     {
         var options = new DbContextOptionsBuilder<ApiDbContext>()

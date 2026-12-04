@@ -5,8 +5,9 @@ namespace Beatport2Rss.Api.Infrastructure.Persistence.QueryModels;
 
 internal sealed record UserPlanQueryModel(
     UserPlanId Id,
-    DateTimeOffset CreatedAt,
-    string Name,
+    UserPlanName Name,
     int? MaxFeedsPerUser,
     int? MaxSubscriptionsPerFeed,
-    bool IsHidden) : IQueryModel<UserPlanId>;
+    bool IsHidden,
+    DateTimeOffset CreatedAt) :
+    IQueryModel<UserPlanId>;

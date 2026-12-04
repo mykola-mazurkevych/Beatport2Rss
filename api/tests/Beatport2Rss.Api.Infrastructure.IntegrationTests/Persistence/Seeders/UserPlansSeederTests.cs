@@ -30,13 +30,13 @@ public sealed class UserPlansSeederTests
         Assert.Equal(2, plans.Count);
 
         var demo = Assert.Single(plans, plan => plan.Id == UserPlanIds.Demo);
-        Assert.Equal("Demo", demo.Name);
+        Assert.Equal(UserPlanName.Create("Demo"), demo.Name);
         Assert.Equal(1, demo.MaxFeedsPerUser);
         Assert.Equal(10, demo.MaxSubscriptionsPerFeed);
         Assert.False(demo.IsHidden);
 
         var hiddenUnlimited = Assert.Single(plans, plan => plan.Id == UserPlanIds.HiddenUnlimited);
-        Assert.Equal("Hidden Unlimited", hiddenUnlimited.Name);
+        Assert.Equal(UserPlanName.Create("Hidden Unlimited"), hiddenUnlimited.Name);
         Assert.Null(hiddenUnlimited.MaxFeedsPerUser);
         Assert.Null(hiddenUnlimited.MaxSubscriptionsPerFeed);
         Assert.True(hiddenUnlimited.IsHidden);

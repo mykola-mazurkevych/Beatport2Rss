@@ -32,7 +32,7 @@ internal static class AdminAuthenticationEndpoints
                 }
 
                 // The API validates the JWT and administrator claim; the browser never supplies a claim.
-                var (status, _) = await api.GetAsync<AdminPlan[]>("user-plans", token, context.RequestAborted);
+                var (status, _) = await api.GetAsync<AdminPlan[]>("admin/user-plans", token, context.RequestAborted);
                 if (status != HttpStatusCode.OK)
                 {
                     return Results.Redirect("/login?error=1");

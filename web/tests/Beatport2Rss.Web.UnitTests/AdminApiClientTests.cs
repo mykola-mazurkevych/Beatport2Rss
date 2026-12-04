@@ -46,15 +46,16 @@ public sealed class AdminApiClientTests
         using var handler = new StubHandler(HttpStatusCode.OK, """[{"id":"aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee","name":"Unlimited","maxFeedsPerUser":null,"maxSubscriptionsPerFeed":null,"isHidden":false}]""");
         using var http = new HttpClient(handler);
         http.BaseAddress = new Uri("http://api.test/");
-        (HttpStatusCode status, AdminPlan[]? plans) = await new AdminApiClient(http).GetAsync<AdminPlan[]>("user-plans", "test-token", CancellationToken.None);
+        (HttpStatusCode status, AdminPlan[]? plans) = await new AdminApiClient(http).GetAsync<AdminPlan[]>("admin/user-plans", "test-token", CancellationToken.None);
 
         Assert.Equal(HttpStatusCode.OK, status);
+        Assert.Equal("/admin/user-plans", handler.Path);
         Assert.Null(Assert.Single(plans!).MaxFeedsPerUser);
         Assert.Equal("Bearer", handler.AuthorizationScheme);
         Assert.Equal("test-token", handler.AuthorizationParameter);
 
         handler.Status = HttpStatusCode.Forbidden;
-        (HttpStatusCode forbidden, AdminPlan[]? result) = await new AdminApiClient(http).GetAsync<AdminPlan[]>("user-plans", "test-token", CancellationToken.None);
+        (HttpStatusCode forbidden, AdminPlan[]? result) = await new AdminApiClient(http).GetAsync<AdminPlan[]>("admin/user-plans", "test-token", CancellationToken.None);
         Assert.Equal(HttpStatusCode.Forbidden, forbidden);
         Assert.Null(result);
     }

@@ -125,13 +125,13 @@ public sealed class AdminAuthorizationTests
         builder.Services.AddSingleton(Mock.Of<IMediator>());
         await using var app = builder.Build();
         var versions = app.NewApiVersionSet().HasApiVersion(ApiVersionsContainer.V1).Build();
-        app.BuildUserEndpoints(versions).BuildUserPlanEndpoints(versions);
+        app.BuildUserEndpoints(versions).BuildAdminUserPlanEndpoints(versions);
 
         var endpoints = ((IEndpointRouteBuilder)app).DataSources.SelectMany(source => source.Endpoints)
             .OfType<RouteEndpoint>().ToArray();
         foreach (var (method, path) in new[]
         {
-            ("GET", "/users"), ("GET", "/user-plans"), ("PUT", "/users/{id}/plan"),
+            ("GET", "/users"), ("GET", "/admin/user-plans"), ("PUT", "/users/{id}/plan"),
             ("PUT", "/users/current/status"), ("DELETE", "/users/{id}"),
         })
         {
