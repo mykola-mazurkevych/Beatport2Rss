@@ -155,6 +155,55 @@ public sealed class OpenApiContractTests
     }
 
     [Fact]
+    public async Task OpenApi_AdminEndpoints_DescribeErrorsAndPagination()
+    {
+        await using var app = await StartAppAsync();
+        using var client = CreateClient(app);
+        using var response = await client.GetAsync(new Uri("/openapi/v1.json", UriKind.Relative), TestContext.Current.CancellationToken);
+        response.EnsureSuccessStatusCode();
+        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        var paths = document.RootElement.GetProperty("paths");
+
+        foreach (var (path, method, statuses) in new[]
+        {
+            ("/users", "get", new[] { "400", "401", "403", "500" }),
+            ("/users/{id}/plan", "put", new[] { "400", "401", "403", "404", "500" }),
+            ("/user-plans", "get", new[] { "400", "401", "403", "500" })
+        })
+        {
+            var operation = paths.GetProperty(path).GetProperty(method);
+            Assert.Contains(operation.GetProperty("security").EnumerateArray(), requirement => requirement.TryGetProperty("Bearer", out _));
+            var responses = operation.GetProperty("responses");
+            foreach (var status in statuses)
+            {
+                var content = responses.GetProperty(status).GetProperty("content");
+                Assert.True(content.TryGetProperty("application/problem+json", out _), $"{method} {path}: {status}");
+                Assert.False(content.TryGetProperty("application/json", out _), $"{method} {path}: {status}");
+            }
+
+            foreach (var status in new[] { "401", "403" })
+            {
+                Assert.Contains("empty", responses.GetProperty(status).GetProperty("description").GetString(), StringComparison.Ordinal);
+            }
+
+            var validationSchema = responses.GetProperty("400").GetProperty("content")
+                .GetProperty("application/problem+json").GetProperty("schema").GetProperty("allOf");
+            Assert.True(validationSchema[1].GetProperty("properties").TryGetProperty("errors", out _));
+        }
+
+        var planUpdateResponses = paths.GetProperty("/users/{id}/plan").GetProperty("put").GetProperty("responses");
+        Assert.False(planUpdateResponses.GetProperty("204").TryGetProperty("content", out _));
+        Assert.True(planUpdateResponses.TryGetProperty("415", out _));
+
+        var headers = paths.GetProperty("/users").GetProperty("get").GetProperty("responses")
+            .GetProperty("200").GetProperty("headers");
+        foreach (var name in new[] { "X-Page-Size", "X-Page-Total-Count", "X-Page-Items-Count", "X-Page-Total-Items-Count", "X-Page-Next", "X-Page-Previous" })
+        {
+            Assert.True(headers.TryGetProperty(name, out _), $"Users list is missing {name}");
+        }
+    }
+
+    [Fact]
     public async Task OpenApi_DescribesAuthorizationResponsesAndRssHeaders()
     {
         await using var app = await StartAppAsync();
@@ -351,7 +400,8 @@ public sealed class OpenApiContractTests
             .BuildSessionEndpoints(versionSet)
             .BuildSubscriptionEndpoints(versionSet)
             .BuildTagEndpoints(versionSet)
-            .BuildUserEndpoints(versionSet);
+            .BuildUserEndpoints(versionSet)
+            .BuildUserPlanEndpoints(versionSet);
         await app.StartAsync(TestContext.Current.CancellationToken);
         return app;
     }
