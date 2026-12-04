@@ -12,7 +12,8 @@ public sealed class AdminApiClientTests
     public async Task Login_SendsCredentialsToSessionEndpoint()
     {
         using var handler = new StubHandler(HttpStatusCode.Created, """{"accessToken":"test-token","expiresIn":60}""");
-        using var http = new HttpClient(handler) { BaseAddress = new Uri("http://api.test/") };
+        using var http = new HttpClient(handler);
+        http.BaseAddress = new Uri("http://api.test/");
         var session = await new AdminApiClient(http).LoginAsync("admin@example.test", "password", CancellationToken.None);
 
         Assert.Equal("test-token", session?.AccessToken);
@@ -27,7 +28,8 @@ public sealed class AdminApiClientTests
         var user = Guid.Parse("11111111-2222-3333-4444-555555555555");
         var plan = Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
         using var handler = new StubHandler(HttpStatusCode.NoContent, "");
-        using var http = new HttpClient(handler) { BaseAddress = new Uri("http://api.test/") };
+        using var http = new HttpClient(handler);
+        http.BaseAddress = new Uri("http://api.test/");
         var status = await new AdminApiClient(http).AssignAsync(user, plan, "test-token", CancellationToken.None);
 
         Assert.Equal(HttpStatusCode.NoContent, status);
@@ -42,8 +44,9 @@ public sealed class AdminApiClientTests
     public async Task Plans_DeserializeNullableLimitsAndPreserveForbidden()
     {
         using var handler = new StubHandler(HttpStatusCode.OK, """[{"id":"aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee","name":"Unlimited","maxFeedsPerUser":null,"maxSubscriptionsPerFeed":null,"isHidden":false}]""");
-        using var http = new HttpClient(handler) { BaseAddress = new Uri("http://api.test/") };
-        var (status, plans) = await new AdminApiClient(http).GetAsync<AdminPlan[]>("user-plans", "test-token", CancellationToken.None);
+        using var http = new HttpClient(handler);
+        http.BaseAddress = new Uri("http://api.test/");
+        (HttpStatusCode status, AdminPlan[]? plans) = await new AdminApiClient(http).GetAsync<AdminPlan[]>("user-plans", "test-token", CancellationToken.None);
 
         Assert.Equal(HttpStatusCode.OK, status);
         Assert.Null(Assert.Single(plans!).MaxFeedsPerUser);
@@ -51,7 +54,7 @@ public sealed class AdminApiClientTests
         Assert.Equal("test-token", handler.AuthorizationParameter);
 
         handler.Status = HttpStatusCode.Forbidden;
-        var (forbidden, result) = await new AdminApiClient(http).GetAsync<AdminPlan[]>("user-plans", "test-token", CancellationToken.None);
+        (HttpStatusCode forbidden, AdminPlan[]? result) = await new AdminApiClient(http).GetAsync<AdminPlan[]>("user-plans", "test-token", CancellationToken.None);
         Assert.Equal(HttpStatusCode.Forbidden, forbidden);
         Assert.Null(result);
     }
@@ -65,7 +68,7 @@ public sealed class AdminApiClientTests
         context.Request.Headers.Cookie = $"{AdminSessionStore.CookieName}={id}";
 
         Assert.Equal(64, id.Length);
-        Assert.DoesNotContain("test-token", id, System.StringComparison.Ordinal);
+        Assert.DoesNotContain("test-token", id, StringComparison.Ordinal);
         Assert.Equal("test-token", sessions.Get(context));
         sessions.Remove(context);
         Assert.Null(sessions.Get(context));
