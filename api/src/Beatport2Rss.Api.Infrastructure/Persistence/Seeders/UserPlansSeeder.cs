@@ -36,14 +36,14 @@ internal static class UserPlansSeeder
             UserPlan.Create(
                 UserPlanIds.Demo,
                 createdAt,
-                "Demo",
+                UserPlanName.Create("Demo"),
                 maxFeedsPerUser: 1,
                 maxSubscriptionsPerFeed: 10,
                 isHidden: false),
             UserPlan.Create(
                 UserPlanIds.HiddenUnlimited,
                 createdAt,
-                "Hidden Unlimited",
+                UserPlanName.Create("Hidden Unlimited"),
                 maxFeedsPerUser: null,
                 maxSubscriptionsPerFeed: null,
                 isHidden: true),

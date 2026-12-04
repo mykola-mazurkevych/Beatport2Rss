@@ -59,6 +59,14 @@
   <data name="PricingEyebrow" xml:space="preserve"><value>ВАЖЛИВО</value></data>
   <data name="PricingTitle" xml:space="preserve"><value>Ціни</value></data>
   <data name="ComingSoon" xml:space="preserve"><value>Незабаром</value></data>
+  <data name="PlansTitle" xml:space="preserve"><value>Плани</value></data>
+  <data name="PlansView" xml:space="preserve"><value>Переглянути плани</value></data>
+  <data name="PlansDescription" xml:space="preserve"><value>Ознайомтеся з доступними планами та їхніми обмеженнями.</value></data>
+  <data name="PlansFeeds" xml:space="preserve"><value>Стрічок на користувача</value></data>
+  <data name="PlansSubscriptions" xml:space="preserve"><value>Підписок на стрічку</value></data>
+  <data name="PlansUnlimited" xml:space="preserve"><value>Без обмежень</value></data>
+  <data name="PlansEmpty" xml:space="preserve"><value>Зараз немає доступних планів.</value></data>
+  <data name="PlansUnavailable" xml:space="preserve"><value>Плани тимчасово недоступні. Спробуйте пізніше.</value></data>
   <data name="FooterMessage" xml:space="preserve"><value>Оновлення про релізи — у твоєму RSS-рідері.</value></data>
   <data name="BackToTop" xml:space="preserve"><value>На початок</value></data>
   <data name="ConfirmEmailTitle" xml:space="preserve"><value>Підтвердь свою пошту</value></data>

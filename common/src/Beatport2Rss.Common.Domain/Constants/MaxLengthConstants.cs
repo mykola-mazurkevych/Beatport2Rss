@@ -23,4 +23,5 @@ public static class MaxLengthConstants
     public const int TrackName = 500;
     public const int Uri = 500;
     public const int UserAgent = 1024;
+    public const int UserPlanName = 100;
 }

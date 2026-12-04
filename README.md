@@ -5,6 +5,7 @@ Beatport2Rss is a .NET project for collecting Beatport releases for followed art
 ## Current status
 
 - **API:** versioned REST API for users and sessions, feeds, subscriptions, and tags.
+- **Plans:** the public `/plans` page lists visible user plans and their limits using the anonymous, cursor-paginated `GET /user-plans` API. Hidden plans are not returned; pricing is not yet available.
 - **Collector:** scheduled worker that retrieves releases from Beatport and publishes collected release events.
 - **Builder:** processes release and management events and stores the corresponding data; it also removes stale releases.
 - **Token interceptor:** gRPC service used by workers to obtain Beatport access tokens.
@@ -114,6 +115,8 @@ When upgrading an existing RabbitMQ 3.13 volume, do not start it directly with t
 Database view definitions are versioned SQL resources: keep existing versions unchanged and reference the appropriate versions in migration `Up` and `Down` methods. Version `v00` drops the view.
 
 When applying the user-plan schema change, the migration inserts both built-in plans using the stable IDs in `UserPlanIds`, then assigns every existing user the Demo plan before making `Users.UserPlanId` required. Preserve all existing user data. The application seeder runs after migrations and idempotently ensures both plans exist.
+
+The user-plan query model requires `api.vwUserPlans`. Add a migration that uses `CreateView<ApiDbContext>("vwUserPlans")` in `Up` and `DropView<ApiDbContext>("vwUserPlans")` in `Down` before deploying the updated API.
 
 By default, the API is available at `http://localhost:8080` and its development API reference at `http://localhost:8080/scalar`. RabbitMQ management is available at `http://localhost:15672`. Ports and service settings can be changed in `docker/.env`.
 

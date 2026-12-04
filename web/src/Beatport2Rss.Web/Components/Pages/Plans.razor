@@ -1,0 +1,64 @@
+@page "/plans"
+@using System.Text.Json
+@using Beatport2Rss.Web.UserPlans
+@inject UserPlanClient Client
+@inject IStringLocalizer<PublicPages> Text
+@inject ILogger<Plans> Logger
+
+<PageTitle>@Text["PlansTitle"]</PageTitle>
+
+<section class="plans-page" aria-labelledby="plans-title">
+    <p class="eyebrow">@Text["PricingEyebrow"]</p>
+    <h1 id="plans-title">@Text["PlansTitle"]</h1>
+    <p class="plans-intro">@Text["PlansDescription"]</p>
+
+    @if (_unavailable)
+    {
+        <p role="alert">@Text["PlansUnavailable"]</p>
+    }
+    else if (_plans is { Count: 0 })
+    {
+        <p>@Text["PlansEmpty"]</p>
+    }
+    else if (_plans is not null)
+    {
+        <div class="plans-grid">
+            @foreach (var plan in _plans)
+            {
+                <article class="plan-card">
+                    <h2>@plan.Name</h2>
+                    <dl>
+                        <div><dt>@Text["PlansFeeds"]</dt><dd>@Limit(plan.MaxFeedsPerUser)</dd></div>
+                        <div><dt>@Text["PlansSubscriptions"]</dt><dd>@Limit(plan.MaxSubscriptionsPerFeed)</dd></div>
+                    </dl>
+                </article>
+            }
+        </div>
+    }
+</section>
+
+@code {
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    private IReadOnlyList<UserPlan>? _plans;
+    private bool _unavailable;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var cancellationToken = HttpContext?.RequestAborted ?? CancellationToken.None;
+        try
+        {
+            _plans = await Client.ListAsync(cancellationToken);
+        }
+        catch (Exception exception) when (exception is HttpRequestException or JsonException ||
+            exception is OperationCanceledException && !cancellationToken.IsCancellationRequested)
+        {
+            UserPlanLog.LoadFailed(Logger, exception);
+            _unavailable = true;
+        }
+    }
+
+    private string Limit(int? value) =>
+        value?.ToString(CultureInfo.CurrentCulture) ?? Text["PlansUnlimited"].Value;
+}

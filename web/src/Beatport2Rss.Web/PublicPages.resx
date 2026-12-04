@@ -59,6 +59,14 @@
   <data name="PricingEyebrow" xml:space="preserve"><value>GOOD TO KNOW</value></data>
   <data name="PricingTitle" xml:space="preserve"><value>Pricing</value></data>
   <data name="ComingSoon" xml:space="preserve"><value>Coming soon</value></data>
+  <data name="PlansTitle" xml:space="preserve"><value>Plans</value></data>
+  <data name="PlansView" xml:space="preserve"><value>View plans</value></data>
+  <data name="PlansDescription" xml:space="preserve"><value>Explore the available plans and their limits.</value></data>
+  <data name="PlansFeeds" xml:space="preserve"><value>Feeds per user</value></data>
+  <data name="PlansSubscriptions" xml:space="preserve"><value>Subscriptions per feed</value></data>
+  <data name="PlansUnlimited" xml:space="preserve"><value>Unlimited</value></data>
+  <data name="PlansEmpty" xml:space="preserve"><value>No plans are currently available.</value></data>
+  <data name="PlansUnavailable" xml:space="preserve"><value>Plans are temporarily unavailable. Please try again later.</value></data>
   <data name="FooterMessage" xml:space="preserve"><value>Release updates, in your RSS reader.</value></data>
   <data name="BackToTop" xml:space="preserve"><value>Back to top</value></data>
   <data name="ConfirmEmailTitle" xml:space="preserve"><value>Confirm your email</value></data>

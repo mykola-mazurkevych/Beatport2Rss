@@ -21,7 +21,7 @@ internal sealed class UserPlanConfiguration :
             .IsRequired();
 
         builder.Property(userPlan => userPlan.Name)
-            .HasMaxLength(UserPlan.NameLength)
+            .HasMaxLength(UserPlanName.MaxLength)
             .IsRequired();
 
         builder.Property(userPlan => userPlan.MaxFeedsPerUser)

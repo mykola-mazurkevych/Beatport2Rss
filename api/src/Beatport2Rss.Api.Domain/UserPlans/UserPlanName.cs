@@ -1,0 +1,26 @@
+using System.Diagnostics.CodeAnalysis;
+using Beatport2Rss.Common.Domain.Constants;
+using Beatport2Rss.Common.Domain.Exceptions;
+using Beatport2Rss.Common.Domain.Interfaces;
+using Light.GuardClauses;
+
+namespace Beatport2Rss.Api.Domain.UserPlans;
+
+public readonly record struct UserPlanName :
+    IValueObject
+{
+    public const int MaxLength = MaxLengthConstants.UserPlanName;
+
+    private UserPlanName(string value) => Value = value;
+
+    public string Value { get; }
+
+    public static UserPlanName Create([NotNull] string? value) =>
+        new(value
+            .MustNotBeNullOrWhiteSpace(_ => new InvalidValueObjectValueException($"{nameof(UserPlanName)} cannot be empty"))
+            .MustBeShorterThanOrEqualTo(MaxLength, (_, _) => new InvalidValueObjectValueException($"{nameof(UserPlanName)} is too long")));
+
+    public bool Equals(UserPlanName other) => StringComparer.OrdinalIgnoreCase.Equals(Value, other.Value);
+    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
+    public override string ToString() => Value;
+}

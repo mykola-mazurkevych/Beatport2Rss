@@ -1,4 +1,3 @@
-using Beatport2Rss.Common.Domain.Constants;
 using Beatport2Rss.Common.Domain.Interfaces;
 
 namespace Beatport2Rss.Api.Domain.UserPlans;
@@ -6,8 +5,6 @@ namespace Beatport2Rss.Api.Domain.UserPlans;
 public sealed class UserPlan :
     IAggregateRoot<UserPlanId>
 {
-    public const int NameLength = MaxLengthConstants.Name;
-
     private UserPlan()
     {
     }
@@ -16,7 +13,7 @@ public sealed class UserPlan :
 
     public DateTimeOffset CreatedAt { get; private set; }
 
-    public string Name { get; private set; } = null!;
+    public UserPlanName Name { get; private set; }
 
     public int? MaxFeedsPerUser { get; private set; }
 
@@ -27,7 +24,7 @@ public sealed class UserPlan :
     public static UserPlan Create(
         UserPlanId id,
         DateTimeOffset createdAt,
-        string name,
+        UserPlanName name,
         int? maxFeedsPerUser,
         int? maxSubscriptionsPerFeed,
         bool isHidden) =>

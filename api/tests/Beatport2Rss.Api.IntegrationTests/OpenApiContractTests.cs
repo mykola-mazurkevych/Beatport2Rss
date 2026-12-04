@@ -5,8 +5,12 @@ using System.Text.Json;
 
 using Beatport2Rss.Api.Application.UseCases.Sessions.Queries;
 using Beatport2Rss.Api.Application.UseCases.Subscriptions.Commands;
+using Beatport2Rss.Api.Application.UseCases.UserPlans.Queries;
+using Beatport2Rss.Api.Application.Dtos.UserPlans;
+using Beatport2Rss.Api.Application.Querying.Paging;
 using Beatport2Rss.Api.Domain.Sessions;
 using Beatport2Rss.Api.Domain.Users;
+using Beatport2Rss.Api.Domain.UserPlans;
 using Beatport2Rss.Api.Endpoints.EmailConfirmations;
 using Beatport2Rss.Api.Endpoints.Feeds;
 using Beatport2Rss.Api.Endpoints.Feeds.Requests;
@@ -16,6 +20,7 @@ using Beatport2Rss.Api.Endpoints.Subscriptions;
 using Beatport2Rss.Api.Endpoints.Subscriptions.Requests;
 using Beatport2Rss.Api.Endpoints.Tags;
 using Beatport2Rss.Api.Endpoints.Users;
+using Beatport2Rss.Api.Endpoints.UserPlans;
 using Beatport2Rss.Api.Infrastructure.Extensions;
 using Beatport2Rss.Common.Domain.Common;
 using Beatport2Rss.Common.Domain.Feeds;
@@ -41,6 +46,26 @@ namespace Beatport2Rss.Api.IntegrationTests;
 
 public sealed class OpenApiContractTests
 {
+    [Fact]
+    public async Task UserPlans_AreAvailableAnonymously()
+    {
+        await using var app = await StartAppAsync(authenticated: false);
+        using var client = CreateClient(app);
+        using var response = await client.GetAsync(new Uri("/user-plans?size=2&next=cursor", UriKind.Relative), TestContext.Current.CancellationToken);
+        response.EnsureSuccessStatusCode();
+        Mock.Get(app.Services.GetRequiredService<IMediator>()).Verify(value => value.Send(
+            It.Is<ListUserPlansQuery>(query => query.Pagination.Size == 2 && query.Pagination.Next == "cursor"),
+            It.IsAny<CancellationToken>()), Times.Once);
+        Assert.Equal("10", response.Headers.GetValues("X-Page-Size").Single());
+        Assert.Equal("1", response.Headers.GetValues("X-Page-Total-Items-Count").Single());
+        Assert.False(response.Headers.Contains("X-Page-Next"));
+        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        var plan = Assert.Single(document.RootElement.EnumerateArray());
+        Assert.Equal("Demo", plan.GetProperty("name").GetString());
+        Assert.Equal(1, plan.GetProperty("maxFeedsPerUser").GetInt32());
+        Assert.False(plan.TryGetProperty("isHidden", out _));
+    }
+
     [Fact]
     public async Task CurrentSession_ProductionJsonUsesScalarValueObjects()
     {
@@ -174,6 +199,7 @@ public sealed class OpenApiContractTests
             ("/sessions", "post"),
             ("/email-confirmations/{id}", "get"),
             ("/email-confirmations/{id}", "put"),
+            ("/user-plans", "get"),
             ("/feeds/{slug}/rss", "get")
         })
         {
@@ -274,7 +300,7 @@ public sealed class OpenApiContractTests
                 .TryGetProperty("Last-Modified", out _));
         }
 
-        foreach (var path in new[] { "/feeds", "/tags", "/subscriptions" })
+        foreach (var path in new[] { "/feeds", "/tags", "/subscriptions", "/user-plans" })
         {
             var headers = paths.GetProperty(path).GetProperty("get").GetProperty("responses")
                 .GetProperty("200").GetProperty("headers");
@@ -308,7 +334,7 @@ public sealed class OpenApiContractTests
         }
     }
 
-    private static async Task<WebApplication> StartAppAsync()
+    private static async Task<WebApplication> StartAppAsync(bool authenticated = true)
     {
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
@@ -324,6 +350,10 @@ public sealed class OpenApiContractTests
         var mediator = new Mock<IMediator>();
         mediator.Setup(value => value.Send(It.IsAny<RequestSubscriptionCommand>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Ok());
+        mediator.Setup(value => value.Send(It.IsAny<ListUserPlansQuery>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Ok(new Page<UserPlanPaginableDto>(
+                [new UserPlanPaginableDto(UserPlanIds.Demo, UserPlanName.Create("Demo"), 1, 10)],
+                new PageInfo(10, 1, 1, null, null))));
         builder.Services.AddSingleton(mediator.Object);
         builder.Services.AddApiVersioning(ApiVersioningConfiguration.Configure)
             .AddApiExplorer(options =>
@@ -337,7 +367,10 @@ public sealed class OpenApiContractTests
         app.UseAuthentication();
         app.Use((context, next) =>
         {
-            context.User = principal;
+            if (authenticated)
+            {
+                context.User = principal;
+            }
             return next(context);
         });
         app.UseAuthorization();
@@ -349,7 +382,8 @@ public sealed class OpenApiContractTests
             .BuildSessionEndpoints(versionSet)
             .BuildSubscriptionEndpoints(versionSet)
             .BuildTagEndpoints(versionSet)
-            .BuildUserEndpoints(versionSet);
+            .BuildUserEndpoints(versionSet)
+            .BuildUserPlanEndpoints(versionSet);
         await app.StartAsync(TestContext.Current.CancellationToken);
         return app;
     }

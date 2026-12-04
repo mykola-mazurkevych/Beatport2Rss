@@ -16,7 +16,7 @@ partial class ApiDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261203100422_AddedEmailConfirmaionRowVersion";
+    public override string LastMigrationId => "20261204153643_AddedUserPlansView";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -532,6 +532,34 @@ partial class ApiDbContextModelSnapshot : ModelSnapshot
                 b.ToTable((string)null);
 
                 b.ToView("vwTags", "api");
+            });
+
+        modelBuilder.Entity("Beatport2Rss.Api.Infrastructure.Persistence.QueryModels.UserPlanQueryModel", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<bool>("IsHidden")
+                    .HasColumnType("boolean");
+
+                b.Property<int?>("MaxFeedsPerUser")
+                    .HasColumnType("integer");
+
+                b.Property<int?>("MaxSubscriptionsPerFeed")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.HasKey("Id");
+
+                b.ToTable((string)null);
+
+                b.ToView("vwUserPlans", "api");
             });
 
         modelBuilder.Entity("Beatport2Rss.Api.Infrastructure.Persistence.QueryModels.UserQueryModel", b =>
