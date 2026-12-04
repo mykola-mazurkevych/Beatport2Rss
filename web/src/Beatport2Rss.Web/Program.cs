@@ -1,5 +1,6 @@
 using Beatport2Rss.Web.Components;
 using Beatport2Rss.Web.EmailConfirmations;
+using Beatport2Rss.Web.Registration;
 using Beatport2Rss.Web.UserPlans;
 using Microsoft.AspNetCore.Localization;
 
@@ -32,6 +33,18 @@ if (!Uri.TryCreate(apiBaseUrl, UriKind.Absolute, out var apiAddress)
 }
 
 builder.Services.AddHttpClient<EmailConfirmationClient>(client =>
+    {
+        client.BaseAddress = new Uri($"{apiAddress.AbsoluteUri.TrimEnd('/')}/");
+        client.Timeout = TimeSpan.FromSeconds(10);
+    })
+    .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+    {
+        AllowAutoRedirect = false,
+        UseCookies = false
+    })
+    .RemoveAllLoggers();
+
+builder.Services.AddHttpClient<UserRegistrationClient>(client =>
     {
         client.BaseAddress = new Uri($"{apiAddress.AbsoluteUri.TrimEnd('/')}/");
         client.Timeout = TimeSpan.FromSeconds(10);

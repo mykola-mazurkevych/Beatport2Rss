@@ -1,0 +1,155 @@
+.register-page {
+    border: 1px solid var(--color-line);
+    border-radius: 0.9rem;
+    display: grid;
+    gap: 1rem;
+    margin-block: clamp(4rem, 12vh, 8rem);
+    padding: clamp(1.5rem, 5vw, 4rem);
+    position: relative;
+}
+
+.register-page::before {
+    background: radial-gradient(ellipse at 0 0, rgb(211 239 103 / 10%), transparent 58%);
+    content: "";
+    inset: 0;
+    pointer-events: none;
+    position: absolute;
+}
+
+.register-page > * {
+    max-width: 34rem;
+    position: relative;
+    width: 100%;
+}
+
+.register-page .eyebrow {
+    color: var(--color-accent);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    margin: 0;
+    text-transform: uppercase;
+}
+
+.register-page h1 {
+    color: var(--color-text);
+    font-size: clamp(2.5rem, 7vw, 4.5rem);
+    font-weight: 560;
+    letter-spacing: -0.07em;
+    line-height: 1;
+    margin: 0;
+}
+
+.register-description,
+.register-alternate,
+.register-home {
+    color: var(--color-muted);
+    line-height: 1.7;
+    margin: 0;
+}
+
+.register-fields {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.register-field {
+    display: grid;
+    gap: 0.45rem;
+    min-width: 0;
+}
+
+.register-field label {
+    color: var(--color-text);
+    font-size: 0.82rem;
+    font-weight: 600;
+}
+
+.register-field input {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 0.45rem;
+    color: var(--color-text);
+    font: inherit;
+    min-height: 2.9rem;
+    padding: 0 0.8rem;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.register-field input:focus-visible {
+    border-color: var(--color-accent);
+    outline: 2px solid rgb(211 239 103 / 35%);
+    outline-offset: 2px;
+}
+
+.register-field input[aria-invalid="true"] {
+    border-color: #e48b82;
+}
+
+.register-field .validation-message {
+    color: #f0a39b;
+    font-size: 0.76rem;
+}
+
+.register-hint {
+    color: var(--color-subtle);
+    font-size: 0.76rem;
+}
+
+.register-submit {
+    background: var(--color-accent);
+    border: 1px solid transparent;
+    border-radius: 999px;
+    color: #14150f;
+    cursor: pointer;
+    font: inherit;
+    font-weight: 650;
+    margin-top: 1.25rem;
+    min-height: 2.85rem;
+    padding: 0 1.25rem;
+}
+
+.register-submit:hover:not(:disabled) {
+    background: var(--color-accent-hover);
+}
+
+.register-submit:focus-visible {
+    outline: 2px solid var(--color-text);
+    outline-offset: 3px;
+}
+
+.register-submit:disabled {
+    cursor: wait;
+    opacity: 0.65;
+}
+
+.register-feedback {
+    border: 1px solid var(--color-border);
+    border-radius: 0.55rem;
+    line-height: 1.6;
+    margin: 0;
+    padding: 0.9rem 1rem;
+}
+
+.register-error {
+    border-color: #80504b;
+    color: #f0a39b;
+}
+
+.register-success {
+    border-color: #667536;
+    color: var(--color-accent);
+}
+
+.register-page a {
+    color: var(--color-accent);
+    text-underline-offset: 0.2em;
+}
+
+@media (max-width: 36rem) {
+    .register-fields {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

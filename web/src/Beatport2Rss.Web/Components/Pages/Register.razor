@@ -1,9 +1,210 @@
 @page "/register"
+@rendermode InteractiveServer
+@using System.ComponentModel.DataAnnotations
+@using Beatport2Rss.Web.Registration
+@inject UserRegistrationClient Client
 @inject IStringLocalizer<PublicPages> Text
 
 <PageTitle>@Text["RegisterTitle"]</PageTitle>
-<h1>@Text["RegisterTitle"]</h1>
 
-<p>@Text["RegisterMessage"]</p>
-<p><a href="/">@Text["BackToHome"]</a></p>
-<p><a href="/login">@Text["LoginTitle"]</a></p>
+<section class="register-page" aria-labelledby="register-title">
+    <p class="eyebrow">@Text["RegisterEyebrow"]</p>
+    <h1 id="register-title">@Text["RegisterTitle"]</h1>
+    <p class="register-description">@Text["RegisterMessage"]</p>
+
+    @if (_registered)
+    {
+        <p class="register-feedback register-success" role="status">@Text["RegisterSuccess"]</p>
+    }
+    else
+    {
+        @if (_feedback is not null)
+        {
+            <p class="register-feedback register-error" role="alert">@_feedback</p>
+        }
+
+        <EditForm EditContext="_editContext" OnSubmit="SubmitAsync" FormName="RegisterForm" novalidate>
+            <div class="register-fields">
+                <div class="register-field">
+                    <label for="register-email">@Text["RegisterEmailAddress"]</label>
+                    <InputText id="register-email"
+                               @bind-Value="_model.EmailAddress"
+                               type="email"
+                               autocomplete="email"
+                               maxlength="100"
+                               required
+                               disabled="@_submitting"
+                               aria-invalid="@HasErrors(nameof(_model.EmailAddress))" />
+                    <ValidationMessage For="@(() => _model.EmailAddress)" />
+                </div>
+
+                <div class="register-field">
+                    <label for="register-password">@Text["RegisterPassword"]</label>
+                    <InputText id="register-password"
+                               @bind-Value="_model.Password"
+                               type="password"
+                               autocomplete="new-password"
+                               minlength="8"
+                               maxlength="100"
+                               required
+                               disabled="@_submitting"
+                               aria-invalid="@HasErrors(nameof(_model.Password))" />
+                    <ValidationMessage For="@(() => _model.Password)" />
+                </div>
+
+                <div class="register-field">
+                    <label for="register-first-name">@Text["RegisterFirstName"]</label>
+                    <InputText id="register-first-name"
+                               @bind-Value="_model.FirstName"
+                               autocomplete="given-name"
+                               maxlength="100"
+                               disabled="@_submitting"
+                               aria-invalid="@HasErrors(nameof(_model.FirstName))" />
+                    <ValidationMessage For="@(() => _model.FirstName)" />
+                </div>
+
+                <div class="register-field">
+                    <label for="register-last-name">@Text["RegisterLastName"]</label>
+                    <InputText id="register-last-name"
+                               @bind-Value="_model.LastName"
+                               autocomplete="family-name"
+                               maxlength="100"
+                               disabled="@_submitting"
+                               aria-invalid="@HasErrors(nameof(_model.LastName))" />
+                    <ValidationMessage For="@(() => _model.LastName)" />
+                </div>
+            </div>
+
+            <button class="register-submit" type="submit" disabled="@_submitting">
+                @(_submitting ? Text["RegisterSubmitting"] : Text["RegisterSubmit"])
+            </button>
+        </EditForm>
+    }
+
+    <p class="register-alternate">@Text["RegisterLoginPrompt"] <a href="/login">@Text["LoginTitle"]</a></p>
+    <p class="register-home"><a href="/">@Text["BackToHome"]</a></p>
+    <noscript><p class="register-hint">@Text["RegisterNoScript"]</p></noscript>
+</section>
+
+@code {
+    private readonly RegistrationFormModel _model = new();
+    private EditContext _editContext = default!;
+    private ValidationMessageStore _validationMessages = default!;
+    private string? _feedback;
+    private bool _registered;
+    private bool _submitting;
+
+    protected override void OnInitialized()
+    {
+        _editContext = new EditContext(_model);
+        _validationMessages = new ValidationMessageStore(_editContext);
+        _editContext.OnFieldChanged += HandleFieldChanged;
+    }
+
+    private async Task SubmitAsync(EditContext editContext)
+    {
+        if (_submitting || _registered)
+        {
+            return;
+        }
+
+        _feedback = null;
+        if (!Validate())
+        {
+            return;
+        }
+
+        _submitting = true;
+        try
+        {
+            var result = await Client.RegisterAsync(new UserRegistrationRequest(
+                _model.EmailAddress.Trim(),
+                _model.Password,
+                _model.FirstName,
+                _model.LastName,
+                null));
+
+            switch (result)
+            {
+                case RegistrationResult.Created:
+                    _registered = true;
+                    _model.Password = string.Empty;
+                    break;
+                case RegistrationResult.EmailAlreadyExists:
+                    _feedback = Text["RegisterEmailTaken"].Value;
+                    break;
+                case RegistrationResult.InvalidInput:
+                    _feedback = Text["RegisterValidationFailed"].Value;
+                    break;
+                case RegistrationResult.Unavailable:
+                    _feedback = Text["RegisterUnavailable"].Value;
+                    break;
+            }
+        }
+        finally
+        {
+            _submitting = false;
+        }
+    }
+
+    private bool Validate()
+    {
+        _validationMessages.Clear();
+
+        if (string.IsNullOrWhiteSpace(_model.EmailAddress))
+        {
+            AddError(nameof(_model.EmailAddress), "RegisterEmailRequired");
+        }
+        else if (_model.EmailAddress.Trim().Length > 100)
+        {
+            AddError(nameof(_model.EmailAddress), "RegisterEmailTooLong");
+        }
+        else if (!new EmailAddressAttribute().IsValid(_model.EmailAddress.Trim()))
+        {
+            AddError(nameof(_model.EmailAddress), "RegisterEmailInvalid");
+        }
+
+        if (string.IsNullOrEmpty(_model.Password))
+        {
+            AddError(nameof(_model.Password), "RegisterPasswordRequired");
+        }
+        else if (_model.Password.Length is < 8 or > 100)
+        {
+            AddError(nameof(_model.Password), "RegisterPasswordLength");
+        }
+
+        if (_model.FirstName.Length > 100)
+        {
+            AddError(nameof(_model.FirstName), "RegisterFirstNameTooLong");
+        }
+
+        if (_model.LastName.Length > 100)
+        {
+            AddError(nameof(_model.LastName), "RegisterLastNameTooLong");
+        }
+
+        _editContext.NotifyValidationStateChanged();
+        return !_editContext.GetValidationMessages().Any();
+    }
+
+    private void AddError(string fieldName, string resourceName) =>
+        _validationMessages.Add(new FieldIdentifier(_model, fieldName), Text[resourceName].Value);
+
+    private string HasErrors(string fieldName) =>
+        _editContext.GetValidationMessages(new FieldIdentifier(_model, fieldName)).Any() ? "true" : "false";
+
+    private void HandleFieldChanged(object? sender, FieldChangedEventArgs args)
+    {
+        _feedback = null;
+        _validationMessages.Clear(args.FieldIdentifier);
+        _editContext.NotifyValidationStateChanged();
+    }
+
+    private sealed class RegistrationFormModel
+    {
+        public string EmailAddress { get; set; } = string.Empty;
+        public string Password { get; set; } = string.Empty;
+        public string FirstName { get; set; } = string.Empty;
+        public string LastName { get; set; } = string.Empty;
+    }
+}

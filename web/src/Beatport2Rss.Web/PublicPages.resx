@@ -5,9 +5,29 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
   <data name="Language" xml:space="preserve"><value>Language</value></data>
-  <data name="HomeMessage" xml:space="preserve"><value>Registration and login will be available in a future release.</value></data>
+  <data name="HomeMessage" xml:space="preserve"><value>You can create an account now. Sign-in is coming soon.</value></data>
   <data name="RegisterTitle" xml:space="preserve"><value>Create account</value></data>
-  <data name="RegisterMessage" xml:space="preserve"><value>Registration is coming soon.</value></data>
+  <data name="RegisterMessage" xml:space="preserve"><value>Create an account to start building your release feeds. We’ll email you a link to confirm your address.</value></data>
+  <data name="RegisterEyebrow" xml:space="preserve"><value>GET STARTED</value></data>
+  <data name="RegisterEmailAddress" xml:space="preserve"><value>Email address</value></data>
+  <data name="RegisterPassword" xml:space="preserve"><value>Password</value></data>
+  <data name="RegisterFirstName" xml:space="preserve"><value>First name (optional)</value></data>
+  <data name="RegisterLastName" xml:space="preserve"><value>Last name (optional)</value></data>
+  <data name="RegisterSubmit" xml:space="preserve"><value>Create account</value></data>
+  <data name="RegisterSubmitting" xml:space="preserve"><value>Creating account…</value></data>
+  <data name="RegisterSuccess" xml:space="preserve"><value>Your account is ready to verify. Check your inbox, including your spam folder, for the confirmation email.</value></data>
+  <data name="RegisterEmailTaken" xml:space="preserve"><value>An account with this email address already exists.</value></data>
+  <data name="RegisterValidationFailed" xml:space="preserve"><value>Please review your details and try again.</value></data>
+  <data name="RegisterUnavailable" xml:space="preserve"><value>We couldn’t create your account right now. Please try again later.</value></data>
+  <data name="RegisterEmailRequired" xml:space="preserve"><value>Email address is required.</value></data>
+  <data name="RegisterEmailTooLong" xml:space="preserve"><value>Email address must be at most 100 characters.</value></data>
+  <data name="RegisterEmailInvalid" xml:space="preserve"><value>Enter a valid email address.</value></data>
+  <data name="RegisterPasswordRequired" xml:space="preserve"><value>Password is required.</value></data>
+  <data name="RegisterPasswordLength" xml:space="preserve"><value>Password must be between 8 and 100 characters.</value></data>
+  <data name="RegisterFirstNameTooLong" xml:space="preserve"><value>First name must be at most 100 characters.</value></data>
+  <data name="RegisterLastNameTooLong" xml:space="preserve"><value>Last name must be at most 100 characters.</value></data>
+  <data name="RegisterLoginPrompt" xml:space="preserve"><value>Already have an account?</value></data>
+  <data name="RegisterNoScript" xml:space="preserve"><value>JavaScript is required to submit this form.</value></data>
   <data name="LoginTitle" xml:space="preserve"><value>Sign in</value></data>
   <data name="LoginMessage" xml:space="preserve"><value>Sign-in is coming soon.</value></data>
   <data name="BackToHome" xml:space="preserve"><value>Back to home</value></data>

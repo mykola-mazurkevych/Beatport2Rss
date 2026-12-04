@@ -5,9 +5,29 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
   <data name="Language" xml:space="preserve"><value>Мова</value></data>
-  <data name="HomeMessage" xml:space="preserve"><value>Реєстрація та вхід будуть доступні в майбутньому випуску.</value></data>
+  <data name="HomeMessage" xml:space="preserve"><value>Ти вже можеш створити акаунт. Вхід стане доступним незабаром.</value></data>
   <data name="RegisterTitle" xml:space="preserve"><value>Створити акаунт</value></data>
-  <data name="RegisterMessage" xml:space="preserve"><value>Реєстрація буде доступна незабаром.</value></data>
+  <data name="RegisterMessage" xml:space="preserve"><value>Створи акаунт, щоб налаштувати свої RSS-стрічки релізів. Ми надішлемо посилання для підтвердження адреси електронної пошти.</value></data>
+  <data name="RegisterEyebrow" xml:space="preserve"><value>ПОЧНИ ЗАРАЗ</value></data>
+  <data name="RegisterEmailAddress" xml:space="preserve"><value>Адреса електронної пошти</value></data>
+  <data name="RegisterPassword" xml:space="preserve"><value>Пароль</value></data>
+  <data name="RegisterFirstName" xml:space="preserve"><value>Ім’я (необов’язково)</value></data>
+  <data name="RegisterLastName" xml:space="preserve"><value>Прізвище (необов’язково)</value></data>
+  <data name="RegisterSubmit" xml:space="preserve"><value>Створити акаунт</value></data>
+  <data name="RegisterSubmitting" xml:space="preserve"><value>Створюємо акаунт…</value></data>
+  <data name="RegisterSuccess" xml:space="preserve"><value>Акаунт створено. Перевір пошту, зокрема папку «Спам», — там має бути лист із підтвердженням.</value></data>
+  <data name="RegisterEmailTaken" xml:space="preserve"><value>Акаунт із такою адресою електронної пошти вже існує.</value></data>
+  <data name="RegisterValidationFailed" xml:space="preserve"><value>Перевір введені дані й спробуй ще раз.</value></data>
+  <data name="RegisterUnavailable" xml:space="preserve"><value>Зараз не вдалося створити акаунт. Спробуй пізніше.</value></data>
+  <data name="RegisterEmailRequired" xml:space="preserve"><value>Вкажи адресу електронної пошти.</value></data>
+  <data name="RegisterEmailTooLong" xml:space="preserve"><value>Адреса електронної пошти має містити не більше ніж 100 символів.</value></data>
+  <data name="RegisterEmailInvalid" xml:space="preserve"><value>Введи коректну адресу електронної пошти.</value></data>
+  <data name="RegisterPasswordRequired" xml:space="preserve"><value>Вкажи пароль.</value></data>
+  <data name="RegisterPasswordLength" xml:space="preserve"><value>Пароль має містити від 8 до 100 символів.</value></data>
+  <data name="RegisterFirstNameTooLong" xml:space="preserve"><value>Ім’я має містити не більше ніж 100 символів.</value></data>
+  <data name="RegisterLastNameTooLong" xml:space="preserve"><value>Прізвище має містити не більше ніж 100 символів.</value></data>
+  <data name="RegisterLoginPrompt" xml:space="preserve"><value>Вже маєш акаунт?</value></data>
+  <data name="RegisterNoScript" xml:space="preserve"><value>Для надсилання цієї форми потрібен JavaScript.</value></data>
   <data name="LoginTitle" xml:space="preserve"><value>Увійти</value></data>
   <data name="LoginMessage" xml:space="preserve"><value>Вхід буде доступний незабаром.</value></data>
   <data name="BackToHome" xml:space="preserve"><value>На головну</value></data>
