@@ -10,6 +10,17 @@ Beatport2Rss is a .NET project for collecting Beatport releases for followed art
 - **Token interceptor:** gRPC service used by workers to obtain Beatport access tokens.
 - **RSS output:** the API exposes stored RSS documents at `/feeds/{slug}/rss`; scheduled RSS document generation is still in development.
 
+## API versioning
+
+Versioned API endpoints accept the `Api-Version` request header, for example
+`Api-Version: 1.0`. Version 1 is selected when the header is omitted. An
+invalid or unsupported version returns 400 with a ProblemDetails response.
+Clients should send the version they support explicitly. The former
+`X-Api-Version` header is not used to select a version.
+
+The RSS endpoint `/feeds/{slug}/rss` is not versioned and does not require the
+header. See [ADR 0001](docs/adr/0001-api-versioning.md) for the reasoning.
+
 ## Architecture
 
 ```mermaid
@@ -55,7 +66,7 @@ Update `docker/.env` with your Beatport credentials and secure values for the da
 
 Set `ADMIN_EMAIL_ADDRESS` in the local `docker/.env` file to the administrator account's email address. Compose passes it to the API as `Admin__EmailAddress`. For local development outside Compose, set `Admin__EmailAddress` in the API process environment; a `.env` file is not automatically loaded by the application. In deployment, set `Admin__EmailAddress` through the hosting environment. Leave it unset to prevent new administrator claims from being issued.
 
-Create the account through normal registration and confirm its email before signing in as administrator. The configured address identifies an account; it is not an authentication credential. Confirmation must apply to the account's current email address. The confirmation-completion endpoint is being developed separately; until it is available, a newly registered account cannot complete this setup.
+Create the account through normal registration and confirm its current email address before signing in as administrator. When email confirmation delivery is enabled, complete confirmation through the emailed link on `/confirm-email/{id}`. The configured address identifies an account; it is not an authentication credential.
 
 The configured administrator cannot change its own email address. To replace it, first register and confirm the replacement account, then change the configured address and refresh the replacement's session. Existing access tokens can retain their administrator claim until they expire; changing configuration does not immediately revoke them.
 
@@ -77,9 +88,16 @@ The current API and web behavior is:
 - New users start as `Pending`; normal operations guarded by user status allow both `Pending` and `Active`, while `Inactive` is forbidden by those guards.
 - When delivery is enabled, user creation requests a confirmation asynchronously. Anonymous `GET /email-confirmations/{id}` returns the ID and `isExpired`/`isConfirmed` flags, or 404 if not found.
 - Authenticated `POST /email-confirmations` takes no body and uses the caller's user ID, not a supplied user ID. A 202 means the new confirmation and delivery event were durably accepted, not that email was delivered. Disabled delivery returns 422; a missing user returns 404. Each request creates a fresh link without invalidating earlier unexpired links.
-- The localized `/confirm-email/{id}` page checks the link with GET after becoming interactive; opening it does not confirm anything. An explicit button click sends `PUT /email-confirmations/{id}` with `{"confirmed":true}` and expects 204. **This PUT endpoint is not implemented in the current `main` API**, so the page cannot complete confirmation until the missing backend functionality is reconciled from the feature branch. Uncertain PUT outcomes require a status check before retrying.
+- The localized `/confirm-email/{id}` page checks the link with GET after becoming interactive; opening it does not confirm anything. An explicit button click sends anonymous `PUT /email-confirmations/{id}` with `{"isConfirmed":true}` and receives 204 on success. Missing, false, or invalid `isConfirmed`, an invalid or expired link, a deleted owner, or a changed email is rejected. A previously confirmed link returns 409 and does not enqueue another event.
+- PUT saves `ConfirmedAt` and a durable `EmailConfirmed` outbox event together through the Wolverine unit of work; it does not directly change user status. PostgreSQL's system `xmin` column detects concurrent writes to the same confirmation, but does not detect an email change after the ownership check. The consumer invokes the existing user-status command through Mediator. Its current email comparison uses case-insensitive `EmailAddress` equality. The user's `xmin` token prevents stale user writes, and Wolverine retries concurrency failures against the current state. The consumer currently does not inspect the command's result, so failed results also complete without retry; result handling is deferred. Exceptions from command execution propagate directly to Wolverine. Manual status updates do not mark email confirmations as verified. Mapping `xmin` uses an existing PostgreSQL system column and requires no new database column.
 
-The existing `PUT /users/current/status` endpoint is restricted to administrators and retains its existing active/inactive behavior. It updates account status only and does not confirm an email address. Account, reminder, and resend UI, resend throttling, and reverification after changing an email address are deferred.
+The authenticated `PUT /users/current/status` endpoint is restricted to administrators and retains its existing active/inactive behavior. It remains temporary and **for testing only, not production-safe**. Its body requires both `isActive` and `emailAddress`, for example `{"isActive":true,"emailAddress":"user@example.test"}`. The email is validated and must match the current address without regard to case. Both this endpoint and the confirmation consumer use the same user-status command. The HTTP endpoint returns 404 for a missing user, 422 for an email mismatch or an already-matching `IsActive` value, and 400 for invalid or missing email. Manual status changes update account status only; they do not confirm an email address. Account, reminder, and resend UI, resend throttling, and reverification after changing an email address are deferred.
+
+`Inactive` transition rules are deferred to [#125](https://github.com/mykola-mazurkevych/Beatport2Rss/issues/125). The current handler compares `IsActive`, so it permits `Inactive -> Active` and treats `Pending -> Inactive` as already applied. In particular, protection against delayed confirmation reactivating an inactive account is not currently implemented. A repeated PUT does not enqueue a new event, but an event from the first confirmation can still arrive after deactivation.
+
+The `xmin` mapping protects EF user and confirmation writes. A stale synchronous update fails with a concurrency error instead of overwriting a concurrent edit. The mapping must also be recorded in the EF model snapshot through a migration, even though no physical `xmin` column needs to be added.
+
+Confirmation IDs are secret link credentials: restrict access to confirmation records, message storage, backups, dead letters, and provider idempotency keys. Configure external access logs and telemetry to redact the full `/email-confirmations/{id}` and `/confirm-email/{id}` paths, and do not enable provider link tracking.
 
 Start the services in the same terminal:
 
@@ -89,7 +107,17 @@ docker compose up --build
 
 Compose starts PostgreSQL, RabbitMQ, the token interceptor, separate API, Builder, and Collector migrators, the three backend application services, and the standalone web frontend. Each migrator runs after PostgreSQL is healthy and applies migrations only to its service's database. The API and workers wait for their own migrator to finish successfully, so a migration failure in one service does not block the others.
 
+Outbound gRPC calls use per-client `GrpcOptions:<client>:DefaultTimeout`: 5 minutes for token acquisition and 10 seconds for RSS. Per-method overrides can be configured under `GrpcOptions:<client>:Timeouts`. In Compose, `INTERCEPTOR_GRPC_TIMEOUT` and `RSS_GRPC_TIMEOUT` override the respective defaults. Cancellation tokens are also propagated independently.
+
+Compose defines the application health checks; images run without Compose do not have built-in checks. The Collector health endpoint on port 5003 checks host liveness, not database, broker, or job readiness.
+
+The application and migrator images run as the non-root .NET `app` user. The interceptor still launches Chromium with its sandbox disabled.
+
+PostgreSQL is pinned to 18.7. Before a major-version upgrade, back up the database and follow the [PostgreSQL upgrade guide](https://www.postgresql.org/docs/current/upgrading.html); changing the image tag alone does not migrate existing data.
+
 RabbitMQ uses a fixed hostname and a persistent volume so its node data remains available when the container is recreated. If an existing volume was created with a different hostname, back up and migrate its RabbitMQ data before switching to the fixed hostname; changing the hostname alone starts a different node.
+
+When upgrading an existing RabbitMQ 3.13 volume, do not start it directly with the 4.4 image. Stop publishers and consumers, back up the stopped broker's data, and follow the supported upgrade path through RabbitMQ 4.2 before 4.4. Check broker health and enable all stable feature flags before each upgrade, preserving the hostname and volume. RabbitMQ 3.13 with Khepri enabled requires a different migration strategy. See the [RabbitMQ upgrade guide](https://www.rabbitmq.com/docs/upgrade) and [Erlang compatibility matrix](https://www.rabbitmq.com/docs/which-erlang). Downgrading an upgraded volume is not a supported rollback; keep a verified backup.
 
 Database view definitions are versioned SQL resources: keep existing versions unchanged and reference the appropriate versions in migration `Up` and `Down` methods. Version `v00` drops the view.
 
@@ -140,12 +168,14 @@ The `/register` page is an informational placeholder. Use the shared language sw
 
 ## Build and tests
 
-Install the .NET 11 SDK, then run these commands from the repository root:
+Install the .NET 11 SDK and start Docker, then run these commands from the repository root:
 
 ```powershell
 dotnet restore Beatport2Rss.slnx
 dotnet test Beatport2Rss.slnx
 ```
+
+The API confirmation and activation tests and Collector persistence tests use Testcontainers to start temporary PostgreSQL 18.7 containers. Docker must be available; these tests fail rather than skip if the containers cannot start. They create isolated test databases and check concurrent confirmations, rollback, repository matching, stale activation writes, and Collector message persistence. The confirmation tests use a transactional test outbox, not RabbitMQ or the production Wolverine outbox.
 
 ## Repository layout
 

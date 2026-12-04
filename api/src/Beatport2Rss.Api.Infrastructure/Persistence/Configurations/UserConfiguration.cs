@@ -18,6 +18,8 @@ internal sealed class UserConfiguration :
 
         builder.HasKey(user => user.Id);
 
+        builder.HasRowVerion();
+
         builder.Property(user => user.Id)
             .IsRequired();
 

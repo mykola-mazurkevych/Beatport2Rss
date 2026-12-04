@@ -10,7 +10,7 @@ namespace Beatport2Rss.SourceGenerator.IncrementalValueProviders;
 
 internal static class ServiceCollectionExtensionsInfoProvider
 {
-    public static IncrementalValueProvider<ImmutableArray<GenerationTargetInfo>> Provide(
+    public static IncrementalValueProvider<EquatableArray<GenerationTargetInfo>> Provide(
         IncrementalGeneratorInitializationContext context) =>
         context.SyntaxProvider
             .CreateSyntaxProvider(
@@ -22,7 +22,7 @@ internal static class ServiceCollectionExtensionsInfoProvider
                 transform: static (context, cancellationToken) => context.SemanticModel.GetDeclaredSymbol((ClassDeclarationSyntax)context.Node, cancellationToken))
             .Where(static symbol => symbol is not null)
             .Collect()
-            .Select(static (symbols, _) =>
+            .Select(static (symbols, cancellationToken) =>
             {
                 var targets = ImmutableArray.CreateBuilder<GenerationTargetInfo>();
                 HashSet<string> seenTargets = [];
@@ -47,26 +47,33 @@ internal static class ServiceCollectionExtensionsInfoProvider
                     }
 
                     var declarations = symbol.DeclaringSyntaxReferences
-                        .Select(reference => reference.GetSyntax())
+                        .Select(reference => reference.GetSyntax(cancellationToken))
                         .OfType<ClassDeclarationSyntax>()
                         .ToArray();
                     var declaration = declarations[0];
+
+                    var isPartial = declarations.All(part => part.Modifiers.Any(modifier => modifier.IsKind(SyntaxKind.PartialKeyword)));
+                    var isTopLevel = symbol.ContainingType is null;
+                    var isGeneric = symbol.Arity > 0;
+                    var isFileLocal = declarations.Any(part => part.Modifiers.Any(modifier => modifier.IsKind(SyntaxKind.FileKeyword)));
+                    var isGlobalNamespace = symbol.ContainingNamespace.IsGlobalNamespace;
+                    var isValid = symbol.IsStatic && isPartial && isTopLevel && !isGeneric && !isFileLocal && !isGlobalNamespace;
 
                     targets.Add(new GenerationTargetInfo(
                         symbol.Name,
                         symbol.ContainingNamespace.ToDisplayString(),
                         string.Join(" ", declaration.Modifiers.Select(modifier => modifier.Text)),
                         symbol.IsStatic,
-                        declarations.All(part => part.Modifiers.Any(modifier => modifier.IsKind(SyntaxKind.PartialKeyword))),
-                        symbol.ContainingType is null,
-                        symbol.Arity > 0,
-                        declarations.Any(part => part.Modifiers.Any(modifier => modifier.IsKind(SyntaxKind.FileKeyword))),
-                        symbol.ContainingNamespace.IsGlobalNamespace,
-                        declaration.GetLocation(),
-                        features));
+                        isPartial,
+                        isTopLevel,
+                        isGeneric,
+                        isFileLocal,
+                        isGlobalNamespace,
+                        isValid ? null : declaration.GetLocation(),
+                        new EquatableArray<GeneratedFeature>(features.OrderBy(feature => feature).ToImmutableArray())));
                 }
 
-                return targets.ToImmutable();
+                return new EquatableArray<GenerationTargetInfo>(targets.ToImmutable());
             });
 
     private static GeneratedFeature? GetFeature(string? attributeName) => attributeName switch

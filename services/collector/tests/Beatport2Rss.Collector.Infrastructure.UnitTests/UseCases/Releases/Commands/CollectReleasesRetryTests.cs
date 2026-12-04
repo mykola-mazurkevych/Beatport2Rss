@@ -26,6 +26,7 @@ using Beatport2Rss.Common.IntegrationEvents.Subscriptions;
 using Beatport2Rss.Common.Miscellaneous.Exceptions;
 using Beatport2Rss.Common.Miscellaneous.Interfaces;
 using Beatport2Rss.Common.Wolverine.Extensions;
+using Beatport2Rss.Common.Testing;
 
 using FluentResults;
 
@@ -55,7 +56,8 @@ using Xunit;
 
 namespace Beatport2Rss.Collector.Infrastructure.UnitTests.UseCases.Releases.Commands;
 
-public sealed class CollectReleasesRetryTests
+[Collection("PostgreSQL")]
+public sealed class CollectReleasesRetryTests(PostgresFixture postgres)
 {
     [Fact]
     public async Task OnlyCollectionCommandOverridesTheExecutionTimeout()
@@ -92,9 +94,7 @@ public sealed class CollectReleasesRetryTests
     [Fact]
     public async Task ConcurrentSubscriptionCreationIsRetriedOnUniqueConflict()
     {
-        var adminConnectionString = Environment.GetEnvironmentVariable("COLLECTOR_TEST_POSTGRES");
-        Assert.SkipWhen(string.IsNullOrEmpty(adminConnectionString), "COLLECTOR_TEST_POSTGRES is not configured.");
-        await using var database = await IsolatedPostgresDatabase.CreateAsync(adminConnectionString);
+        await using var database = await IsolatedPostgresDatabase.CreateAsync(postgres.ConnectionString);
         var race = new SubscriptionCreationRace();
         var client = new Mock<IBeatportClient>();
         client.Setup(value => value.SearchForIdsAsync<BeatportReleaseDto>(
@@ -181,9 +181,7 @@ public sealed class CollectReleasesRetryTests
     [Fact]
     public async Task QueuedSubscriptionsArePersistedWhileProcessingIsBlocked()
     {
-        var adminConnectionString = Environment.GetEnvironmentVariable("COLLECTOR_TEST_POSTGRES");
-        Assert.SkipWhen(string.IsNullOrEmpty(adminConnectionString), "COLLECTOR_TEST_POSTGRES is not configured.");
-        await using var database = await IsolatedPostgresDatabase.CreateAsync(adminConnectionString);
+        await using var database = await IsolatedPostgresDatabase.CreateAsync(postgres.ConnectionString);
         var connectionString = database.ConnectionString;
         var firstStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);

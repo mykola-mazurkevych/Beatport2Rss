@@ -2,10 +2,8 @@
 
 using System.Text;
 
-using Beatport2Rss.SourceGenerator.Extensions;
 using Beatport2Rss.SourceGenerator.Models;
 
-using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
 
 namespace Beatport2Rss.SourceGenerator.Builders;
@@ -33,9 +31,9 @@ internal sealed class ServiceCollectionExtensionRequireEntityBuilder(
     public string HintName =>
         $"{targetNamespace}.{targetTypeName}.Require{entityName}Behaviors.g.cs";
 
-    public bool CanHandle(INamedTypeSymbol interfaceSymbol) =>
+    public bool CanHandle(NamedTypeInfo interfaceSymbol) =>
         string.Equals(
-            interfaceSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
+            interfaceSymbol.FullyQualifiedName,
             _supportedSymbolMetadataName,
             StringComparison.Ordinal);
 
@@ -43,7 +41,7 @@ internal sealed class ServiceCollectionExtensionRequireEntityBuilder(
     {
         _namespaces.Add(info.Namespace);
 
-        var resultSymbol = info.Interfaces.Single(i => i is { Name: "ICommand" or "IQuery" }).TypeArguments.OfType<INamedTypeSymbol>().Single();
+        var resultSymbol = info.Interfaces.Single(i => i is { Name: "ICommand" or "IQuery" }).TypeArguments.Single();
         var resultSymbolName = resultSymbol.GenerateName(_namespaces);
 
         _builder.AppendLine();

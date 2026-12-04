@@ -1,5 +1,3 @@
-using System.Collections.Immutable;
-
 using Microsoft.CodeAnalysis;
 
 namespace Beatport2Rss.SourceGenerator.Models;
@@ -14,5 +12,5 @@ internal sealed record GenerationTargetInfo(
     bool IsGeneric,
     bool IsFileLocal,
     bool IsGlobalNamespace,
-    Location Location,
-    ImmutableHashSet<GeneratedFeature> Features);
+    Location? Location,
+    EquatableArray<GeneratedFeature> Features);

@@ -73,6 +73,7 @@ public static class ServiceCollectionExtensions
                     configuration,
                     configurePublisher: options => options
                         .Publishes<EmailConfirmationCreated>()
+                        .Publishes<EmailConfirmed>()
                         .Publishes<FeedCreated>()
                         .Publishes<FeedDeleted>()
                         .Publishes<FeedSubscriptionCreated>()
@@ -89,7 +90,10 @@ public static class ServiceCollectionExtensions
                     configureListener: listener => listener
                         .ListensTo<SubscriptionCreated>()
                         .ListensTo<UserCreated>()
-                        .ListensTo<EmailConfirmationCreated>())
+                        .ListensTo<EmailConfirmationCreated>()
+                        .ListensTo<EmailConfirmed>(),
+                    configureRetries: options =>
+                        options.Retries<DbUpdateConcurrencyException>())
                 .AddSecurityServices();
 
         public IServiceCollection AddMigrator(IConfiguration configuration) =>

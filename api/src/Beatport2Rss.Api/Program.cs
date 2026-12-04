@@ -1,5 +1,3 @@
-using Asp.Versioning;
-
 using Beatport2Rss.Api;
 using Beatport2Rss.Api.Application;
 using Beatport2Rss.Api.Constants;
@@ -12,7 +10,6 @@ using Beatport2Rss.Api.Endpoints.Tags;
 using Beatport2Rss.Api.Endpoints.Users;
 using Beatport2Rss.Api.Infrastructure;
 using Beatport2Rss.Api.Middlewares;
-using Beatport2Rss.Api.Transformers;
 using Beatport2Rss.Api.Jobs;
 
 using Microsoft.AspNetCore.HttpOverrides;
@@ -24,27 +21,23 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services
     .AddApplication(builder.Configuration)
     .AddInfrastructure(builder.Configuration)
+    .ConfigureHttpJsonOptions(JsonOptionsConfiguration.Configure)
     .AddJobs(builder.Configuration)
     .AddProblemDetails(options => options.CustomizeProblemDetails = context => context.ProblemDetails.Extensions[ResponseExtensionNames.TraceId] = context.HttpContext.TraceIdentifier)
-    .AddApiVersioning(options =>
-    {
-        options.DefaultApiVersion = ApiVersionsContainer.Default;
-        options.AssumeDefaultVersionWhenUnspecified = true;
-        options.ReportApiVersions = true;
-        options.ApiVersionReader = new HeaderApiVersionReader(ResponseHeaderNames.ApiVersion);
-    })
+    .AddApiVersioning(ApiVersioningConfiguration.Configure)
     .AddApiExplorer(options =>
     {
         options.GroupNameFormat = "'v'VVV";
         options.SubstituteApiVersionInUrl = false;
     })
-    .AddOpenApi(options => options.Document.AddDocumentTransformer<BearerSecuritySchemeTransformer>());
+    .AddOpenApi(OpenApiConfiguration.Configure);
 
 var app = builder.Build();
 
 app.UseForwardedHeaders(new ForwardedHeadersOptions { ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto });
 
 app
+    .UseApiVersionVaryMiddleware()
     .UseAuthentication()
     .UseAuthorization();
 

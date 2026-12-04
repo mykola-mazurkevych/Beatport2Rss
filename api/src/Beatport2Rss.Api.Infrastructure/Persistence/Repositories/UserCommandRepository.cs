@@ -13,6 +13,14 @@ internal sealed class UserCommandRepository(DbSet<User> users) :
     IUserCommandRepository
 {
     public Task<bool> ExistsAsync(
+        UserId userId,
+        EmailAddress emailAddress,
+        CancellationToken cancellationToken = default) =>
+        ExistsAsync(
+            user => user.Id == userId && user.EmailAddress == emailAddress,
+            cancellationToken);
+
+    public Task<bool> ExistsAsync(
         EmailAddress emailAddress,
         CancellationToken cancellationToken = default) =>
         ExistsAsync(

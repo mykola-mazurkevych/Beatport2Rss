@@ -1,3 +1,6 @@
+using System.Net.Mime;
+
+using Beatport2Rss.Api.Constants;
 using Beatport2Rss.Api.Endpoints.Rss.Handlers;
 
 using Microsoft.AspNetCore.Mvc;
@@ -13,14 +16,14 @@ internal static class RssFeedEndpoints
             routeBuilder
                 .MapGet("/feeds/{slug}/rss", GetRssFeedEndpointHandler.Handle)
                 .AllowAnonymous()
-                .WithName("GetRssFeed")
+                .WithName(RssFeedEndpointNames.Get)
                 .WithTags("RSS")
                 .WithDescription("Get the RSS document for a feed")
                 .WithSummary("Get RSS Feed")
-                .Produces(StatusCodes.Status200OK, contentType: "application/rss+xml")
+                .Produces<string>(StatusCodes.Status200OK, contentType: MediaTypes.Rss)
                 .Produces(StatusCodes.Status304NotModified)
-                .Produces<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")
-                .Produces<ProblemDetails>(StatusCodes.Status500InternalServerError, "application/problem+json");
+                .Produces<ProblemDetails>(StatusCodes.Status404NotFound, MediaTypeNames.Application.ProblemJson)
+                .Produces<ProblemDetails>(StatusCodes.Status500InternalServerError, MediaTypeNames.Application.ProblemJson);
 
             return routeBuilder;
         }

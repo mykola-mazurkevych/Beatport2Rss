@@ -2,7 +2,9 @@ using System.Net;
 
 using Beatport2Rss.Common.Beatport.Interfaces;
 using Beatport2Rss.Common.FluentResults.Extensions;
+using Beatport2Rss.Common.Grpc.Extensions;
 using Beatport2Rss.Common.Grpc.Interfaces;
+using Beatport2Rss.Common.Grpc.Options;
 
 using BeatportAccessTokenService;
 
@@ -10,10 +12,13 @@ using FluentResults;
 
 using Grpc.Core;
 
+using Microsoft.Extensions.Options;
+
 namespace Beatport2Rss.Common.BeatportTokenProvider.Services;
 
 internal sealed class BeatportTokenProvider(
-    GrpcBeatportAccessTokenService.GrpcBeatportAccessTokenServiceClient client) :
+    GrpcBeatportAccessTokenService.GrpcBeatportAccessTokenServiceClient client,
+    IOptionsMonitor<GrpcOptions> grpcOptions) :
     IBeatportTokenProvider,
     IBeatport2RssGrpcClient
 {
@@ -24,7 +29,8 @@ internal sealed class BeatportTokenProvider(
         try
         {
             var request = new GetTokenRequest();
-            var response = await client.GetTokenAsync(request, cancellationToken: cancellationToken);
+            var deadline = grpcOptions.Get(OptionName).GetDeadline(nameof(client.GetTokenAsync));
+            var response = await client.GetTokenAsync(request, deadline: deadline, cancellationToken: cancellationToken);
             return Result.Ok(response.AccessToken);
         }
         catch (RpcException exception)

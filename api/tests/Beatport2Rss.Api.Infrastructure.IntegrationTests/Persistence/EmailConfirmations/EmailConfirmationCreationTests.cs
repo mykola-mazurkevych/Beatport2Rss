@@ -1,6 +1,7 @@
 using Beatport2Rss.Api.Application;
 using Beatport2Rss.Api.Application.Interfaces.Persistence.Repositories;
 using Beatport2Rss.Api.Application.UseCases.EmailConfirmations.Commands;
+using Beatport2Rss.Api.Application.UseCases.Users.Commands;
 using Beatport2Rss.Api.Domain.EmailConfirmations;
 using Beatport2Rss.Api.Domain.UserPlans;
 using Beatport2Rss.Api.Domain.Users;
@@ -25,6 +26,43 @@ namespace Beatport2Rss.Api.Infrastructure.IntegrationTests.Persistence.EmailConf
 
 public sealed class EmailConfirmationCreationTests
 {
+    [Fact]
+    public async Task ManualActivation_DoesNotConfirmEmail()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var options = new DbContextOptionsBuilder<ApiDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .Options;
+        await using var context = new ApiDbContext(options);
+        var userId = UserId.Create(Guid.NewGuid());
+        var email = EmailAddress.Create("user@example.test");
+        var now = DateTimeOffset.UtcNow;
+        context.Users.Add(User.Create(userId, now, email, PasswordHash.Create("hash"),
+            null, null, UserStatus.Pending, null, UserPlanIds.Demo));
+        context.EmailConfirmations.Add(EmailConfirmation.Create(
+            EmailConfirmationId.Create(Guid.NewGuid()), now, userId, email, now.AddHours(24)));
+        await context.SaveChangesAsync(cancellationToken);
+        var services = new ServiceCollection()
+            .AddApplication(new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["EmailConfirmationOptions:IsEnabled"] = "false",
+                ["EmailConfirmationOptions:LifetimeInHours"] = "24",
+                ["EmailConfirmationOptions:From"] = "no-reply@example.test",
+                ["EmailConfirmationOptions:Uri"] = "https://example.test/confirm-email",
+            }).Build())
+            .AddSingleton<IUserCommandRepository>(new UserCommandRepository(context.Users))
+            .AddSingleton<IUnitOfWork>(new ContextUnitOfWork(context));
+        await using var provider = services.BuildServiceProvider();
+
+        var result = await provider.GetRequiredService<IMediator>()
+            .Send(new UpdateUserStatusCommand(userId, IsActive: true, email.Value), cancellationToken);
+        context.ChangeTracker.Clear();
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(UserStatus.Active, (await context.Users.SingleAsync(cancellationToken)).Status);
+        Assert.Null((await context.EmailConfirmations.SingleAsync(cancellationToken)).ConfirmedAt);
+    }
+
     [Fact]
     public async Task Resend_PersistsNewConfirmationWithoutChangingPreviousLink()
     {

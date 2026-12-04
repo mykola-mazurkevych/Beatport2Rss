@@ -15,7 +15,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using Xunit;
 
-namespace Beatport2Rss.Api.Application.UnitTests.UseCases.Users;
+namespace Beatport2Rss.Api.UnitTests.UseCases.Users;
 
 public sealed class AdminAuthorizationTests
 {

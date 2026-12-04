@@ -43,6 +43,13 @@ RUN dotnet publish "services/collector/src/Beatport2Rss.Collector.Worker/Beatpor
 FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS runtime
 
 WORKDIR /app
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
 COPY --from=build /app/publish .
+
+USER $APP_UID
 
 ENTRYPOINT ["dotnet", "Beatport2Rss.Collector.Worker.dll"]

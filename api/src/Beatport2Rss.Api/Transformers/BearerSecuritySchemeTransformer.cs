@@ -22,22 +22,11 @@ internal sealed class BearerSecuritySchemeTransformer(
             Scheme = "bearer",
             BearerFormat = "JWT",
             In = ParameterLocation.Header,
-            Description = "JWT Authorization header using the Bearer scheme."
+            Description = "JWT Authorization header using the Bearer scheme.",
         };
 
         document.Components ??= new OpenApiComponents();
 
         document.AddComponent("Bearer", bearerScheme);
-
-        var securityRequirement = new OpenApiSecurityRequirement { [new OpenApiSecuritySchemeReference("Bearer", document)] = [] };
-
-        var operations = document.Paths.Values
-            .Where(pathItem => pathItem.Operations is not null)
-            .SelectMany(pathItem => pathItem.Operations!.Values);
-        foreach (var operation in operations)
-        {
-            operation.Security ??= [];
-            operation.Security.Add(securityRequirement);
-        }
     }
 }

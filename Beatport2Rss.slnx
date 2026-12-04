@@ -12,6 +12,8 @@
     <Project Path="api/tests/Beatport2Rss.Api.ArchitectureTests/Beatport2Rss.Api.ArchitectureTests.csproj" />
     <Project Path="api/tests/Beatport2Rss.Api.Infrastructure.IntegrationTests/Beatport2Rss.Api.Infrastructure.IntegrationTests.csproj" />
     <Project Path="api/tests/Beatport2Rss.Api.Infrastructure.UnitTests/Beatport2Rss.Api.Infrastructure.UnitTests.csproj" />
+    <Project Path="api/tests/Beatport2Rss.Api.IntegrationTests/Beatport2Rss.Api.IntegrationTests.csproj" />
+    <Project Path="api/tests/Beatport2Rss.Api.UnitTests/Beatport2Rss.Api.UnitTests.csproj" />
   </Folder>
   <Folder Name="/common/" />
   <Folder Name="/common/protos/">
@@ -35,6 +37,7 @@
   <Folder Name="/common/tests/">
     <Project Path="common/tests/Beatport2Rss.Common.Beatport.UnitTests/Beatport2Rss.Common.Beatport.UnitTests.csproj" />
     <Project Path="common/tests/Beatport2Rss.Common.Email.UnitTests/Beatport2Rss.Common.Email.UnitTests.csproj" />
+    <Project Path="common/tests/Beatport2Rss.Common.Testing/Beatport2Rss.Common.Testing.csproj" />
   </Folder>
   <Folder Name="/docker/">
     <File Path="docker/.env.example" />

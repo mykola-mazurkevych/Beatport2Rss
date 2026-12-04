@@ -54,7 +54,6 @@ COPY --from=build /app/publish .
 # gRPC and health ports
 EXPOSE 5000 5001
 
-HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
-    CMD curl -f http://localhost:5001/health || exit 1
+USER $APP_UID
 
 ENTRYPOINT ["dotnet", "Beatport2Rss.Builder.Worker.dll"]

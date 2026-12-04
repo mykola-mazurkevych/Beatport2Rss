@@ -65,7 +65,7 @@ public sealed class AdminApiClientTests
         context.Request.Headers.Cookie = $"{AdminSessionStore.CookieName}={id}";
 
         Assert.Equal(64, id.Length);
-        Assert.DoesNotContain("test-token", id);
+        Assert.DoesNotContain("test-token", id, System.StringComparison.Ordinal);
         Assert.Equal("test-token", sessions.Get(context));
         sessions.Remove(context);
         Assert.Null(sessions.Get(context));

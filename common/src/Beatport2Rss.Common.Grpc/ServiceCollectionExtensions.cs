@@ -24,6 +24,11 @@ public static class ServiceCollectionExtensions
                 .Validate(
                     options => options.Address is { IsAbsoluteUri: true },
                     $"{nameof(GrpcOptions)}:{TGrpcClientService.OptionName}:{nameof(GrpcOptions.Address)} must be an absolute URI.")
+                .Validate(
+                    options =>
+                        options.DefaultTimeout > TimeSpan.Zero &&
+                        options.Timeouts.Values.All(timeout => timeout > TimeSpan.Zero),
+                    $"{nameof(GrpcOptions)}:{TGrpcClientService.OptionName} timeouts must be greater than zero.")
                 .ValidateOnStart();
 
             services

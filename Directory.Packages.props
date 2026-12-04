@@ -67,6 +67,7 @@
     <PackageVersion Include="Scalar.AspNetCore" Version="3.3.0" />
     <PackageVersion Include="Slugify.Core" Version="5.2.0" />
     <PackageVersion Include="System.IdentityModel.Tokens.Jwt" Version="8.23.0" />
+    <PackageVersion Include="Testcontainers.PostgreSql" Version="4.17.0" />
     <PackageVersion Include="WolverineFx.EntityFrameworkCore" Version="6.66.1" />
     <PackageVersion Include="WolverineFx.FluentValidation" Version="6.66.1" />
     <PackageVersion Include="WolverineFx.Postgresql" Version="6.66.1" />
@@ -77,5 +78,6 @@
       <PrivateAssets>all</PrivateAssets>
     </PackageVersion>
     <PackageVersion Include="xunit.v3" Version="4.0.3" />
+    <PackageVersion Include="xunit.v3.extensibility.core" Version="4.0.3" />
   </ItemGroup>
 </Project>
