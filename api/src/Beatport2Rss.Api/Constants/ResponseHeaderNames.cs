@@ -2,7 +2,6 @@ namespace Beatport2Rss.Api.Constants;
 
 internal static class ResponseHeaderNames
 {
-    public const string ApiVersion = "X-Api-Version";
     public const string PageItemsCount = "X-Page-Items-Count";
     public const string PageNext = "X-Page-Next";
     public const string PagePrevious = "X-Page-Previous";

@@ -34,6 +34,7 @@ public sealed class EmailConfirmationClientTests
         var request = Assert.Single(handler.Requests);
         Assert.Equal(HttpMethod.Get, request.Method);
         Assert.Equal($"/email-confirmations/{Id:D}", request.Path);
+        Assert.Equal("1.0", request.ApiVersion);
     }
 
     [Theory]
@@ -84,6 +85,7 @@ public sealed class EmailConfirmationClientTests
         var request = Assert.Single(handler.Requests);
         Assert.Equal(HttpMethod.Put, request.Method);
         Assert.Equal($"/email-confirmations/{Id:D}", request.Path);
+        Assert.Equal("1.0", request.ApiVersion);
         Assert.Equal("""{"isConfirmed":true}""", request.Body);
     }
 
@@ -103,14 +105,15 @@ public sealed class EmailConfirmationClientTests
     private sealed class StubHandler(HttpStatusCode status = HttpStatusCode.OK, string body = "", bool throws = false)
         : HttpMessageHandler
     {
-        public List<(HttpMethod Method, string Path, string? Body)> Requests { get; } = [];
+        public List<(HttpMethod Method, string Path, string? Body, string? ApiVersion)> Requests { get; } = [];
 
         protected override async Task<HttpResponseMessage> SendAsync(
             HttpRequestMessage request,
             CancellationToken cancellationToken)
         {
             var content = request.Content is null ? null : await request.Content.ReadAsStringAsync(cancellationToken);
-            Requests.Add((request.Method, request.RequestUri!.AbsolutePath, content));
+            Requests.Add((request.Method, request.RequestUri!.AbsolutePath, content,
+                request.Headers.TryGetValues("Api-Version", out var versions) ? versions.Single() : null));
             if (throws)
             {
                 throw new HttpRequestException();

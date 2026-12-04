@@ -26,13 +26,7 @@ builder.Services
     .AddInfrastructure(builder.Configuration)
     .AddJobs(builder.Configuration)
     .AddProblemDetails(options => options.CustomizeProblemDetails = context => context.ProblemDetails.Extensions[ResponseExtensionNames.TraceId] = context.HttpContext.TraceIdentifier)
-    .AddApiVersioning(options =>
-    {
-        options.DefaultApiVersion = ApiVersionsContainer.Default;
-        options.AssumeDefaultVersionWhenUnspecified = true;
-        options.ReportApiVersions = true;
-        options.ApiVersionReader = new HeaderApiVersionReader(ResponseHeaderNames.ApiVersion);
-    })
+    .AddApiVersioning(ApiVersioningConfiguration.Configure)
     .AddApiExplorer(options =>
     {
         options.GroupNameFormat = "'v'VVV";
@@ -45,6 +39,7 @@ var app = builder.Build();
 app.UseForwardedHeaders(new ForwardedHeadersOptions { ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto });
 
 app
+    .UseApiVersionVaryMiddleware()
     .UseAuthentication()
     .UseAuthorization();
 

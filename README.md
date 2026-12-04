@@ -10,6 +10,17 @@ Beatport2Rss is a .NET project for collecting Beatport releases for followed art
 - **Token interceptor:** gRPC service used by workers to obtain Beatport access tokens.
 - **RSS output:** the API exposes stored RSS documents at `/feeds/{slug}/rss`; scheduled RSS document generation is still in development.
 
+## API versioning
+
+Versioned API endpoints accept the `Api-Version` request header, for example
+`Api-Version: 1.0`. Version 1 is selected when the header is omitted. An
+invalid or unsupported version returns 400 with a ProblemDetails response.
+Clients should send the version they support explicitly. The former
+`X-Api-Version` header is not used to select a version.
+
+The RSS endpoint `/feeds/{slug}/rss` is not versioned and does not require the
+header. See [ADR 0001](docs/adr/0001-api-versioning.md) for the reasoning.
+
 ## Architecture
 
 ```mermaid
