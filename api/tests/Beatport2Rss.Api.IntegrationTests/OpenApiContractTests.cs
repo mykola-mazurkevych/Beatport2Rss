@@ -283,7 +283,7 @@ public sealed class OpenApiContractTests
         Assert.Equal("integer", schemas.GetProperty("BeatportId").GetProperty("type").GetString());
         Assert.Equal("int32", schemas.GetProperty("BeatportId").GetProperty("format").GetString());
         var subscriptionType = schemas.GetProperty("SubscriptionType");
-        Assert.Equal(new[] { "Artist", "Label" }, subscriptionType.GetProperty("enum").EnumerateArray().Select(value => value.GetString()));
+        Assert.Equal(["Artist", "Label"], subscriptionType.GetProperty("enum").EnumerateArray().Select(value => value.GetString()));
         var accessTokenType = schemas.GetProperty("AccessTokenType");
         Assert.Equal(Enum.GetNames<AccessTokenType>(), accessTokenType.GetProperty("enum").EnumerateArray().Select(value => value.GetString()));
 

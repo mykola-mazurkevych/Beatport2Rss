@@ -87,7 +87,7 @@ public sealed class EmailConfirmationEndpointTests
         var result = await ConfirmEmailEndpointHandler.Handle(id, new ConfirmEmailRequest(confirmed),
             mediator.Object, new DefaultHttpContext(), TestContext.Current.CancellationToken);
 
-        Assert.Equal(statusCode, Assert.IsAssignableFrom<IStatusCodeHttpResult>(result).StatusCode);
+        Assert.Equal(statusCode, Assert.IsType<IStatusCodeHttpResult>(result, exactMatch: false).StatusCode);
     }
 
     [Theory]
@@ -149,7 +149,7 @@ public sealed class EmailConfirmationEndpointTests
         context.Request.Method = HttpMethods.Put;
         context.Request.RouteValues["id"] = id.ToString();
         context.Request.ContentType = "application/json";
-        var body = Encoding.UTF8.GetBytes("""{"isConfirmed":true}""");
+        var body = """{"isConfirmed":true}"""u8.ToArray();
         context.Request.ContentLength = body.Length;
         context.Request.Body = new MemoryStream(body);
         context.Features.Set<IHttpRequestBodyDetectionFeature>(new RequestBodyDetectionFeature());
@@ -183,7 +183,7 @@ public sealed class EmailConfirmationEndpointTests
         context.Request.Method = HttpMethods.Put;
         context.Request.RouteValues["id"] = id.ToString();
         context.Request.ContentType = "application/json";
-        var body = Encoding.UTF8.GetBytes("{}");
+        var body = "{}"u8.ToArray();
         context.Request.ContentLength = body.Length;
         context.Request.Body = new MemoryStream(body);
         context.Features.Set<IHttpRequestBodyDetectionFeature>(new RequestBodyDetectionFeature());
@@ -227,7 +227,7 @@ public sealed class EmailConfirmationEndpointTests
         };
         context.SetEndpoint(post);
         context.Request.Method = HttpMethods.Post;
-        context.Request.Body = new MemoryStream(System.Text.Encoding.UTF8.GetBytes($$"""{"userId":"{{otherId}}"}"""));
+        context.Request.Body = new MemoryStream(Encoding.UTF8.GetBytes($$"""{"userId":"{{otherId}}"}"""));
         var middleware = new AuthorizationMiddleware(
             post.RequestDelegate!, app.Services.GetRequiredService<IAuthorizationPolicyProvider>());
 
@@ -258,7 +258,7 @@ public sealed class EmailConfirmationEndpointTests
         var result = await CreateEmailConfirmationEndpointHandler.Handle(
             mediator.Object, context, TestContext.Current.CancellationToken);
 
-        Assert.Equal(statusCode, Assert.IsAssignableFrom<IStatusCodeHttpResult>(result).StatusCode);
-        Assert.IsType<Microsoft.AspNetCore.Mvc.ProblemDetails>(Assert.IsAssignableFrom<IValueHttpResult>(result).Value);
+        Assert.Equal(statusCode, Assert.IsType<IStatusCodeHttpResult>(result, exactMatch: false).StatusCode);
+        Assert.IsType<Microsoft.AspNetCore.Mvc.ProblemDetails>(Assert.IsType<IValueHttpResult>(result, exactMatch: false).Value);
     }
 }

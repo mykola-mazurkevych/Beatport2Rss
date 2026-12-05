@@ -15,7 +15,8 @@ public sealed class UserPlanClientTests
     public async Task List_LoadsPublicPlansWithApiVersion()
     {
         using var handler = new StubHandler(HttpStatusCode.OK, """[{"id":"11111111-2222-3333-4444-555555555555","name":"Demo","maxFeedsPerUser":1,"maxSubscriptionsPerFeed":null}]""");
-        using var http = new HttpClient(handler) { BaseAddress = new Uri("http://api.test/") };
+        using var http = new HttpClient(handler);
+        http.BaseAddress = new Uri("http://api.test/");
 
         var plan = Assert.Single(await new UserPlanClient(http).ListAsync(TestContext.Current.CancellationToken));
 
@@ -48,12 +49,13 @@ public sealed class UserPlanClientTests
 
             return response;
         });
-        using var http = new HttpClient(handler) { BaseAddress = new Uri("http://api.test/") };
+        using var http = new HttpClient(handler);
+        http.BaseAddress = new Uri("http://api.test/");
 
         var plans = await new UserPlanClient(http).ListAsync(TestContext.Current.CancellationToken);
 
-        Assert.Equal(new[] { "First", "Second" }, plans.Select(plan => plan.Name));
-        Assert.Equal(new[] { "/user-plans", "/user-plans?next=cursor%2Bvalue" }, requests);
+        Assert.Equal(["First", "Second"], plans.Select(plan => plan.Name));
+        Assert.Equal(["/user-plans", "/user-plans?next=cursor%2Bvalue"], requests);
     }
 
     [Fact]
@@ -68,7 +70,8 @@ public sealed class UserPlanClientTests
             response.Headers.Add("X-Page-Next", "same");
             return response;
         });
-        using var http = new HttpClient(handler) { BaseAddress = new Uri("http://api.test/") };
+        using var http = new HttpClient(handler);
+        http.BaseAddress = new Uri("http://api.test/");
 
         await Assert.ThrowsAsync<HttpRequestException>(() => new UserPlanClient(http).ListAsync(TestContext.Current.CancellationToken));
     }
@@ -89,7 +92,8 @@ public sealed class UserPlanClientTests
 
             return response;
         });
-        using var http = new HttpClient(handler) { BaseAddress = new Uri("http://api.test/") };
+        using var http = new HttpClient(handler);
+        http.BaseAddress = new Uri("http://api.test/");
 
         await Assert.ThrowsAsync<HttpRequestException>(() => new UserPlanClient(http).ListAsync(TestContext.Current.CancellationToken));
     }
@@ -103,7 +107,8 @@ public sealed class UserPlanClientTests
     public async Task Page_RendersPlansEmptyOrUnavailable(HttpStatusCode status, string body, string expected)
     {
         using var handler = new StubHandler(status, body);
-        using var http = new HttpClient(handler) { BaseAddress = new Uri("http://api.test/") };
+        using var http = new HttpClient(handler);
+        http.BaseAddress = new Uri("http://api.test/");
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddLocalization();

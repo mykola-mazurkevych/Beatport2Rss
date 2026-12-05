@@ -2,8 +2,6 @@ using System.Net;
 using System.Net.Mime;
 using System.Text.Json;
 
-using Asp.Versioning;
-
 using Beatport2Rss.Api.Application.Dtos.EmailConfirmations;
 using Beatport2Rss.Api.Application.Dtos.Feeds;
 using Beatport2Rss.Api.Application.UseCases.EmailConfirmations.Queries;
@@ -95,7 +93,7 @@ public sealed class ApiVersioningTests
         using var client = CreateClient(app);
 
         using var response = await client.GetAsync(
-            "/email-confirmations/12345678-1234-4234-8234-123456789abc",
+            new Uri("/email-confirmations/12345678-1234-4234-8234-123456789abc", UriKind.Relative),
             TestContext.Current.CancellationToken);
 
         Assert.Equal(existingVary, Assert.Single(response.Headers.Vary));

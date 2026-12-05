@@ -39,9 +39,9 @@ public sealed class ResultMappingTests
 
         var mapped = result.ToAspNetCoreResult(Results.NoContent, context);
 
-        Assert.Equal(statusCode, Assert.IsAssignableFrom<IStatusCodeHttpResult>(mapped).StatusCode);
-        Assert.Equal(MediaTypeNames.Application.ProblemJson, Assert.IsAssignableFrom<IContentTypeHttpResult>(mapped).ContentType);
-        var problem = Assert.IsType<ProblemDetails>(Assert.IsAssignableFrom<IValueHttpResult>(mapped).Value);
+        Assert.Equal(statusCode, Assert.IsType<IStatusCodeHttpResult>(mapped, exactMatch: false).StatusCode);
+        Assert.Equal(MediaTypeNames.Application.ProblemJson, Assert.IsType<IContentTypeHttpResult>(mapped, exactMatch: false).ContentType);
+        var problem = Assert.IsType<ProblemDetails>(Assert.IsType<IValueHttpResult>(mapped, exactMatch: false).Value);
         Assert.Equal("message", problem.Detail);
         Assert.Equal("trace-id", problem.Extensions["traceId"]);
     }
@@ -51,16 +51,16 @@ public sealed class ResultMappingTests
     {
         var result = Result.Validation("Invalid", new Dictionary<string, object>
         {
-            ["Email"] = new[] { "Required", "Invalid" },
-            ["Name"] = new[] { "Required" }
+            ["Email"] = (string[])["Required", "Invalid"],
+            ["Name"] = (string[])["Required"]
         });
 
         var mapped = result.ToAspNetCoreResult(Results.NoContent, new DefaultHttpContext());
 
-        Assert.Equal(StatusCodes.Status400BadRequest, Assert.IsAssignableFrom<IStatusCodeHttpResult>(mapped).StatusCode);
-        var problem = Assert.IsType<HttpValidationProblemDetails>(Assert.IsAssignableFrom<IValueHttpResult>(mapped).Value);
-        Assert.Equal(new[] { "Required", "Invalid" }, problem.Errors["Email"]);
-        Assert.Equal(new[] { "Required" }, problem.Errors["Name"]);
+        Assert.Equal(StatusCodes.Status400BadRequest, Assert.IsType<IStatusCodeHttpResult>(mapped, exactMatch: false).StatusCode);
+        var problem = Assert.IsType<HttpValidationProblemDetails>(Assert.IsType<IValueHttpResult>(mapped, exactMatch: false).Value);
+        Assert.Equal(["Required", "Invalid"], problem.Errors["Email"]);
+        Assert.Equal(["Required"], problem.Errors["Name"]);
     }
 
     [Fact]
@@ -72,7 +72,7 @@ public sealed class ResultMappingTests
 
         var mapped = result.ToAspNetCoreResult(() => throw new InvalidOperationException("Success must not be invoked."), context);
 
-        Assert.Equal(StatusCodes.Status304NotModified, Assert.IsAssignableFrom<IStatusCodeHttpResult>(mapped).StatusCode);
+        Assert.Equal(StatusCodes.Status304NotModified, Assert.IsType<IStatusCodeHttpResult>(mapped, exactMatch: false).StatusCode);
         Assert.Equal(lastModified, context.Response.GetTypedHeaders().LastModified);
     }
 
@@ -96,8 +96,8 @@ public sealed class ResultMappingTests
 
         var mapped = Result.Fail("sensitive detail").ToAspNetCoreResult(Results.NoContent, context);
 
-        Assert.Equal(StatusCodes.Status500InternalServerError, Assert.IsAssignableFrom<IStatusCodeHttpResult>(mapped).StatusCode);
-        var problem = Assert.IsType<ProblemDetails>(Assert.IsAssignableFrom<IValueHttpResult>(mapped).Value);
+        Assert.Equal(StatusCodes.Status500InternalServerError, Assert.IsType<IStatusCodeHttpResult>(mapped, exactMatch: false).StatusCode);
+        var problem = Assert.IsType<ProblemDetails>(Assert.IsType<IValueHttpResult>(mapped, exactMatch: false).Value);
         Assert.Equal("Unhandled error", problem.Detail);
         Assert.NotNull(loggedMessage);
         Assert.Contains("FluentResults.Error", loggedMessage, StringComparison.Ordinal);

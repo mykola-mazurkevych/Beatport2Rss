@@ -388,3 +388,4 @@ dotnet_diagnostic.CA2007.severity = none # Do not directly await a Task
 #### ReSharper ####
 resharper_check_namespace_highlighting = error
 resharper_use_await_using_highlighting = error
+resharper_using_statement_resource_initialization_highlighting = error

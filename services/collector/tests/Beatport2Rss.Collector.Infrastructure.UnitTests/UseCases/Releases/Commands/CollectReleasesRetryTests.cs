@@ -173,7 +173,7 @@ public sealed class CollectReleasesRetryTests(PostgresFixture postgres)
         var scheduler = await host.Services.GetRequiredService<ISchedulerFactory>().GetScheduler(cancellationToken);
         var triggers = await scheduler.GetTriggersOfJob(new JobKey(nameof(CollectReleasesJob)), cancellationToken);
 
-        var trigger = Assert.IsAssignableFrom<ICronTrigger>(Assert.Single(triggers));
+        var trigger = Assert.IsType<ICronTrigger>(Assert.Single(triggers), exactMatch: false);
         Assert.Equal(TimeZoneInfo.Utc, trigger.TimeZone);
         await host.StopAsync(cancellationToken);
     }
