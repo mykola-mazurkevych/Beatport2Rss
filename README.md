@@ -50,6 +50,23 @@ The API and workers use PostgreSQL for persistence and RabbitMQ for asynchronous
 - Quartz scheduled jobs
 - Docker Compose
 
+## Legacy importer
+
+The importer currently creates missing feeds; other importers are not yet implemented.
+Configure the API PostgreSQL connection using the shared .NET user secrets key
+`ConnectionStrings:ApiDbContext` or the environment variable
+`ConnectionStrings__ApiDbContext`, and configure `RabbitMQOptions` as for the API.
+Configure `ConnectionStrings:BuilderDbContext` and `ConnectionStrings:CollectorDbContext`
+with read-only access to the respective service databases. The importer checks that each
+target feed appears in both projections every two seconds, for up to five minutes.
+On timeout it reports the last unconfirmed IDs and stops before importing relationships.
+The destination database account needs write access to the API and Wolverine messaging schemas;
+use a read-only account for the legacy database. The importer prompts for the legacy connection
+string and source and destination user IDs. Existing feeds are matched by case-sensitive name;
+new feeds receive API-generated slugs, not their legacy slugs. Renamed or unrelated feeds with
+the same name need manual review. Creating a feed stores its event in the transactional outbox;
+checking projections confirms readiness, not processing of a particular event.
+
 ## Run with Docker Compose
 
 Prerequisites: Docker with the Compose plugin and valid Beatport credentials.
