@@ -12,9 +12,9 @@ internal static class ServiceCollectionExtensions
         public IServiceCollection Configure() =>
             services
                 .AddTransient<IImporter, FeedImporter>()
-                ////.AddTransient<IImporter, FeedSubscriptionImporter>()
+                .AddTransient<IImporter, FeedSubscriptionImporter>()
                 .AddTransient<IImporter, SubscriptionImporter>()
-                ////.AddTransient<IImporter, SubscriptionTagImporter>()
+                .AddTransient<IImporter, SubscriptionTagImporter>()
                 .AddTransient<IImporter, TagImporter>()
                 .AddSingleton<IApplication, Application>();
     }
