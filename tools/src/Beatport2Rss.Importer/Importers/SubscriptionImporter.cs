@@ -3,6 +3,8 @@ using Beatport2Rss.Common.Domain.Beatport;
 using Beatport2Rss.Common.Domain.Subscriptions;
 using Beatport2Rss.Importer.Interfaces;
 
+using Light.GuardClauses.FrameworkExtensions;
+
 using Microsoft.EntityFrameworkCore;
 
 using Spectre.Console;
@@ -16,9 +18,9 @@ using CollectorSubscription = Beatport2Rss.Collector.Domain.Subscriptions.Subscr
 namespace Beatport2Rss.Importer.Importers;
 
 internal sealed class SubscriptionImporter(
-    IQueryable<CollectorSubscription> collectorSubscriptions,
-    IQueryable<ApiSubscription> apiSubscriptions,
-    IQueryable<BuilderSubscription> builderSubscriptions,
+    IQueryable<ApiSubscription> apiSubscriptionsAsQueryable,
+    IQueryable<BuilderSubscription> builderSubscriptionsAsQueryable,
+    IQueryable<CollectorSubscription> collectorSubscriptionsAsQueryable,
     IMessageBus messageBus) :
     ImporterBase,
     IImporter
@@ -27,73 +29,68 @@ internal sealed class SubscriptionImporter(
 
     public async Task ImportAsync(ImportContext context, CancellationToken cancellationToken = default)
     {
-        var (subscriptionModels, existingSubscriptions) = await LoadAsync(context, cancellationToken);
-        var subscriptions = await CreateAsync(subscriptionModels, existingSubscriptions, cancellationToken);
+        var subscriptionModels = await LoadAsync(context, cancellationToken);
+        var subscriptions = await CreateAsync(subscriptionModels, cancellationToken);
         await MonitorAsync(subscriptions, cancellationToken);
     }
 
-    private async Task<(IReadOnlyCollection<SubscriptionModel>, IReadOnlySet<(SubscriptionType, BeatportId)>)> LoadAsync(
+    private async Task<IReadOnlyCollection<SubscriptionModel>> LoadAsync(
         ImportContext context,
         CancellationToken cancellationToken)
     {
-        var getSubscriptionModelsTask = LoadLegacyDataAsync<SubscriptionModel>(
+        var subscriptionModels = await LoadLegacyDataAsync<SubscriptionModel>(
             context.LegacyDatabaseConnectionString,
             commandText: """
-                SELECT subscription.BeatportId, subscription.Type
-                FROM Subscriptions AS subscription
+                SELECT BeatportId, Type
+                FROM Subscriptions AS S
                 WHERE EXISTS (
                     SELECT 1
-                    FROM FeedSubscriptions AS feedSubscription
-                    INNER JOIN Feeds AS feed ON feed.Id = feedSubscription.FeedId
-                    WHERE feedSubscription.SubscriptionId = subscription.Id
-                        AND feed.UserId = @userId
+                    FROM FeedSubscriptions AS FS
+                        INNER JOIN Feeds AS F
+                            ON F.Id = FS.FeedId
+                    WHERE FS.SubscriptionId = S.Id
+                        AND F.UserId = @userId
                 )
                 OR EXISTS (
                     SELECT 1
-                    FROM TagSubscriptions AS tagSubscription
-                    INNER JOIN Tags AS tag ON tag.Id = tagSubscription.TagId
-                    WHERE tagSubscription.SubscriptionId = subscription.Id
-                        AND tag.UserId = @userId
+                    FROM TagSubscriptions AS TS
+                        INNER JOIN Tags AS T
+                            ON T.Id = TS.TagId
+                    WHERE TS.SubscriptionId = S.Id
+                        AND T.UserId = @userId
                 )
                 """,
             userId: context.SourceUserId,
             cancellationToken);
-        var getExistingSubscriptionsTask = collectorSubscriptions
+        var subscriptionModelsMap = subscriptionModels
+            .ToDictionary(subscriptionModel =>
+            {
+                var type = Enum.Parse<SubscriptionType>(subscriptionModel.Type);
+                var beatportId = BeatportId.Create(subscriptionModel.BeatportId);
+                return (type, beatportId);
+            });
+
+        var existingSubscriptions = await collectorSubscriptionsAsQueryable
             .Select(subscription => new { subscription.Type, subscription.BeatportId })
             .ToListAsync(cancellationToken);
 
-        await Task.WhenAll(getSubscriptionModelsTask, getExistingSubscriptionsTask);
+        existingSubscriptions.ForEach(subscription => subscriptionModelsMap.Remove((subscription.Type, subscription.BeatportId)));
 
-        var subscriptionModels = (await getSubscriptionModelsTask).ToList().AsReadOnly();
-        var existingSubscriptions = (await getExistingSubscriptionsTask)
-            .Select(subscription => (subscription.Type, subscription.BeatportId))
-            .ToHashSet();
-
-        return (subscriptionModels, existingSubscriptions);
+        return subscriptionModelsMap.Values.AsReadOnlyList();
     }
 
-    private async Task<IReadOnlySet<(SubscriptionType, BeatportId)>> CreateAsync(
+    private async Task<IReadOnlyCollection<(SubscriptionType, BeatportId)>> CreateAsync(
         IReadOnlyCollection<SubscriptionModel> subscriptionModels,
-        IReadOnlySet<(SubscriptionType, BeatportId)> existingSubscriptions,
         CancellationToken cancellationToken)
     {
         var subscriptions = new HashSet<(SubscriptionType, BeatportId)>();
         foreach (var subscriptionModel in subscriptionModels)
         {
-            if (!Enum.TryParse<SubscriptionType>(subscriptionModel.Type, ignoreCase: true, out var type) ||
-                !Enum.IsDefined(type))
-            {
-                throw new InvalidDataException($"Subscription type '{subscriptionModel.Type}' is not supported.");
-            }
-
+            var type = Enum.Parse<SubscriptionType>(subscriptionModel.Type);
             var beatportId = BeatportId.Create(subscriptionModel.BeatportId);
-            if (existingSubscriptions.Contains((type, beatportId)))
-            {
-                AnsiConsole.WriteLine($"Subscription '{type} {beatportId}' already exists");
-                continue;
-            }
 
-            await messageBus.InvokeAsync(new CreateSubscriptionCommand(type, beatportId.Value), cancellationToken);
+            var command = new CreateSubscriptionCommand(type, subscriptionModel.BeatportId);
+            await messageBus.InvokeAsync(command, cancellationToken);
             subscriptions.Add((type, beatportId));
         }
 
@@ -101,7 +98,7 @@ internal sealed class SubscriptionImporter(
     }
 
     private async Task MonitorAsync(
-        IReadOnlySet<(SubscriptionType, BeatportId)> subscriptions,
+        IReadOnlyCollection<(SubscriptionType, BeatportId)> subscriptions,
         CancellationToken cancellationToken)
     {
         if (subscriptions.Count == 0)
@@ -112,31 +109,37 @@ internal sealed class SubscriptionImporter(
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(MonitorTimeout);
         var timeoutToken = timeout.Token;
-        var beatportIds = subscriptions.Select(subscription => subscription.Item2).ToArray();
+        var beatportIds = subscriptions.Select(subscription => subscription.Item2).ToList();
 
         while (true)
         {
-            var collectorResults = await collectorSubscriptions
+            var subscriptionsMap = await collectorSubscriptionsAsQueryable
                 .Where(subscription => beatportIds.Contains(subscription.BeatportId))
                 .Select(subscription => new { subscription.Id, subscription.Type, subscription.BeatportId })
-                .ToListAsync(timeoutToken);
-            var subscriptionIds = collectorResults
-                .Where(subscription => subscriptions.Contains((subscription.Type, subscription.BeatportId)))
-                .Select(subscription => subscription.Id)
+                .ToDictionaryAsync(
+                    subscription => (subscription.Type, subscription.BeatportId),
+                    subscription => subscription.Id,
+                    timeoutToken);
+            var subscriptionIds = subscriptionsMap
+                .Where(subscription => subscriptions.Contains(subscription.Key))
+                .Select(subscription => subscription.Value)
                 .ToList();
 
             if (subscriptionIds.Count == subscriptions.Count)
             {
-                var apiCountTask = apiSubscriptions
+                var apiSubscriptionsCountTask = apiSubscriptionsAsQueryable
                     .Where(subscription => subscriptionIds.Contains(subscription.Id))
                     .CountAsync(timeoutToken);
-                var builderCountTask = builderSubscriptions
+                var builderSubscriptionsCountTask = builderSubscriptionsAsQueryable
                     .Where(subscription => subscriptionIds.Contains(subscription.Id))
                     .CountAsync(timeoutToken);
 
-                await Task.WhenAll(apiCountTask, builderCountTask);
+                await Task.WhenAll(apiSubscriptionsCountTask, builderSubscriptionsCountTask);
 
-                if (await apiCountTask == subscriptions.Count && await builderCountTask == subscriptions.Count)
+                var apiSubscriptionsCount = await apiSubscriptionsCountTask;
+                var builderSubscriptionsCount = await builderSubscriptionsCountTask;
+
+                if (apiSubscriptionsCount == subscriptions.Count && builderSubscriptionsCount == subscriptions.Count)
                 {
                     AnsiConsole.WriteLine("All subscriptions created.");
                     break;

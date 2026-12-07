@@ -4,6 +4,8 @@ using System.Data;
 
 using Beatport2Rss.Importer.Extensions;
 
+using Light.GuardClauses.FrameworkExtensions;
+
 using Microsoft.Data.SqlClient;
 
 namespace Beatport2Rss.Importer.Importers;
@@ -13,7 +15,7 @@ internal abstract class ImporterBase
     protected static readonly TimeSpan MonitorInterval = TimeSpan.FromSeconds(5);
     protected static readonly TimeSpan MonitorTimeout = TimeSpan.FromMinutes(5);
 
-    protected static async Task<IEnumerable<TModel>> LoadLegacyDataAsync<TModel>(
+    protected static async Task<IReadOnlyCollection<TModel>> LoadLegacyDataAsync<TModel>(
         string connectionString,
         string commandText,
         Guid userId,
@@ -30,7 +32,7 @@ internal abstract class ImporterBase
         using var dataTable = new DataTable();
         dataTable.Load(dataReader);
 
-        var models = dataTable.ToModels<TModel>();
+        var models = dataTable.ToModels<TModel>().AsReadOnlyList();
 
         return models;
     }

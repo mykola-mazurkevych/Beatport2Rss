@@ -37,15 +37,14 @@ internal sealed class Application(
         {
             LegacyDatabaseConnectionString = AnsiConsole.Ask<string>("Legacy database connection string:"),
             SourceUserId = AnsiConsole.Ask<Guid>("Source user id:"),
-            DestinationUserId = AnsiConsole.Ask<Guid>("Destination user id:"),
+            DestinationUserId = UserId.Create(AnsiConsole.Ask<Guid>("Destination user id:")),
         };
 
-    private async Task EnsureUserExistsAsync(Guid destinationUserId, CancellationToken cancellationToken)
+    private async Task EnsureUserExistsAsync(UserId destinationUserId, CancellationToken cancellationToken)
     {
-        var userId = UserId.Create(destinationUserId);
-        if (!await apiUsers.AnyAsync(user => user.Id == userId, cancellationToken))
+        if (!await apiUsers.AnyAsync(user => user.Id == destinationUserId, cancellationToken))
         {
-            throw new InvalidOperationException($"Destination user '{userId}' does not exist.");
+            throw new InvalidOperationException($"Destination user '{destinationUserId}' does not exist.");
         }
     }
 }

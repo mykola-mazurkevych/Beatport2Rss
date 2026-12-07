@@ -13,7 +13,7 @@ internal static class ServiceCollectionExtensions
             services
                 .AddTransient<IImporter, FeedImporter>()
                 ////.AddTransient<IImporter, FeedSubscriptionImporter>()
-                ////.AddTransient<IImporter, SubscriptionImporter>()
+                .AddTransient<IImporter, SubscriptionImporter>()
                 ////.AddTransient<IImporter, SubscriptionTagImporter>()
                 .AddTransient<IImporter, TagImporter>()
                 .AddSingleton<IApplication, Application>();
