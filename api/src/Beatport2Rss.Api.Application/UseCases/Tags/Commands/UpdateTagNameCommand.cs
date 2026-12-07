@@ -23,7 +23,7 @@ public sealed record UpdateTagNameCommand(
     UserId UserId,
     Slug TagSlug,
     string? Name) :
-    ICommand<Result<Slug>>, IRequireActiveUser, IRequireTag;
+    ICommand<Result<Slug>>, IRequireActiveUser, IRequireTag, IRequireValidation;
 
 internal sealed class UpdateTagNameCommandValidator :
     AbstractValidator<UpdateTagNameCommand>

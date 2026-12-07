@@ -23,7 +23,7 @@ namespace Beatport2Rss.Api.Application.UseCases.Tags.Commands;
 public sealed record CreateTagCommand(
     UserId UserId,
     string? Name) :
-    ICommand<Result<TagDto>>, IRequireActiveUser;
+    ICommand<Result<TagDto>>, IRequireActiveUser, IRequireValidation;
 
 internal sealed class CreateTagCommandValidator :
     AbstractValidator<CreateTagCommand>

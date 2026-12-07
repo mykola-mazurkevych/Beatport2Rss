@@ -17,7 +17,7 @@ namespace Beatport2Rss.Api.Application.UseCases.Users.Commands;
 public sealed record UpdateUserEmailAddressCommand(
     UserId UserId,
     string EmailAddress) :
-    ICommand<Result>, IRequireUser;
+    ICommand<Result>, IRequireUser, IRequireValidation;
 
 internal sealed class UpdateUserEmailAddressCommandValidator :
     AbstractValidator<UpdateUserEmailAddressCommand>

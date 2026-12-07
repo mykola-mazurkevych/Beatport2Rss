@@ -26,7 +26,7 @@ public sealed record UpdateFeedCommand(
     string? AuthorName,
     bool UpdateSlug,
     bool IsActive) :
-    ICommand<Result<Slug>>, IRequireUser, IRequireFeed;
+    ICommand<Result<Slug>>, IRequireUser, IRequireFeed, IRequireValidation;
 
 internal sealed class UpdateFeedCommandValidator :
     AbstractValidator<UpdateFeedCommand>

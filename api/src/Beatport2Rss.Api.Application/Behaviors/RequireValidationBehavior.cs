@@ -1,3 +1,4 @@
+using Beatport2Rss.Common.FluentResults.Errors;
 using Beatport2Rss.Common.FluentResults.Extensions;
 using Beatport2Rss.Common.Validation.Extensions;
 
@@ -46,6 +47,8 @@ internal abstract class RequireValidationBehavior<TMessage, TResult, TResponse>(
 
         return validationResult.IsValid
             ? await next(message, cancellationToken)
-            : (TResult)Result.Validation(ErrorMessages.Validation, validationResult.Errors.ToMetadata());
+            : (TResult)Result.Fail<TResponse>(
+                new ValidationError(ErrorMessages.Validation)
+                    .WithMetadata(validationResult.Errors.ToMetadata()));
     }
 }

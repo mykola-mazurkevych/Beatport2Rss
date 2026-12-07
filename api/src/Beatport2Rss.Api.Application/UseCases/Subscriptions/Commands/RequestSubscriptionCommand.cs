@@ -1,3 +1,4 @@
+using Beatport2Rss.Api.Application.Interfaces.Messages;
 using Beatport2Rss.Common.Domain.Beatport;
 using Beatport2Rss.Common.Domain.Subscriptions;
 using Beatport2Rss.Common.EntityFrameworkCore.Persistence.Interfaces;
@@ -16,7 +17,7 @@ namespace Beatport2Rss.Api.Application.UseCases.Subscriptions.Commands;
 public sealed record RequestSubscriptionCommand(
     SubscriptionType Type,
     BeatportId BeatportId) :
-    ICommand<Result>;
+    ICommand<Result>, IRequireValidation;
 
 internal sealed class RequestSubscriptionCommandValidator :
     AbstractValidator<RequestSubscriptionCommand>

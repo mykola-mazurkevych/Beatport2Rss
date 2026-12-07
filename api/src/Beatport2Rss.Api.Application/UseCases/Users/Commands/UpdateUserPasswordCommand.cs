@@ -17,7 +17,7 @@ namespace Beatport2Rss.Api.Application.UseCases.Users.Commands;
 public sealed record UpdateUserPasswordCommand(
     UserId UserId,
     string Password) :
-    ICommand<Result>, IRequireUser;
+    ICommand<Result>, IRequireUser, IRequireValidation;
 
 internal sealed class UpdateUserPasswordCommandValidator :
     AbstractValidator<UpdateUserPasswordCommand>

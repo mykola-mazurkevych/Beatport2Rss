@@ -74,6 +74,7 @@ public sealed class Beatport2RssIncrementalGeneratorTests
                 public static partial class ServiceCollectionExtensions
                 {
                     private static partial IServiceCollection AddValidators(this IServiceCollection services);
+                    private static partial IServiceCollection AddRequireValidationBehaviors(this IServiceCollection services);
                     private static partial IServiceCollection AddRequireFeedBehaviors(this IServiceCollection services);
                 }
             }
@@ -82,6 +83,8 @@ public sealed class Beatport2RssIncrementalGeneratorTests
 
         Assert.Empty(generatedSources.Errors);
         Assert.Contains("AddValidators", generatedText, StringComparison.Ordinal);
+        Assert.Contains("AddRequireValidationBehaviors", generatedText, StringComparison.Ordinal);
+        Assert.Contains(".AddTransient<IPipelineBehavior<Request, Result>, RequestRequireValidationBehavior>()", generatedText, StringComparison.Ordinal);
         Assert.Contains("AddRequireFeedBehaviors", generatedText, StringComparison.Ordinal);
         Assert.DoesNotContain("AddRequireTagBehaviors", generatedText, StringComparison.Ordinal);
         Assert.Contains("namespace Demo.Application.Behaviors;", generatedText, StringComparison.Ordinal);
@@ -243,6 +246,7 @@ public sealed class Beatport2RssIncrementalGeneratorTests
         driver = RunAndAssertCompiles(driver, compilation);
         AssertGenerationReason(driver, IncrementalStepRunReason.Modified);
         Assert.DoesNotContain("RequestValidator", FeatureSource(driver, "Validators.g.cs"), StringComparison.Ordinal);
+        Assert.DoesNotContain("RequestRequireValidationBehavior", FeatureSource(driver, "ServiceCollectionExtensions.RequireValidationBehaviors.g.cs"), StringComparison.Ordinal);
 
         var changedSource = source.Replace("Request", "UpdatedRequest", StringComparison.Ordinal);
         var changedTree = CSharpSyntaxTree.ParseText(AddCompilationStubs(changedSource), parseOptions, path: "input.cs", cancellationToken: TestContext.Current.CancellationToken);
@@ -332,7 +336,11 @@ public sealed class Beatport2RssIncrementalGeneratorTests
             driverOptions: new GeneratorDriverOptions(IncrementalGeneratorOutputKind.None, trackIncrementalGeneratorSteps: true));
 
         driver = RunAndAssertCompiles(driver, compilation);
-        Assert.Contains("Result<Payload>", FeatureSource(driver, "RequireValidationBehaviors.g.cs"), StringComparison.Ordinal);
+        Assert.Contains("Result<Payload>", FeatureSource(driver, "Demo.Application.RequireValidationBehaviors.g.cs"), StringComparison.Ordinal);
+        Assert.Contains(
+            ".AddTransient<IPipelineBehavior<Request, Result<Payload>>, RequestRequireValidationBehavior>()",
+            FeatureSource(driver, "ServiceCollectionExtensions.RequireValidationBehaviors.g.cs"),
+            StringComparison.Ordinal);
         Assert.Contains("AddRequireFeedBehaviors", FeatureSource(driver, "ServiceCollectionExtensions.RequireFeedBehaviors.g.cs"), StringComparison.Ordinal);
 
         var changed = CSharpSyntaxTree.ParseText(
@@ -341,7 +349,7 @@ public sealed class Beatport2RssIncrementalGeneratorTests
         compilation = compilation.ReplaceSyntaxTree(tree, changed);
         driver = RunAndAssertCompiles(driver, compilation);
         AssertGenerationReason(driver, IncrementalStepRunReason.Modified);
-        Assert.Contains("Result<OtherPayload>", FeatureSource(driver, "RequireValidationBehaviors.g.cs"), StringComparison.Ordinal);
+        Assert.Contains("Result<OtherPayload>", FeatureSource(driver, "Demo.Application.RequireValidationBehaviors.g.cs"), StringComparison.Ordinal);
     }
 
     private static GeneratorDriver RunAndAssertCompiles(GeneratorDriver driver, CSharpCompilation compilation)
@@ -424,6 +432,7 @@ public sealed class Beatport2RssIncrementalGeneratorTests
             {{accessibility}} static partial class ServiceCollectionExtensions
             {
                 private static partial IServiceCollection {{methodName}}(this IServiceCollection services);
+                {{(attributeName == "GenerateValidators" ? "private static partial IServiceCollection AddRequireValidationBehaviors(this IServiceCollection services);" : string.Empty)}}
             }
         }
         """;
