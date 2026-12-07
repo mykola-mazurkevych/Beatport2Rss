@@ -2,10 +2,8 @@ using Beatport2Rss.Api.Application.UseCases.Feeds.Commands;
 using Beatport2Rss.Common.Domain.Common;
 using Beatport2Rss.Common.Domain.Users;
 using Beatport2Rss.Common.FluentResults.Extensions;
-using Beatport2Rss.Importer.Attributes;
 using Beatport2Rss.Importer.Interfaces;
 
-using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
 using Mediator;
@@ -43,7 +41,8 @@ internal sealed class FeedImporter(
     {
         var getFeedModelsTask = LoadLegacyDataAsync<FeedModel>(
             context.LegacyDatabaseConnectionString,
-            parameters: [new SqlParameter("@userId", context.SourceUserId) { SourceColumn = "UserId" }],
+            commandText: "SELECT Name, IsActive FROM Feeds WHERE UserId = @userId",
+            userId: context.SourceUserId,
             cancellationToken);
         var getExistingFeedsTask = apiFeeds
             .Where(feed => feed.UserId == userId)
@@ -134,8 +133,5 @@ internal sealed class FeedImporter(
         }
     }
 
-    [TableName("Feeds")]
-    private sealed record FeedModel(
-        string Name,
-        bool IsActive);
+    private sealed record FeedModel(string Name, bool IsActive);
 }

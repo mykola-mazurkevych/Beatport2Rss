@@ -2,10 +2,8 @@ using Beatport2Rss.Api.Application.UseCases.Tags.Commands;
 using Beatport2Rss.Common.Domain.Common;
 using Beatport2Rss.Common.Domain.Users;
 using Beatport2Rss.Common.FluentResults.Extensions;
-using Beatport2Rss.Importer.Attributes;
 using Beatport2Rss.Importer.Interfaces;
 
-using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
 using Mediator;
@@ -41,7 +39,8 @@ internal sealed class TagImporter(
     {
         var getTagModelsTask = LoadLegacyDataAsync<TagModel>(
             context.LegacyDatabaseConnectionString,
-            parameters: [new SqlParameter("@userId", context.SourceUserId) { SourceColumn = "UserId" }],
+            commandText: "SELECT Name FROM Tags WHERE UserId = @userId",
+            userId: context.SourceUserId,
             cancellationToken);
         var getExistingTagsTask = apiTags
             .Where(tag => tag.UserId == userId)
@@ -122,6 +121,5 @@ internal sealed class TagImporter(
         }
     }
 
-    [TableName("Tags")]
     private sealed record TagModel(string Name);
 }
