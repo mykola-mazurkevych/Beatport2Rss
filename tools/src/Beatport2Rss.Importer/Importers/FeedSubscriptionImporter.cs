@@ -2,7 +2,6 @@ using Beatport2Rss.Api.Application.UseCases.Feeds.Commands;
 using Beatport2Rss.Common.Domain.Beatport;
 using Beatport2Rss.Common.Domain.Feeds;
 using Beatport2Rss.Common.Domain.Subscriptions;
-using Beatport2Rss.Common.FluentResults.Extensions;
 using Beatport2Rss.Importer.Interfaces;
 
 using Light.GuardClauses.FrameworkExtensions;
@@ -54,7 +53,7 @@ internal sealed class FeedSubscriptionImporter(
         return feedSubscriptionModels.AsReadOnlyList();
     }
 
-    private async Task CreateAsync(
+    internal async Task CreateAsync(
         ImportContext context,
         IReadOnlyCollection<FeedSubscriptionModel> feedSubscriptionModels,
         CancellationToken cancellationToken)
@@ -68,42 +67,31 @@ internal sealed class FeedSubscriptionImporter(
             {
                 subscription.Type,
                 subscription.BeatportId,
-                subscription.Id,
                 subscription.Slug,
             })
             .ToDictionaryAsync(
                 subscription => (subscription.Type, subscription.BeatportId),
+                subscription => subscription.Slug,
                 cancellationToken);
-        var existingFeedSubscriptions = await apiFeedsAsQueryable
-            .Where(feed => feed.UserId == context.DestinationUserId)
-            .SelectMany(feed => feed.Subscriptions.Select(feedSubscription => new { FeedSlug = feed.Slug, feedSubscription.SubscriptionId, }))
-            .ToListAsync(cancellationToken);
-        var existingFeedSubscriptionKeys = existingFeedSubscriptions
-            .Select(feedSubscription => (feedSubscription.FeedSlug, feedSubscription.SubscriptionId))
-            .ToHashSet();
 
         foreach (var feedSubscriptionModel in feedSubscriptionModels)
         {
             var feedName = FeedName.Create(feedSubscriptionModel.FeedName);
-            var feedSlug = feedsByName[feedName];
-
             var subscriptionType = Enum.Parse<SubscriptionType>(feedSubscriptionModel.Type);
             var beatportId = BeatportId.Create(feedSubscriptionModel.BeatportId);
-            var subscription = subscriptions[(subscriptionType, beatportId)];
-
-            if (!existingFeedSubscriptionKeys.Add((feedSlug, subscription.Id)))
+            if (!feedsByName.TryGetValue(feedName, out var feedSlug) ||
+                !subscriptions.TryGetValue((subscriptionType, beatportId), out var subscriptionSlug))
             {
+                AnsiConsole.WriteLine(
+                    $"Feed subscription skipped: feed '{feedSubscriptionModel.FeedName}' or subscription '{subscriptionType} {beatportId}' is not available in API. Run the import again.");
                 continue;
             }
 
-            var command = new CreateFeedSubscriptionCommand(context.DestinationUserId, feedSlug, subscription.Slug);
+            var command = new CreateFeedSubscriptionCommand(context.DestinationUserId, feedSlug, subscriptionSlug);
             var result = await mediator.Send(command, cancellationToken);
-            if (result.IsFailed)
-            {
-                AnsiConsole.WriteLine(result.Error.Message);
-            }
+            ReportErrors(result);
         }
     }
 
-    private sealed record FeedSubscriptionModel(string FeedName, int BeatportId, string Type);
+    internal sealed record FeedSubscriptionModel(string FeedName, int BeatportId, string Type);
 }

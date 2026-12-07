@@ -52,20 +52,20 @@ The API and workers use PostgreSQL for persistence and RabbitMQ for asynchronous
 
 ## Legacy importer
 
-The importer currently creates missing feeds; other importers are not yet implemented.
-Configure the API PostgreSQL connection using the shared .NET user secrets key
-`ConnectionStrings:ApiDbContext` or the environment variable
-`ConnectionStrings__ApiDbContext`, and configure `RabbitMQOptions` as for the API.
-Configure `ConnectionStrings:BuilderDbContext` and `ConnectionStrings:CollectorDbContext`
-with read-only access to the respective service databases. The importer checks that each
-target feed appears in both projections every two seconds, for up to five minutes.
-On timeout it reports the last unconfirmed IDs and stops before importing relationships.
-The destination database account needs write access to the API and Wolverine messaging schemas;
-use a read-only account for the legacy database. The importer prompts for the legacy connection
-string and source and destination user IDs. Existing feeds are matched by case-sensitive name;
-new feeds receive API-generated slugs, not their legacy slugs. Renamed or unrelated feeds with
-the same name need manual review. Creating a feed stores its event in the transactional outbox;
-checking projections confirms readiness, not processing of a particular event.
+Run `dotnet run --project tools/src/Beatport2Rss.Importer` and provide the legacy SQL Server
+connection string and source and destination user IDs when prompted. Use a read-only account
+for the legacy database. The importer uses the API application commands and needs
+`ConnectionStrings:ApiDbContext`, `RabbitMQOptions`, and `EmailConfirmationOptions` through
+the shared .NET user secrets or environment variables. The API database account needs write
+access to the API and Wolverine messaging schemas.
+
+Feeds, tags, subscriptions, and their relationships are imported for the specified user.
+Already-existing feeds, tags, and relationships are ignored when the API reports a conflict.
+Existing feeds and tags are matched by name; new ones receive API-generated slugs.
+Subscription creation is asynchronous and requires the Collector and RabbitMQ to be running.
+The importer does not wait for subscriptions to appear: relationships whose subscriptions are
+not yet available in the API are reported and can be imported by running the tool again.
+Other command errors are reported. The importer does not check Builder or Collector projections.
 
 ## Run with Docker Compose
 

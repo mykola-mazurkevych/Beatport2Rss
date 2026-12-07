@@ -2,7 +2,6 @@ using Beatport2Rss.Api.Application.UseCases.Subscriptions.Commands;
 using Beatport2Rss.Common.Domain.Beatport;
 using Beatport2Rss.Common.Domain.Subscriptions;
 using Beatport2Rss.Common.Domain.Tags;
-using Beatport2Rss.Common.FluentResults.Extensions;
 using Beatport2Rss.Importer.Interfaces;
 
 using Light.GuardClauses.FrameworkExtensions;
@@ -54,66 +53,48 @@ internal sealed class SubscriptionTagImporter(
         return subscriptionTagModels.AsReadOnlyList();
     }
 
-    private async Task CreateAsync(
+    internal async Task CreateAsync(
         ImportContext context,
         IReadOnlyCollection<SubscriptionTagModel> subscriptionTagModels,
         CancellationToken cancellationToken)
     {
         var tagsByName = await apiTagsAsQueryable
             .Where(tag => tag.UserId == context.DestinationUserId)
-            .Select(tag => new { tag.Name, tag.Id, tag.Slug })
-            .ToDictionaryAsync(tag => tag.Name, cancellationToken);
+            .Select(tag => new { tag.Name, tag.Slug })
+            .ToDictionaryAsync(tag => tag.Name, tag => tag.Slug, cancellationToken);
         var subscriptions = await apiSubscriptionsAsQueryable
             .Select(subscription => new
             {
                 subscription.Type,
                 subscription.BeatportId,
-                subscription.Id,
                 subscription.Slug,
             })
             .ToDictionaryAsync(
                 subscription => (subscription.Type, subscription.BeatportId),
+                subscription => subscription.Slug,
                 cancellationToken);
-        var destinationSubscriptionIds = subscriptions.Values
-            .Select(subscription => subscription.Id)
-            .ToList();
-        var existingSubscriptionTags = await apiSubscriptionsAsQueryable
-            .Where(subscription => destinationSubscriptionIds.Contains(subscription.Id))
-            .SelectMany(subscription => subscription.Tags.Select(subscriptionTag => new
-            {
-                subscriptionTag.SubscriptionId,
-                subscriptionTag.TagId,
-            }))
-            .ToListAsync(cancellationToken);
-        var existingSubscriptionTagKeys = existingSubscriptionTags
-            .Select(subscriptionTag => (subscriptionTag.SubscriptionId, subscriptionTag.TagId))
-            .ToHashSet();
 
         foreach (var subscriptionTagModel in subscriptionTagModels)
         {
             var tagName = TagName.Create(subscriptionTagModel.TagName);
-            var tag = tagsByName[tagName];
-
             var subscriptionType = Enum.Parse<SubscriptionType>(subscriptionTagModel.Type);
             var beatportId = BeatportId.Create(subscriptionTagModel.BeatportId);
-            var subscription = subscriptions[(subscriptionType, beatportId)];
-
-            if (!existingSubscriptionTagKeys.Add((subscription.Id, tag.Id)))
+            if (!tagsByName.TryGetValue(tagName, out var tagSlug) ||
+                !subscriptions.TryGetValue((subscriptionType, beatportId), out var subscriptionSlug))
             {
+                AnsiConsole.WriteLine(
+                    $"Subscription tag skipped: tag '{subscriptionTagModel.TagName}' or subscription '{subscriptionType} {beatportId}' is not available in API. Run the import again.");
                 continue;
             }
 
             var command = new CreateSubscriptionTagCommand(
                 context.DestinationUserId,
-                subscription.Slug,
-                tag.Slug);
+                subscriptionSlug,
+                tagSlug);
             var result = await mediator.Send(command, cancellationToken);
-            if (result.IsFailed)
-            {
-                AnsiConsole.WriteLine(result.Error.Message);
-            }
+            ReportErrors(result);
         }
     }
 
-    private sealed record SubscriptionTagModel(string TagName, int BeatportId, string Type);
+    internal sealed record SubscriptionTagModel(string TagName, int BeatportId, string Type);
 }

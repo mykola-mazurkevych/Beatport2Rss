@@ -3,17 +3,27 @@
 using System.Data;
 
 using Beatport2Rss.Importer.Extensions;
+using Beatport2Rss.Common.FluentResults.Errors;
+
+using FluentResults;
 
 using Light.GuardClauses.FrameworkExtensions;
 
 using Microsoft.Data.SqlClient;
 
+using Spectre.Console;
+
 namespace Beatport2Rss.Importer.Importers;
 
 internal abstract class ImporterBase
 {
-    protected static readonly TimeSpan MonitorInterval = TimeSpan.FromSeconds(5);
-    protected static readonly TimeSpan MonitorTimeout = TimeSpan.FromMinutes(5);
+    protected static void ReportErrors(ResultBase result)
+    {
+        foreach (var error in result.Errors.Where(error => error is not ConflictError))
+        {
+            AnsiConsole.WriteLine(error.Message);
+        }
+    }
 
     protected static async Task<IReadOnlyCollection<TModel>> LoadLegacyDataAsync<TModel>(
         string connectionString,

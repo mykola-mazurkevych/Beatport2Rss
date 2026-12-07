@@ -100,6 +100,24 @@ public static class ServiceCollectionExtensions
                 .AddDbContext(configuration)
                 .AddTransient(provider => provider.GetRequiredService<ApiDbContext>().GetService<IMigrator>());
 
+        public IServiceCollection AddImporterInfrastructure(IConfiguration configuration) =>
+            services
+                .AddMiscellaneous()
+                .AddServices()
+                .AddPersistence(configuration)
+                .AddTransient(provider => provider.GetRequiredService<ApiDbContext>().Feeds.AsNoTracking())
+                .AddTransient(provider => provider.GetRequiredService<ApiDbContext>().Subscriptions.AsNoTracking())
+                .AddTransient(provider => provider.GetRequiredService<ApiDbContext>().Tags.AsNoTracking())
+                .AddTransient(provider => provider.GetRequiredService<ApiDbContext>().Users.AsNoTracking())
+                .AddWolverine<ApiDbContext, ApiApplication>(
+                    configuration,
+                    configurePublisher: options => options
+                        .Publishes<FeedCreated>()
+                        .Publishes<FeedSubscriptionCreated>()
+                        .Publishes<SubscriptionRequested>()
+                        .Publishes<SubscriptionTagCreated>()
+                        .Publishes<TagCreated>());
+
         private IServiceCollection AddBeatportServices(IConfiguration configuration) =>
             services
                 .AddBeatportTokenProvider(configuration)

@@ -16,6 +16,6 @@ internal static class ServiceCollectionExtensions
                 .AddTransient<IImporter, SubscriptionImporter>()
                 .AddTransient<IImporter, SubscriptionTagImporter>()
                 .AddTransient<IImporter, TagImporter>()
-                .AddSingleton<IApplication, Application>();
+                .AddScoped<IApplication, Application>();
     }
 }

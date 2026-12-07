@@ -25,10 +25,9 @@ internal sealed class Application(
 
         await EnsureUserExistsAsync(context.DestinationUserId, cancellationToken);
 
-        var importerGroups = importers.GroupBy(importer => importer.ImportGroup).OrderBy(group => group.Key);
-        foreach (var importsGroup in importerGroups)
+        foreach (var importer in importers.OrderBy(importer => importer.ImportGroup))
         {
-            await Task.WhenAll(importsGroup.Select(importer => importer.ImportAsync(context, cancellationToken)));
+            await importer.ImportAsync(context, cancellationToken);
         }
     }
 
