@@ -18,7 +18,7 @@ public sealed record UpdateUserCommand(
     string? FirstName,
     string? LastName,
     string? CountryCode) :
-    ICommand<Result>, IRequireUser;
+    ICommand<Result>, IRequireUser, IRequireValidation;
 
 internal sealed class UpdateUserCommandValidator :
     AbstractValidator<UpdateUserCommand>

@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 
 namespace Beatport2Rss.Common.Beatport.JsonConverters;
 
-public sealed class EmptyStringToNullUriJsonConverter :
+public sealed class UriJsonConverter :
     JsonConverter<Uri>
 {
     public override Uri? Read(
@@ -17,14 +17,16 @@ public sealed class EmptyStringToNullUriJsonConverter :
         }
 
         var value = reader.GetString();
-        if (string.IsNullOrEmpty(value))
-        {
-            return null;
-        }
 
-        return Uri.TryCreate(value, UriKind.Absolute, out var uri)
-            ? uri
-            : new Uri($"https://{value}", UriKind.Absolute);
+        Uri? uri;
+        return value switch
+        {
+            null => null,
+            not null when Uri.TryCreate(value, UriKind.Absolute, out uri) => uri,
+            not null when value.Contains("://", StringComparison.Ordinal) => null,
+            not null when Uri.TryCreate($"https://{value}", UriKind.Absolute, out uri) => uri,
+            _ => null
+        };
     }
 
     public override void Write(

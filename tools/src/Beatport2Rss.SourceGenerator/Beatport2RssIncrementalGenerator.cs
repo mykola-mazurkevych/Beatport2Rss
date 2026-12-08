@@ -99,6 +99,7 @@ public sealed class Beatport2RssIncrementalGenerator :
                     if (target.Features.Contains(GeneratedFeature.Validators))
                     {
                         builders.Add(new RequireValidationBuilder(target.Namespace));
+                        builders.Add(new ServiceCollectionExtensionRequireEntityBuilder("IRequireValidation", "Validation", target.Namespace, target.TypeName, target.Modifiers));
                         builders.Add(new ServiceCollectionExtensionValidatorsBuilder(target.Namespace, target.TypeName, target.Modifiers));
                     }
 

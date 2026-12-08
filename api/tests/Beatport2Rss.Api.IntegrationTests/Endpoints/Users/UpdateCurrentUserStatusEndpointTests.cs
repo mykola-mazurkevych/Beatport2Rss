@@ -28,9 +28,9 @@ public sealed class UpdateCurrentUserStatusEndpointTests
 {
     [Theory]
     [InlineData("""{"isActive":true,"emailAddress":"USER@example.test"}""", StatusCodes.Status204NoContent)]
-    [InlineData("""{"isActive":true}""", StatusCodes.Status400BadRequest, Skip = "Validation pipeline behavior is not registered for UpdateUserStatusCommand.")]
-    [InlineData("""{"isActive":true,"emailAddress":null}""", StatusCodes.Status400BadRequest, Skip = "Validation pipeline behavior is not registered for UpdateUserStatusCommand.")]
-    [InlineData("""{"isActive":true,"emailAddress":"invalid"}""", StatusCodes.Status400BadRequest, Skip = "Validation pipeline behavior is not registered for UpdateUserStatusCommand.")]
+    [InlineData("""{"isActive":true}""", StatusCodes.Status400BadRequest)]
+    [InlineData("""{"isActive":true,"emailAddress":null}""", StatusCodes.Status400BadRequest)]
+    [InlineData("""{"isActive":true,"emailAddress":"invalid"}""", StatusCodes.Status400BadRequest)]
     public async Task Put_RequiresEmailAndUsesAuthenticatedUser(string body, int expectedStatusCode)
     {
         var cancellationToken = TestContext.Current.CancellationToken;

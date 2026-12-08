@@ -30,6 +30,7 @@ public static partial class ServiceCollectionExtensions
                 .AddRequireFeedBehaviors()
                 .AddRequireTagBehaviors()
                 .AddRequireSubscriptionBehaviors()
+                .AddRequireValidationBehaviors()
                 .AddValidators();
 
         private IServiceCollection ConfigureOptions(IConfiguration configuration) =>
@@ -40,5 +41,6 @@ public static partial class ServiceCollectionExtensions
     private static partial IServiceCollection AddRequireSubscriptionBehaviors(this IServiceCollection services);
     private static partial IServiceCollection AddRequireTagBehaviors(this IServiceCollection services);
     private static partial IServiceCollection AddRequireUserBehaviors(this IServiceCollection services);
+    private static partial IServiceCollection AddRequireValidationBehaviors(this IServiceCollection services);
     private static partial IServiceCollection AddValidators(this IServiceCollection services);
 }
