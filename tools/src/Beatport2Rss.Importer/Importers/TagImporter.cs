@@ -1,12 +1,12 @@
 using Beatport2Rss.Api.Application.UseCases.Tags.Commands;
 using Beatport2Rss.Importer.Interfaces;
 
-using Mediator;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Beatport2Rss.Importer.Importers;
 
-internal sealed class TagImporter(IMediator mediator) :
-    ImporterBase,
+internal sealed class TagImporter(IServiceScopeFactory scopeFactory) :
+    ImporterBase(scopeFactory),
     IImporter
 {
     public int ImportGroup => 1;
@@ -21,9 +21,11 @@ internal sealed class TagImporter(IMediator mediator) :
 
         foreach (var tagModel in tagModels)
         {
-            var command = new CreateTagCommand(context.DestinationUserId, tagModel.Name);
-            var result = await mediator.Send(command, cancellationToken);
-            ReportErrors(result);
+            var command = new CreateTagCommand(
+                context.DestinationUserId,
+                tagModel.Name);
+            var result = await SendAsync(command, cancellationToken);
+            LogResult(result);
         }
     }
 

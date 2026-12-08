@@ -1,11 +1,10 @@
+using Beatport2Rss.Api.Domain.Users;
 using Beatport2Rss.Common.Domain.Users;
 using Beatport2Rss.Importer.Interfaces;
 
-using JasperFx.Events.Documents;
+using Microsoft.EntityFrameworkCore;
 
 using Spectre.Console;
-
-using ApiUser = Beatport2Rss.Api.Domain.Users.User;
 
 namespace Beatport2Rss.Importer;
 
@@ -15,7 +14,7 @@ internal interface IApplication
 }
 
 internal sealed class Application(
-    IQueryable<ApiUser> apiUsers,
+    IQueryable<User> usersAsQueryable,
     IEnumerable<IImporter> importers) :
     IApplication
 {
@@ -28,6 +27,7 @@ internal sealed class Application(
         foreach (var importer in importers.OrderBy(importer => importer.ImportGroup))
         {
             await importer.ImportAsync(context, cancellationToken);
+            await AnsiConsole.AskAsync<string>($"{importer.GetType().Name} completed, press Enter to continue", cancellationToken);
         }
     }
 
@@ -41,7 +41,7 @@ internal sealed class Application(
 
     private async Task EnsureUserExistsAsync(UserId destinationUserId, CancellationToken cancellationToken)
     {
-        if (!await apiUsers.AnyAsync(user => user.Id == destinationUserId, cancellationToken))
+        if (!await usersAsQueryable.AnyAsync(user => user.Id == destinationUserId, cancellationToken))
         {
             throw new InvalidOperationException($"Destination user '{destinationUserId}' does not exist.");
         }

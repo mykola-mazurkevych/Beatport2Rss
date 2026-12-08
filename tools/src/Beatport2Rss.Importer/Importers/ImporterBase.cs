@@ -3,25 +3,47 @@
 using System.Data;
 
 using Beatport2Rss.Importer.Extensions;
-using Beatport2Rss.Common.FluentResults.Errors;
+using Beatport2Rss.Common.FluentResults.Extensions;
 
 using FluentResults;
 
 using Light.GuardClauses.FrameworkExtensions;
 
+using Mediator;
+
 using Microsoft.Data.SqlClient;
+using Microsoft.Extensions.DependencyInjection;
 
 using Spectre.Console;
 
 namespace Beatport2Rss.Importer.Importers;
 
-internal abstract class ImporterBase
+internal abstract class ImporterBase(IServiceScopeFactory scopeFactory)
 {
-    protected static void ReportErrors(ResultBase result)
+    private static readonly Style ErrorStyle = new(foreground: Color.Red);
+    private static readonly Style WarningStyle = new(foreground: Color.Yellow);
+
+    protected async Task<TResponse> SendAsync<TResponse>(
+        ICommand<TResponse> command,
+        CancellationToken cancellationToken)
     {
-        foreach (var error in result.Errors.Where(error => error is not ConflictError))
+        await using var scope = scopeFactory.CreateAsyncScope();
+        var mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
+        return await mediator.Send(command, cancellationToken);
+    }
+
+    protected static void LogResult(IResultBase result)
+    {
+        switch (result)
         {
-            AnsiConsole.WriteLine(error.Message);
+            case { IsSuccess: true }:
+                break;
+            case { IsConflict: true }:
+                AnsiConsole.Console.WriteLine(result.Error.Message, WarningStyle);
+                break;
+            case {IsFailed: true}:
+                AnsiConsole.Console.WriteLine(result.Error.Message, ErrorStyle);
+                break;
         }
     }
 

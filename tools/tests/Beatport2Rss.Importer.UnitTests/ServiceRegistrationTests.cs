@@ -3,6 +3,7 @@ using Beatport2Rss.Api.Application.Dtos.Tags;
 using Beatport2Rss.Api.Application.UseCases.Feeds.Commands;
 using Beatport2Rss.Api.Application.UseCases.Subscriptions.Commands;
 using Beatport2Rss.Api.Application.UseCases.Tags.Commands;
+using Beatport2Rss.Api.Infrastructure.Persistence;
 using Beatport2Rss.Common.Domain.Common;
 using Beatport2Rss.Common.EntityFrameworkCore.Persistence.Interfaces;
 using Beatport2Rss.Common.IntegrationEvents;
@@ -15,6 +16,8 @@ using Mediator;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+
+using Wolverine.EntityFrameworkCore;
 
 using Xunit;
 
@@ -58,8 +61,11 @@ public sealed class ServiceRegistrationTests
 
         var firstQuery = firstScope.ServiceProvider.GetRequiredService<IQueryable<ApiFeed>>();
         var secondQuery = secondScope.ServiceProvider.GetRequiredService<IQueryable<ApiFeed>>();
+        var firstOutbox = firstScope.ServiceProvider.GetRequiredService<IDbContextOutbox<ApiDbContext>>();
+        var secondOutbox = secondScope.ServiceProvider.GetRequiredService<IDbContextOutbox<ApiDbContext>>();
 
         Assert.NotSame(firstQuery.Provider, secondQuery.Provider);
+        Assert.NotSame(firstOutbox, secondOutbox);
     }
 
     private static HostApplicationBuilder CreateHostBuilder()
