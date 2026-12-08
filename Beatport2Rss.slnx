@@ -73,10 +73,12 @@
   </Folder>
   <Folder Name="/tools/" />
   <Folder Name="/tools/src/">
+    <Project Path="tools/src/Beatport2Rss.Importer/Beatport2Rss.Importer.csproj" />
     <Project Path="tools/src/Beatport2Rss.Migrator/Beatport2Rss.Migrator.csproj" />
     <Project Path="tools/src/Beatport2Rss.SourceGenerator/Beatport2Rss.SourceGenerator.csproj" />
   </Folder>
   <Folder Name="/tools/tests/">
+    <Project Path="tools/tests/Beatport2Rss.Importer.UnitTests/Beatport2Rss.Importer.UnitTests.csproj" />
     <Project Path="tools/tests/Beatport2Rss.SourceGenerator.UnitTests/Beatport2Rss.SourceGenerator.UnitTests.csproj" />
   </Folder>
   <Folder Name="/web/" />

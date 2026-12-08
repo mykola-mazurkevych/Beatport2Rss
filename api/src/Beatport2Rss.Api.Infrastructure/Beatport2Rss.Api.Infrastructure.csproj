@@ -4,6 +4,7 @@
     <InternalsVisibleTo Include="Beatport2Rss.Api.IntegrationTests" />
     <InternalsVisibleTo Include="Beatport2Rss.Api.Infrastructure.IntegrationTests" />
     <InternalsVisibleTo Include="Beatport2Rss.Api.Infrastructure.UnitTests" />
+    <InternalsVisibleTo Include="Beatport2Rss.Importer.UnitTests" />
   </ItemGroup>
 
   <ItemGroup>

@@ -50,6 +50,23 @@ The API and workers use PostgreSQL for persistence and RabbitMQ for asynchronous
 - Quartz scheduled jobs
 - Docker Compose
 
+## Legacy importer
+
+Run `dotnet run --project tools/src/Beatport2Rss.Importer` and provide the legacy SQL Server
+connection string and source and destination user IDs when prompted. Use a read-only account
+for the legacy database. The importer uses the API application commands and needs
+`ConnectionStrings:ApiDbContext`, `RabbitMQOptions`, and `EmailConfirmationOptions` through
+the shared .NET user secrets or environment variables. The API database account needs write
+access to the API and Wolverine messaging schemas.
+
+Feeds, tags, subscriptions, and their relationships are imported for the specified user.
+Already-existing feeds, tags, and relationships are ignored when the API reports a conflict.
+Existing feeds and tags are matched by name; new ones receive API-generated slugs.
+Subscription creation is asynchronous and requires the Collector and RabbitMQ to be running.
+The importer does not wait for subscriptions to appear: relationships whose subscriptions are
+not yet available in the API are reported and can be imported by running the tool again.
+Other command errors are reported. The importer does not check Builder or Collector projections.
+
 ## Run with Docker Compose
 
 Prerequisites: Docker with the Compose plugin and valid Beatport credentials.

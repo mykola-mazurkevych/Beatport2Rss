@@ -20,6 +20,9 @@ public static class ResultBaseExtensions
         public bool HasRetryableError =>
             result.Errors.Any(error => error is TransientError or TransientHttpError or RequestTimeoutError or TooManyRequestsError);
 
+        public bool IsConflict =>
+            result.IsFailed && result.Errors.Any(error => error is ConflictError);
+
         public bool IsNotModified =>
             result.IsSuccess && result.Successes.Any(success => success is NotModifiedSuccess);
 
