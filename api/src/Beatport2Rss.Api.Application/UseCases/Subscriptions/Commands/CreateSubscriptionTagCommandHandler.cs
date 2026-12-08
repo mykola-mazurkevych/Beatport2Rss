@@ -1,5 +1,6 @@
 using Beatport2Rss.Api.Application.Interfaces.Messages;
 using Beatport2Rss.Api.Application.Interfaces.Persistence.Repositories;
+using Beatport2Rss.Api.Domain.Subscriptions;
 using Beatport2Rss.Common.Domain.Common;
 using Beatport2Rss.Common.Domain.Users;
 using Beatport2Rss.Common.EntityFrameworkCore.Persistence.Interfaces;
@@ -40,7 +41,11 @@ internal sealed class CreateSubscriptionTagCommandHandler(
             return Result.Conflict("Tag already exists in the subscription.");
         }
 
-        subscription.AddTag(tagId);
+        var subscriptionTag = SubscriptionTag.Create(
+            subscription.Id,
+            tagId,
+            createdAt: clock.UtcNow);
+        subscription.AddTag(subscriptionTag);
 
         subscriptionCommandRepository.Update(subscription);
 

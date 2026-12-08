@@ -57,6 +57,10 @@ internal sealed class FeedConfiguration :
                 navigationBuilder.Property(feedSubscription => feedSubscription.SubscriptionId)
                     .IsRequired();
 
+                navigationBuilder.Property(feedSubscription => feedSubscription.CreatedAt)
+                    .IsRequired()
+                    .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
                 navigationBuilder
                     .WithOwner()
                     .HasForeignKey(feedSubscription => feedSubscription.FeedId);

@@ -16,7 +16,7 @@ partial class ApiDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261204153643_AddedUserPlansView";
+    public override string LastMigrationId => "20261208093951_ExtendedLinkingTablesWithCreatedAt";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -633,6 +633,11 @@ partial class ApiDbContextModelSnapshot : ModelSnapshot
                         b1.Property<Guid>("SubscriptionId")
                             .HasColumnType("uuid");
 
+                        b1.Property<DateTimeOffset>("CreatedAt")
+                            .ValueGeneratedOnAdd()
+                            .HasColumnType("timestamp with time zone")
+                            .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
                         b1.HasKey("FeedId", "SubscriptionId");
 
                         b1.HasIndex("SubscriptionId");
@@ -674,6 +679,11 @@ partial class ApiDbContextModelSnapshot : ModelSnapshot
 
                         b1.Property<Guid>("TagId")
                             .HasColumnType("uuid");
+
+                        b1.Property<DateTimeOffset>("CreatedAt")
+                            .ValueGeneratedOnAdd()
+                            .HasColumnType("timestamp with time zone")
+                            .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
                         b1.HasKey("SubscriptionId", "TagId");
 

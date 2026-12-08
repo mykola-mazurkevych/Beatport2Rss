@@ -67,8 +67,8 @@ public sealed class Subscription :
     public bool ContainsTag(TagId tagId) =>
         _tags.Any(t => t.TagId == tagId);
 
-    public void AddTag(TagId tagId) =>
-        _tags.Add(SubscriptionTag.Create(Id, tagId));
+    public void AddTag(SubscriptionTag subscriptionTag) =>
+        _tags.Add(subscriptionTag);
 
     public void RemoveTag(TagId tagId) =>
         _tags.RemoveWhere(t => t.TagId == tagId);

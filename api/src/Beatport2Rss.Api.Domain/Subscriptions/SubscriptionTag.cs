@@ -14,12 +14,16 @@ public sealed record SubscriptionTag :
     public SubscriptionId SubscriptionId { get; private set; }
     public TagId TagId { get; private set; }
 
+    public DateTimeOffset CreatedAt { get; private set; }
+
     public static SubscriptionTag Create(
         SubscriptionId subscriptionId,
-        TagId tagId) =>
+        TagId tagId,
+        DateTimeOffset createdAt) =>
         new()
         {
             SubscriptionId = subscriptionId,
             TagId = tagId,
+            CreatedAt = createdAt,
         };
 }

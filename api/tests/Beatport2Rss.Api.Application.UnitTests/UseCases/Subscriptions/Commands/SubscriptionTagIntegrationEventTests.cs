@@ -19,6 +19,8 @@ namespace Beatport2Rss.Api.Application.UnitTests.UseCases.Subscriptions.Commands
 
 public sealed class SubscriptionTagIntegrationEventTests
 {
+    private static readonly DateTimeOffset Now = new(2026, 12, 8, 10, 50, 0, TimeSpan.Zero);
+
     [Fact]
     public async Task CreateSubscriptionTagCommandHandler_ShouldEnqueueCreatedEvent()
     {
@@ -36,10 +38,12 @@ public sealed class SubscriptionTagIntegrationEventTests
             .ReturnsAsync(tagId);
 
         var outbox = new Mock<IIntegrationEventOutbox>();
+        var clock = new Mock<IClock>(MockBehavior.Strict);
+        clock.SetupGet(value => value.UtcNow).Returns(Now);
         var handler = new CreateSubscriptionTagCommandHandler(
             tagRepository.Object,
             subscriptionRepository.Object,
-            new Mock<IClock>().Object,
+            clock.Object,
             outbox.Object,
             new Mock<IUnitOfWork>().Object);
 
@@ -54,6 +58,9 @@ public sealed class SubscriptionTagIntegrationEventTests
                     integrationEvent.TagId == tagId.Value),
                 It.IsAny<CancellationToken>()),
             Times.Once);
+        Assert.Contains(subscription.Tags, value =>
+            value.TagId == tagId &&
+            value.CreatedAt == Now);
     }
 
     [Fact]
@@ -62,7 +69,7 @@ public sealed class SubscriptionTagIntegrationEventTests
         var subscription = CreateSubscription();
         var tagId = TagId.Create(Guid.NewGuid());
         var userId = UserId.Create(Guid.NewGuid());
-        subscription.AddTag(tagId);
+        subscription.AddTag(SubscriptionTag.Create(subscription.Id, tagId, Now));
 
         var subscriptionRepository = new Mock<ISubscriptionCommandRepository>();
         subscriptionRepository
@@ -99,8 +106,8 @@ public sealed class SubscriptionTagIntegrationEventTests
     public async Task DeleteSubscriptionTagsCommandHandler_ShouldEnqueueDeletedEventForEachTag()
     {
         var subscription = CreateSubscription();
-        subscription.AddTag(TagId.Create(Guid.NewGuid()));
-        subscription.AddTag(TagId.Create(Guid.NewGuid()));
+        subscription.AddTag(SubscriptionTag.Create(subscription.Id, TagId.Create(Guid.NewGuid()), Now));
+        subscription.AddTag(SubscriptionTag.Create(subscription.Id, TagId.Create(Guid.NewGuid()), Now));
 
         var subscriptionRepository = new Mock<ISubscriptionCommandRepository>();
         subscriptionRepository

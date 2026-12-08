@@ -1,5 +1,6 @@
 using Beatport2Rss.Api.Application.Interfaces.Messages;
 using Beatport2Rss.Api.Application.Interfaces.Persistence.Repositories;
+using Beatport2Rss.Api.Domain.Feeds;
 using Beatport2Rss.Common.Domain.Common;
 using Beatport2Rss.Common.Domain.Users;
 using Beatport2Rss.Common.EntityFrameworkCore.Persistence.Interfaces;
@@ -40,7 +41,11 @@ internal sealed class CreateFeedSubscriptionCommandHandler(
             return Result.Conflict("Subscription already exists in the feed.");
         }
 
-        feed.AddSubscription(subscriptionId);
+        var feedSubscription = FeedSubscription.Create(
+            feed.Id,
+            subscriptionId,
+            createdAt: clock.UtcNow);
+        feed.AddSubscription(feedSubscription);
         feedCommandRepository.Update(feed);
 
         var feedSubscriptionCreated = new FeedSubscriptionCreated(

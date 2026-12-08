@@ -75,6 +75,10 @@ internal sealed class SubscriptionConfiguration :
                 navigationBuilder.Property(subscriptionTag => subscriptionTag.TagId)
                     .IsRequired();
 
+                navigationBuilder.Property(subscriptionTag => subscriptionTag.CreatedAt)
+                    .IsRequired()
+                    .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
                 navigationBuilder
                     .WithOwner()
                     .HasForeignKey(subscriptionTag => subscriptionTag.SubscriptionId);

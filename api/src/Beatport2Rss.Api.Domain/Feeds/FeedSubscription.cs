@@ -14,12 +14,16 @@ public sealed record FeedSubscription :
     public FeedId FeedId { get; private set; }
     public SubscriptionId SubscriptionId { get; private set; }
 
+    public DateTimeOffset CreatedAt { get; private set; }
+
     public static FeedSubscription Create(
         FeedId feedId,
-        SubscriptionId subscriptionId) =>
+        SubscriptionId subscriptionId,
+        DateTimeOffset createdAt) =>
         new()
         {
             FeedId = feedId,
             SubscriptionId = subscriptionId,
+            CreatedAt = createdAt,
         };
 }

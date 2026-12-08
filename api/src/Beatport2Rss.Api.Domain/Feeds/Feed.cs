@@ -61,8 +61,8 @@ public sealed class Feed :
     public void UpdateStatus(bool isActive) =>
         Status = isActive ? FeedStatus.Active : FeedStatus.Inactive;
 
-    public void AddSubscription(SubscriptionId subscriptionId) =>
-        _subscriptions.Add(FeedSubscription.Create(Id, subscriptionId));
+    public void AddSubscription(FeedSubscription feedSubscription) =>
+        _subscriptions.Add(feedSubscription);
 
     public void RemoveSubscription(SubscriptionId subscriptionId) =>
         _subscriptions.RemoveWhere(subscription => subscription.SubscriptionId == subscriptionId);
