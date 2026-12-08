@@ -10,5 +10,5 @@ public sealed record BeatportArtistDto(
     [property: JsonPropertyName("name")] string Name,
     [property: JsonPropertyName("image")] BeatportImageDto Image,
     [property: JsonPropertyName("bio")] string? Bio,
-    [property: JsonPropertyName("website")] [property: JsonConverter(typeof(EmptyStringToNullUriJsonConverter))] Uri? Website) :
+    [property: JsonPropertyName("website")] [property: JsonConverter(typeof(UriJsonConverter))] Uri? Website) :
     BeatportDto(Id, Slug);
