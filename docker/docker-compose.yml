@@ -136,7 +136,7 @@ services:
   collector:
     build:
       context: ..
-      dockerfile: services/collector/src/Beatport2Rss.Collector.Worker/Dockerfile
+      dockerfile: services/collector/src/Beatport2Rss.Collector/Dockerfile
     container_name: collector
     environment:
       - DOTNET_ENVIRONMENT=Production

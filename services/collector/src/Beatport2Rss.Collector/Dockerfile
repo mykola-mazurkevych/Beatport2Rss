@@ -11,7 +11,7 @@ COPY ["services/collector/src/Beatport2Rss.Collector.Application/Beatport2Rss.Co
 COPY ["services/collector/src/Beatport2Rss.Collector.Domain/Beatport2Rss.Collector.Domain.csproj", "services/collector/src/Beatport2Rss.Collector.Domain/"]
 COPY ["services/collector/src/Beatport2Rss.Collector.Infrastructure/Beatport2Rss.Collector.Infrastructure.csproj", "services/collector/src/Beatport2Rss.Collector.Infrastructure/"]
 COPY ["services/collector/src/Beatport2Rss.Collector.Jobs/Beatport2Rss.Collector.Jobs.csproj", "services/collector/src/Beatport2Rss.Collector.Jobs/"]
-COPY ["services/collector/src/Beatport2Rss.Collector.Worker/Beatport2Rss.Collector.Worker.csproj", "services/collector/src/Beatport2Rss.Collector.Worker/"]
+COPY ["services/collector/src/Beatport2Rss.Collector/Beatport2Rss.Collector.csproj", "services/collector/src/Beatport2Rss.Collector/"]
 COPY ["common/src/Beatport2Rss.Common.Beatport/Beatport2Rss.Common.Beatport.csproj", "common/src/Beatport2Rss.Common.Beatport/"]
 COPY ["common/src/Beatport2Rss.Common.BeatportTokenProvider/Beatport2Rss.Common.BeatportTokenProvider.csproj", "common/src/Beatport2Rss.Common.BeatportTokenProvider/"]
 COPY ["common/src/Beatport2Rss.Common.Grpc/Beatport2Rss.Common.Grpc.csproj", "common/src/Beatport2Rss.Common.Grpc/"]
@@ -24,7 +24,7 @@ COPY ["common/src/Beatport2Rss.Common.IntegrationEvents/Beatport2Rss.Common.Inte
 COPY ["common/src/Beatport2Rss.Common.SharedKernel/Beatport2Rss.Common.SharedKernel.csproj", "common/src/Beatport2Rss.Common.SharedKernel/"]
 COPY ["common/src/Beatport2Rss.Common.Wolverine/Beatport2Rss.Common.Wolverine.csproj", "common/src/Beatport2Rss.Common.Wolverine/"]
 
-RUN dotnet restore "services/collector/src/Beatport2Rss.Collector.Worker/Beatport2Rss.Collector.Worker.csproj"
+RUN dotnet restore "services/collector/src/Beatport2Rss.Collector/Beatport2Rss.Collector.csproj"
 
 COPY ["services/collector/src/", "services/collector/src/"]
 COPY ["common/src/Beatport2Rss.Common.Beatport/", "common/src/Beatport2Rss.Common.Beatport/"]
@@ -38,7 +38,7 @@ COPY ["common/src/Beatport2Rss.Common.IntegrationEvents/", "common/src/Beatport2
 COPY ["common/src/Beatport2Rss.Common.SharedKernel/", "common/src/Beatport2Rss.Common.SharedKernel/"]
 COPY ["common/src/Beatport2Rss.Common.Wolverine/", "common/src/Beatport2Rss.Common.Wolverine/"]
 
-RUN dotnet publish "services/collector/src/Beatport2Rss.Collector.Worker/Beatport2Rss.Collector.Worker.csproj" -c Release -o /app/publish --no-restore
+RUN dotnet publish "services/collector/src/Beatport2Rss.Collector/Beatport2Rss.Collector.csproj" -c Release -o /app/publish --no-restore
 
 FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS runtime
 
@@ -52,4 +52,4 @@ COPY --from=build /app/publish .
 
 USER $APP_UID
 
-ENTRYPOINT ["dotnet", "Beatport2Rss.Collector.Worker.dll"]
+ENTRYPOINT ["dotnet", "Beatport2Rss.Collector.dll"]
