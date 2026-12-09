@@ -33,7 +33,7 @@ public sealed class CreateFeedCommandValidationTests
     public async Task CreateFeed_WhenNameIsTooLong_ReturnsValidationError()
     {
         var command = new CreateFeedCommand(
-            UserId.Create(Guid.NewGuid()), new string('n', MaxLengthConstants.FeedName + 1), null, true);
+            UserId.Create(Guid.NewGuid()), new string('n', MaxLengthConstants.FeedName + 1), null, null, true);
         var result = await ValidationTestServices.SendCommand(command, Result.Ok(Slug.Create("created")));
 
         var error = Assert.IsType<ValidationError>(Assert.Single(result.Errors));
@@ -46,7 +46,7 @@ public sealed class CreateFeedCommandValidationTests
     [MemberData(nameof(NameCases))]
     public async Task CreateFeed_ValidatesName(string? name, bool valid)
     {
-        var command = new CreateFeedCommand(UserId.Create(Guid.NewGuid()), name, null, true);
+        var command = new CreateFeedCommand(UserId.Create(Guid.NewGuid()), name, null, null, true);
         var result = await ValidationTestServices.SendCommand(command, Result.Ok(Slug.Create("created")));
 
         Assert.Equal(valid, result.IsSuccess);
@@ -61,7 +61,7 @@ public sealed class CreateFeedCommandValidationTests
     [MemberData(nameof(AuthorCases))]
     public async Task CreateFeed_ValidatesOptionalAuthorName(string? author, bool valid)
     {
-        var command = new CreateFeedCommand(UserId.Create(Guid.NewGuid()), "Feed", author, true);
+        var command = new CreateFeedCommand(UserId.Create(Guid.NewGuid()), "Feed", author, null, true);
         var result = await ValidationTestServices.SendCommand(command, Result.Ok(Slug.Create("created")));
 
         Assert.Equal(valid, result.IsSuccess);
@@ -70,5 +70,19 @@ public sealed class CreateFeedCommandValidationTests
             var error = Assert.IsType<ValidationError>(Assert.Single(result.Errors));
             Assert.NotEmpty(Assert.IsType<string[]>(error.Metadata["AuthorName"]));
         }
+    }
+
+    [Fact]
+    public async Task CreateFeed_AllowsLongDescription()
+    {
+        var command = new CreateFeedCommand(
+            UserId.Create(Guid.NewGuid()),
+            "Feed",
+            null,
+            new string('d', 10_000),
+            true);
+        var result = await ValidationTestServices.SendCommand(command, Result.Ok(Slug.Create("created")));
+
+        Assert.True(result.IsSuccess);
     }
 }

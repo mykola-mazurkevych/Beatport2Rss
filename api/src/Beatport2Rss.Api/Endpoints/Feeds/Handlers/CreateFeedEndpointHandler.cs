@@ -22,6 +22,7 @@ internal static class CreateFeedEndpointHandler
             context.User.Id,
             request.Name,
             request.AuthorName,
+            request.Description,
             request.IsActive);
         var result = await mediator.Send(command, cancellationToken);
         return result.ToAspNetCoreResult(() => Results.CreatedAtRoute(FeedEndpointNames.Get, routeValues: new { slug = result.Value }), context);

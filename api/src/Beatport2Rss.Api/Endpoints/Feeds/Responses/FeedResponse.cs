@@ -7,6 +7,7 @@ internal sealed record FeedResponse(
     string Name,
     string Slug,
     string? AuthorName,
+    string? Description,
     bool IsActive,
     DateTimeOffset CreatedAt,
     int SubscriptionsCount)
@@ -16,6 +17,7 @@ internal sealed record FeedResponse(
             dto.Name.Value,
             dto.Slug.Value,
             dto.AuthorName?.Value,
+            dto.Description,
             dto.IsActive,
             dto.CreatedAt,
             dto.SubscriptionsCount);

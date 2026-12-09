@@ -12,5 +12,6 @@ public static class FeedCreatedHandler
             feedCreated.Name,
             feedCreated.Slug,
             feedCreated.AuthorName,
+            feedCreated.Description,
             feedCreated.Status);
 }

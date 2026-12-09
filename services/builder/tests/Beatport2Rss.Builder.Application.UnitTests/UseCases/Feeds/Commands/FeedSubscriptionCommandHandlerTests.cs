@@ -185,5 +185,6 @@ public sealed class FeedSubscriptionCommandHandlerTests
             FeedName.Create("Feed"),
             Slug.Create("feed"),
             null,
+            null,
             FeedStatus.Active);
 }

@@ -24,6 +24,7 @@ public sealed record CreateFeedCommand(
     UserId UserId,
     string? Name,
     string? AuthorName,
+    string? Description,
     bool IsActive) :
     ICommand<Result<Slug>>, IRequireValidation, IRequireActiveUser;
 
@@ -68,6 +69,7 @@ internal sealed class CreateFeedCommandHandler(
             feedName,
             slug,
             authorName,
+            command.Description,
             command.IsActive);
         await feedCommandRepository.AddAsync(feed, cancellationToken);
 
@@ -79,6 +81,7 @@ internal sealed class CreateFeedCommandHandler(
             feed.Name.Value,
             feed.Slug.Value,
             feed.AuthorName?.Value,
+            feed.Description,
             feed.Status);
         await integrationEventOutbox.EnqueueAsync(feedCreated, cancellationToken);
 

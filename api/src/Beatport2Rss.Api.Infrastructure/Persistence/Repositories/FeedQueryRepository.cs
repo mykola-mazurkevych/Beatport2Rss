@@ -61,6 +61,7 @@ internal sealed class FeedQueryRepository(
                 feedQueryModel.AuthorName,
                 feedQueryModel.IsActive,
                 feedQueryModel.CreatedAt,
-                feedQueryModel.SubscriptionsCount),
+                feedQueryModel.SubscriptionsCount,
+                feedQueryModel.Description),
             cancellationToken);
 }

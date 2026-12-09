@@ -23,7 +23,9 @@ public sealed class Feed :
 
     public FeedName Name { get; private set; }
     public Slug Slug { get; private set; }
+
     public AuthorName? AuthorName { get; private set; }
+    public string? Description { get; private set; }
 
     public FeedStatus Status { get; private set; }
 
@@ -37,6 +39,7 @@ public sealed class Feed :
         FeedName name,
         Slug slug,
         AuthorName? authorName,
+        string? description,
         FeedStatus status) =>
         new()
         {
@@ -46,6 +49,7 @@ public sealed class Feed :
             Name = name,
             Slug = slug,
             AuthorName = authorName,
+            Description = description,
             Status = status,
         };
 
@@ -57,6 +61,9 @@ public sealed class Feed :
 
     public void UpdateAuthorName(AuthorName? authorName) =>
         AuthorName = authorName;
+
+    public void UpdateDescription(string? description) =>
+        Description = description;
 
     public void UpdateStatus(FeedStatus status) =>
         Status = status;

@@ -10,4 +10,5 @@ public sealed record FeedDetailsReadModel(
     AuthorName? AuthorName,
     bool IsActive,
     DateTimeOffset CreatedAt,
-    int SubscriptionsCount);
+    int SubscriptionsCount,
+    string? Description);

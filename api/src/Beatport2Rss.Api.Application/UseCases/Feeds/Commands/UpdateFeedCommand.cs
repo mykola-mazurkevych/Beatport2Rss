@@ -24,8 +24,9 @@ public sealed record UpdateFeedCommand(
     Slug FeedSlug,
     string? Name,
     string? AuthorName,
-    bool UpdateSlug,
-    bool IsActive) :
+    string? Description,
+    bool IsActive,
+    bool UpdateSlug) :
     ICommand<Result<Slug>>, IRequireUser, IRequireFeed, IRequireValidation;
 
 internal sealed class UpdateFeedCommandValidator :
@@ -68,6 +69,7 @@ internal sealed class UpdateFeedCommandHandler(
         feed.UpdateName(feedName);
         feed.UpdateSlug(slug);
         feed.UpdateAuthorName(authorName);
+        feed.UpdateDescription(command.Description);
         feed.UpdateStatus(command.IsActive);
         feedCommandRepository.Update(feed);
 
@@ -78,6 +80,7 @@ internal sealed class UpdateFeedCommandHandler(
             feed.Name.Value,
             feed.Slug.Value,
             feed.AuthorName?.Value,
+            feed.Description,
             feed.Status);
         await integrationEventOutbox.EnqueueAsync(feedUpdated, cancellationToken);
 

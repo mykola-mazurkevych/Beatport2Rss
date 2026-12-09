@@ -17,6 +17,7 @@ public sealed class FeedLifecycleIntegrationEventHandlerTests
         const string name = "Feed";
         const string slug = "feed";
         const string authorName = "Author";
+        const string description = "Feed description";
         var status = FeedStatus.Active;
         var integrationEvent = new FeedCreated(
             Guid.NewGuid(),
@@ -26,6 +27,7 @@ public sealed class FeedLifecycleIntegrationEventHandlerTests
             name,
             slug,
             authorName,
+            description,
             status);
 
         var command = FeedCreatedHandler.Handle(integrationEvent);
@@ -37,6 +39,7 @@ public sealed class FeedLifecycleIntegrationEventHandlerTests
         Assert.Equal(slug, command.Slug);
         Assert.Equal(authorName, command.AuthorName);
         Assert.Equal(status, command.Status);
+        Assert.Equal(description, command.Description);
     }
 
     [Fact]
@@ -46,6 +49,7 @@ public sealed class FeedLifecycleIntegrationEventHandlerTests
         const string name = "Updated";
         const string slug = "updated";
         const string authorName = "Updated Author";
+        const string description = "Updated description";
         var status = FeedStatus.Inactive;
         var integrationEvent = new FeedUpdated(
             Guid.NewGuid(),
@@ -54,6 +58,7 @@ public sealed class FeedLifecycleIntegrationEventHandlerTests
             name,
             slug,
             authorName,
+            description,
             status);
 
         var command = FeedUpdatedHandler.Handle(integrationEvent);
@@ -63,6 +68,7 @@ public sealed class FeedLifecycleIntegrationEventHandlerTests
         Assert.Equal(slug, command.Slug);
         Assert.Equal(authorName, command.AuthorName);
         Assert.Equal(status, command.Status);
+        Assert.Equal(description, command.Description);
     }
 
     [Fact]

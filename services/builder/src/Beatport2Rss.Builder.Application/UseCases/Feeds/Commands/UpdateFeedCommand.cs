@@ -10,6 +10,7 @@ public sealed record UpdateFeedCommand(
     string Name,
     string Slug,
     string? AuthorName,
+    string? Description,
     FeedStatus Status);
 
 public sealed class UpdateFeedCommandHandler(
@@ -29,6 +30,7 @@ public sealed class UpdateFeedCommandHandler(
         feed.UpdateName(FeedName.Create(command.Name));
         feed.UpdateSlug(Slug.Create(command.Slug));
         feed.UpdateAuthorName(command.AuthorName is null ? null : AuthorName.Create(command.AuthorName));
+        feed.UpdateDescription(command.Description);
         feed.UpdateStatus(command.Status);
 
         await unitOfWork.SaveChangesAsync(cancellationToken);

@@ -37,9 +37,9 @@ public sealed class UserDeletionPersistenceTests
         var subscription = Subscription.Create(SubscriptionId.Create(Guid.NewGuid()), now,
             SubscriptionType.Label, SubscriptionName.Create("Label"), BeatportId.Create(42));
         var feed = Feed.Create(FeedId.Create(Guid.NewGuid()), now, user.Id,
-            FeedName.Create("Feed"), Slug.Create("feed"), null, FeedStatus.Active);
+            FeedName.Create("Feed"), Slug.Create("feed"), null, null, FeedStatus.Active);
         var otherFeed = Feed.Create(FeedId.Create(Guid.NewGuid()), now, otherUser.Id,
-            FeedName.Create("Other feed"), Slug.Create("other-feed"), null, FeedStatus.Active);
+            FeedName.Create("Other feed"), Slug.Create("other-feed"), null, null, FeedStatus.Active);
         var tag = Tag.Create(TagId.Create(Guid.NewGuid()), now, user.Id, TagName.Create("Tag"));
         var otherTag = Tag.Create(TagId.Create(Guid.NewGuid()), now, otherUser.Id, TagName.Create("Other tag"));
         feed.AddSubscription(subscription.Id);

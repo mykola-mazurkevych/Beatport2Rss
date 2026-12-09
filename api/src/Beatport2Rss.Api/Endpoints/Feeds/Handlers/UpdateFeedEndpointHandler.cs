@@ -25,8 +25,9 @@ internal static class UpdateFeedEndpointHandler
             slug,
             request.Name,
             request.AuthorName,
-            request.UpdateSlug,
-            request.IsActive);
+            request.Description,
+            request.IsActive,
+            request.UpdateSlug);
         var result = await mediator.Send(command, cancellationToken);
         return result.ToAspNetCoreResult(() => Results.RedirectToRoute(FeedEndpointNames.Get, routeValues: new { slug = result.Value }), context);
     }

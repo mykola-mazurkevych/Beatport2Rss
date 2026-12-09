@@ -32,6 +32,7 @@ internal sealed class FeedImporter(IServiceScopeFactory scopeFactory) :
                 context.DestinationUserId,
                 feedModel.Name,
                 AuthorName: null,
+                Description: null,
                 feedModel.IsActive);
             var result = await SendAsync(command, cancellationToken);
             LogResult(result);

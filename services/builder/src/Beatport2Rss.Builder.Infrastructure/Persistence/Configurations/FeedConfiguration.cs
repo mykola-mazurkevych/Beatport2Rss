@@ -41,6 +41,9 @@ internal sealed class FeedConfiguration :
             .HasMaxLength(AuthorName.MaxLength)
             .IsRequired(false);
 
+        builder.Property(feed => feed.Description)
+            .IsRequired(false);
+
         builder.Property(feed => feed.Status)
             .IsEnum();
 

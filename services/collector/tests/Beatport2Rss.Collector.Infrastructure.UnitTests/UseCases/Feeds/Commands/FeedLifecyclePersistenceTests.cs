@@ -43,7 +43,7 @@ public sealed class FeedLifecyclePersistenceTests
         var createdAt = DateTimeOffset.UtcNow;
         var command = FeedCreatedHandler.Handle(new FeedCreated(
             Guid.NewGuid(), createdAt, Guid.NewGuid(), userId, "Feed", "feed", null,
-            FeedStatus.Active));
+            null, FeedStatus.Active));
         var createFeed = new CreateFeedCommandHandler(feeds, users, unitOfWork.Object);
 
         await Assert.ThrowsAsync<RetryableException>(() => createFeed.HandleAsync(command, token));

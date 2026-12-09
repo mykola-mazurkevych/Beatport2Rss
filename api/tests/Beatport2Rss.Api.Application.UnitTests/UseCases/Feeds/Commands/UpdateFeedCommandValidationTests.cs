@@ -34,7 +34,7 @@ public sealed class UpdateFeedCommandValidationTests
     [MemberData(nameof(NameCases))]
     public async Task UpdateFeed_ValidatesName(string? name, bool valid)
     {
-        var command = new UpdateFeedCommand(UserId.Create(Guid.NewGuid()), Slug.Create("feed"), name, null, false, true);
+        var command = new UpdateFeedCommand(UserId.Create(Guid.NewGuid()), Slug.Create("feed"), name, null, null, true, false);
         var result = await ValidationTestServices.SendCommand(command, Result.Ok(Slug.Create("feed")));
 
         Assert.Equal(valid, result.IsSuccess);
@@ -49,7 +49,7 @@ public sealed class UpdateFeedCommandValidationTests
     [MemberData(nameof(AuthorCases))]
     public async Task UpdateFeed_ValidatesOptionalAuthorName(string? author, bool valid)
     {
-        var command = new UpdateFeedCommand(UserId.Create(Guid.NewGuid()), Slug.Create("feed"), "Feed", author, false, true);
+        var command = new UpdateFeedCommand(UserId.Create(Guid.NewGuid()), Slug.Create("feed"), "Feed", author, null, true, false);
         var result = await ValidationTestServices.SendCommand(command, Result.Ok(Slug.Create("feed")));
 
         Assert.Equal(valid, result.IsSuccess);
@@ -58,5 +58,21 @@ public sealed class UpdateFeedCommandValidationTests
             var error = Assert.IsType<ValidationError>(Assert.Single(result.Errors));
             Assert.NotEmpty(Assert.IsType<string[]>(error.Metadata["AuthorName"]));
         }
+    }
+
+    [Fact]
+    public async Task UpdateFeed_AllowsLongDescription()
+    {
+        var command = new UpdateFeedCommand(
+            UserId.Create(Guid.NewGuid()),
+            Slug.Create("feed"),
+            "Feed",
+            null,
+            new string('d', 10_000),
+            true,
+            false);
+        var result = await ValidationTestServices.SendCommand(command, Result.Ok(Slug.Create("feed")));
+
+        Assert.True(result.IsSuccess);
     }
 }

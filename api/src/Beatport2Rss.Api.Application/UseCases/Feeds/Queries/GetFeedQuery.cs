@@ -30,6 +30,7 @@ internal sealed class GetFeedQueryHandler(
             feedDetails.Name,
             feedDetails.Slug,
             feedDetails.AuthorName,
+            feedDetails.Description,
             feedDetails.IsActive,
             feedDetails.CreatedAt,
             feedDetails.SubscriptionsCount);

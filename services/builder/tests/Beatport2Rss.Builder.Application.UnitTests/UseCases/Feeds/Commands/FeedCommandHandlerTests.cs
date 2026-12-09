@@ -25,6 +25,7 @@ public sealed class FeedCommandHandlerTests
         var feedId = Guid.NewGuid();
         var userId = UserId.Create(Guid.NewGuid());
         var createdAt = DateTimeOffset.UtcNow;
+        const string description = "Feed description";
         var repository = new Mock<IFeedCommandRepository>(MockBehavior.Strict);
         var unitOfWork = new Mock<IUnitOfWork>(MockBehavior.Strict);
         Feed? addedFeed = null;
@@ -44,7 +45,7 @@ public sealed class FeedCommandHandlerTests
             NullLogger<CreateFeedCommand>.Instance);
 
         await handler.Handle(
-            new CreateFeedCommand(feedId, userId.Value, createdAt, "Feed", "feed", authorName, FeedStatus.Active),
+            new CreateFeedCommand(feedId, userId.Value, createdAt, "Feed", "feed", authorName, description, FeedStatus.Active),
             cancellationToken);
 
         Assert.NotNull(addedFeed);
@@ -61,6 +62,7 @@ public sealed class FeedCommandHandlerTests
         {
             Assert.Equal(AuthorName.Create(authorName), addedFeed.AuthorName);
         }
+        Assert.Equal(description, addedFeed.Description);
         Assert.Equal(FeedStatus.Active, addedFeed.Status);
         unitOfWork.Verify(value => value.SaveChangesAsync(cancellationToken), Times.Once);
     }
@@ -80,7 +82,7 @@ public sealed class FeedCommandHandlerTests
             NullLogger<CreateFeedCommand>.Instance);
 
         await handler.Handle(
-            new CreateFeedCommand(Guid.NewGuid(), Guid.NewGuid(), DateTimeOffset.UtcNow, "Feed", "feed", null, FeedStatus.Active),
+            new CreateFeedCommand(Guid.NewGuid(), Guid.NewGuid(), DateTimeOffset.UtcNow, "Feed", "feed", null, null, FeedStatus.Active),
             cancellationToken);
 
         repository.Verify(value => value.AddAsync(It.IsAny<Feed>(), It.IsAny<CancellationToken>()), Times.Never);
@@ -133,12 +135,13 @@ public sealed class FeedCommandHandlerTests
         var handler = new UpdateFeedCommandHandler(repository.Object, unitOfWork.Object);
 
         await handler.Handle(
-            new UpdateFeedCommand(feed.Id.Value, "Updated", "updated", null, FeedStatus.Inactive),
+            new UpdateFeedCommand(feed.Id.Value, "Updated", "updated", null, null, FeedStatus.Inactive),
             cancellationToken);
 
         Assert.Equal(FeedName.Create("Updated"), feed.Name);
         Assert.Equal(Slug.Create("updated"), feed.Slug);
         Assert.Null(feed.AuthorName);
+        Assert.Null(feed.Description);
         Assert.Equal(FeedStatus.Inactive, feed.Status);
         unitOfWork.Verify(value => value.SaveChangesAsync(cancellationToken), Times.Once);
     }
@@ -155,10 +158,11 @@ public sealed class FeedCommandHandlerTests
         var handler = new UpdateFeedCommandHandler(repository.Object, unitOfWork.Object);
 
         await handler.Handle(
-            new UpdateFeedCommand(feed.Id.Value, "Updated", "updated", "New Author", FeedStatus.Active),
+            new UpdateFeedCommand(feed.Id.Value, "Updated", "updated", "New Author", "Updated description", FeedStatus.Active),
             cancellationToken);
 
         Assert.Equal(AuthorName.Create("New Author"), feed.AuthorName);
+        Assert.Equal("Updated description", feed.Description);
         unitOfWork.Verify(value => value.SaveChangesAsync(cancellationToken), Times.Once);
     }
 
@@ -173,7 +177,7 @@ public sealed class FeedCommandHandlerTests
         var handler = new UpdateFeedCommandHandler(repository.Object, unitOfWork.Object);
 
         await handler.Handle(
-            new UpdateFeedCommand(Guid.NewGuid(), "Updated", "updated", "Author", FeedStatus.Inactive),
+            new UpdateFeedCommand(Guid.NewGuid(), "Updated", "updated", "Author", null, FeedStatus.Inactive),
             cancellationToken);
 
         unitOfWork.Verify(value => value.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
@@ -187,5 +191,6 @@ public sealed class FeedCommandHandlerTests
             FeedName.Create("Feed"),
             Slug.Create("feed"),
             AuthorName.Create("Original Author"),
+            "Original description",
             FeedStatus.Active);
 }

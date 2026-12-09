@@ -63,7 +63,7 @@ public sealed class UserLifecycleCommandHandlerTests
             Mock.Of<ITagCommandRepository>(), users, unitOfWork.Object);
 
         await Assert.ThrowsAsync<RetryableException>(() => createFeed.Handle(
-            new CreateFeedCommand(Guid.NewGuid(), Guid.NewGuid(), DateTimeOffset.UtcNow, "Feed", "feed", null, FeedStatus.Active), token));
+            new CreateFeedCommand(Guid.NewGuid(), Guid.NewGuid(), DateTimeOffset.UtcNow, "Feed", "feed", null, null, FeedStatus.Active), token));
         await Assert.ThrowsAsync<RetryableException>(() => createTag.HandleAsync(
             new CreateTagCommand(Guid.NewGuid(), Guid.NewGuid(), DateTimeOffset.UtcNow, "Tag"), token));
 

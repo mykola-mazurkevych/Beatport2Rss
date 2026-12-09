@@ -10,5 +10,6 @@ public static class FeedUpdatedHandler
             feedUpdated.Name,
             feedUpdated.Slug,
             feedUpdated.AuthorName,
+            feedUpdated.Description,
             feedUpdated.Status);
 }

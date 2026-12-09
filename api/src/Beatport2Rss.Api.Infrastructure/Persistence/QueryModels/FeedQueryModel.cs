@@ -13,5 +13,6 @@ internal sealed record FeedQueryModel(
     Slug Slug,
     AuthorName? AuthorName,
     bool IsActive,
-    int SubscriptionsCount) :
+    int SubscriptionsCount,
+    string? Description) :
     IQueryModel<FeedId>;

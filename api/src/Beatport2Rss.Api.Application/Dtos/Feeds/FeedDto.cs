@@ -8,6 +8,7 @@ public sealed record FeedDto(
     FeedName Name,
     Slug Slug,
     AuthorName? AuthorName,
+    string? Description,
     bool IsActive,
     DateTimeOffset CreatedAt,
     int SubscriptionsCount);

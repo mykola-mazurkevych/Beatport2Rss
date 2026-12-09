@@ -10,5 +10,6 @@ public sealed record FeedUpdated(
     string Name,
     string Slug,
     string? AuthorName,
+    string? Description,
     FeedStatus Status) :
     IIntegrationEvent;

@@ -17,6 +17,7 @@ public sealed record CreateFeedCommand(
     string Name,
     string Slug,
     string? AuthorName,
+    string? Description,
     FeedStatus Status);
 
 public sealed class CreateFeedCommandHandler(
@@ -51,6 +52,7 @@ public sealed class CreateFeedCommandHandler(
             FeedName.Create(command.Name),
             Slug.Create(command.Slug),
             command.AuthorName is null ? null : AuthorName.Create(command.AuthorName),
+            command.Description,
             command.Status);
 
         await feedCommandRepository.AddAsync(feed, cancellationToken);

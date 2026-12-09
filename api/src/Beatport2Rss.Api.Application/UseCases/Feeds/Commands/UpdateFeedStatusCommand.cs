@@ -42,6 +42,7 @@ internal sealed class UpdateFeedStatusCommandHandler(
             feed.Name.Value,
             feed.Slug.Value,
             feed.AuthorName?.Value,
+            feed.Description,
             feed.Status);
         await integrationEventOutbox.EnqueueAsync(feedUpdated, cancellationToken);
 
