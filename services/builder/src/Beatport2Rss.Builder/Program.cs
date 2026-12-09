@@ -1,6 +1,6 @@
+using Beatport2Rss.Builder.GrpcServices;
 using Beatport2Rss.Builder.Infrastructure;
 using Beatport2Rss.Builder.Jobs;
-using Beatport2Rss.Builder.Worker.GrpcServices;
 
 var builder = WebApplication.CreateBuilder(args);
 

@@ -8,7 +8,7 @@ using RssFeedService;
 
 using Wolverine;
 
-namespace Beatport2Rss.Builder.Worker.GrpcServices;
+namespace Beatport2Rss.Builder.GrpcServices;
 
 internal sealed class RssFeedGrpcService(
     IMessageBus messageBus) :

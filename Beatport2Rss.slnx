@@ -46,11 +46,11 @@
   <Folder Name="/services/" />
   <Folder Name="/services/builder/" />
   <Folder Name="/services/builder/src/">
+    <Project Path="services/builder/src/Beatport2Rss.Builder/Beatport2Rss.Builder.csproj" />
     <Project Path="services/builder/src/Beatport2Rss.Builder.Application/Beatport2Rss.Builder.Application.csproj" />
     <Project Path="services/builder/src/Beatport2Rss.Builder.Domain/Beatport2Rss.Builder.Domain.csproj" />
     <Project Path="services/builder/src/Beatport2Rss.Builder.Infrastructure/Beatport2Rss.Builder.Infrastructure.csproj" />
     <Project Path="services/builder/src/Beatport2Rss.Builder.Jobs/Beatport2Rss.Builder.Jobs.csproj" />
-    <Project Path="services/builder/src/Beatport2Rss.Builder.Worker/Beatport2Rss.Builder.Worker.csproj" />
   </Folder>
   <Folder Name="/services/builder/tests/">
     <Project Path="services/builder/tests/Beatport2Rss.Builder.Application.UnitTests/Beatport2Rss.Builder.Application.UnitTests.csproj" />

@@ -100,7 +100,7 @@ services:
   builder:
     build:
       context: ..
-      dockerfile: services/builder/src/Beatport2Rss.Builder.Worker/Dockerfile
+      dockerfile: services/builder/src/Beatport2Rss.Builder/Dockerfile
     container_name: builder
     environment:
       - DOTNET_ENVIRONMENT=Production
