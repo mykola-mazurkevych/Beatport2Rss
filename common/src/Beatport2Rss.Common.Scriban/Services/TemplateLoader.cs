@@ -1,4 +1,5 @@
 using Beatport2Rss.Common.Scriban.Interfaces;
+using Beatport2Rss.Common.Scriban.Models;
 
 using Scriban;
 
@@ -7,7 +8,7 @@ namespace Beatport2Rss.Common.Scriban.Services;
 public sealed class TemplateLoader :
     ITemplateLoader
 {
-    public async Task<Template> LoadAsync<TTemplateData>(string sourceFilePath, CancellationToken cancellationToken = default)
+    public async Task<RenderableTemplate> LoadAsync<TTemplateData>(string sourceFilePath, CancellationToken cancellationToken = default)
         where TTemplateData : class
     {
         var resourceStream =
@@ -20,6 +21,6 @@ public sealed class TemplateLoader :
 
         return template.HasErrors
             ? throw new InvalidOperationException($"Template '{sourceFilePath}' is invalid: {string.Join("; ", template.Messages)}")
-            : template;
+            : new RenderableTemplate(template);
     }
 }
