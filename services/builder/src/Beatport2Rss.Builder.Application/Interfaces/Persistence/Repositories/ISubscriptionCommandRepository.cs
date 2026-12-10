@@ -10,6 +10,7 @@ public interface ISubscriptionCommandRepository
 
     Task<Subscription?> FindAsync(SubscriptionId subscriptionId, CancellationToken cancellationToken = default);
 
+    Task<IReadOnlyCollection<Subscription>> FindAllWithTagsAsync(IEnumerable<SubscriptionId> subscriptionIds, CancellationToken cancellationToken = default);
     Task<IEnumerable<Subscription>> FindAllAsync(IEnumerable<BeatportId> beatportIds, CancellationToken cancellationToken = default);
 
     Task<Subscription> AddAsync(Subscription subscription, CancellationToken cancellationToken = default);

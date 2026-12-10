@@ -1,0 +1,14 @@
+<img alt="{{ title }}" src="{{ image_uri }}">
+<div style="font-family: sans-serif;">
+<p>
+<b>Artists:</b> {{ artist_details }}<br>
+<b>Name:</b> {{ release_name }}<br>
+<b>Label:</b> {{ label_name }} {{ label_tags }}<br>
+<b>Catalog:</b> {{ catalog_number }}<br>
+<b>Released:</b> {{ release_date }}<br>
+</p>
+<p><b>Tracklist:</b><br>
+{{ for track in tracks }}{{ track.number }} {{ if track.include_artist_names }}{{ track.artist_names }} - {{ end }}{{ track.name }} ({{ track.mix_name }}) {{ track.tags }} {{ track.length }}<br>
+{{ end }}</p>
+<a href="https://music.youtube.com/search?q={{ encoded_search_query }}">Search on YouTube Music</a>
+</div>
