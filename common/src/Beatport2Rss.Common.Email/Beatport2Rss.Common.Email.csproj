@@ -11,6 +11,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Beatport2Rss.Common.Options\Beatport2Rss.Common.Options.csproj" />
+    <ProjectReference Include="..\Beatport2Rss.Common.Scriban\Beatport2Rss.Common.Scriban.csproj" />
   </ItemGroup>
 
 </Project>

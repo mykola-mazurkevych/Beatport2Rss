@@ -25,6 +25,7 @@ COPY ["common/src/Beatport2Rss.Common.Grpc/Beatport2Rss.Common.Grpc.csproj", "co
 COPY ["common/src/Beatport2Rss.Common.IntegrationEvents/Beatport2Rss.Common.IntegrationEvents.csproj", "common/src/Beatport2Rss.Common.IntegrationEvents/"]
 COPY ["common/src/Beatport2Rss.Common.Miscellaneous/Beatport2Rss.Common.Miscellaneous.csproj", "common/src/Beatport2Rss.Common.Miscellaneous/"]
 COPY ["common/src/Beatport2Rss.Common.Options/Beatport2Rss.Common.Options.csproj", "common/src/Beatport2Rss.Common.Options/"]
+COPY ["common/src/Beatport2Rss.Common.Scriban/Beatport2Rss.Common.Scriban.csproj", "common/src/Beatport2Rss.Common.Scriban/"]
 COPY ["common/src/Beatport2Rss.Common.SharedKernel/Beatport2Rss.Common.SharedKernel.csproj", "common/src/Beatport2Rss.Common.SharedKernel/"]
 COPY ["common/src/Beatport2Rss.Common.Validation/Beatport2Rss.Common.Validation.csproj", "common/src/Beatport2Rss.Common.Validation/"]
 COPY ["common/src/Beatport2Rss.Common.Wolverine/Beatport2Rss.Common.Wolverine.csproj", "common/src/Beatport2Rss.Common.Wolverine/"]

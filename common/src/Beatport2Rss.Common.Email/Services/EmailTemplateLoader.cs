@@ -1,11 +1,10 @@
 using Beatport2Rss.Common.Email.Interfaces;
 using Beatport2Rss.Common.Email.Models;
-
-using Scriban;
+using Beatport2Rss.Common.Scriban.Interfaces;
 
 namespace Beatport2Rss.Common.Email.Services;
 
-internal sealed class EmailTemplateLoader :
+internal sealed class EmailTemplateLoader(ITemplateLoader templateLoader) :
     IEmailTemplateLoader
 {
     public async Task<EmailTemplate> LoadAsync<TEmailData>(CancellationToken cancellationToken = default)
@@ -19,34 +18,13 @@ internal sealed class EmailTemplateLoader :
         }
 
         var templateName = templateType.Name[..^suffix.Length];
+        var resourcePrefix = $"{templateType.Assembly.GetName().Name}.EmailTemplates.{templateName}";
 
         var emailTemplate = new EmailTemplate(
-            Subject: await LoadAsync(templateType, templateName, "subject", cancellationToken),
-            Html: await LoadAsync(templateType, templateName, "html", cancellationToken),
-            Text: await LoadAsync(templateType, templateName, "text", cancellationToken));
+            Subject: await templateLoader.LoadAsync<TEmailData>($"{resourcePrefix}.subject.scriban", cancellationToken),
+            Html: await templateLoader.LoadAsync<TEmailData>($"{resourcePrefix}.html.scriban", cancellationToken),
+            Text: await templateLoader.LoadAsync<TEmailData>($"{resourcePrefix}.text.scriban", cancellationToken));
 
         return emailTemplate;
-    }
-
-    private static async Task<Template> LoadAsync(Type templateType, string templateName, string format, CancellationToken cancellationToken)
-    {
-        var sourceFilePath = $"{templateType.Assembly.GetName().Name}.EmailTemplates.{templateName}.{format}.scriban";
-        await using var stream =
-            templateType.Assembly.GetManifestResourceStream(sourceFilePath) ??
-            throw new InvalidOperationException($"Embedded email template resource '{sourceFilePath}' was not found.");
-
-        using var streamReader = new StreamReader(stream);
-        var streamContent = await streamReader.ReadToEndAsync(cancellationToken);
-
-        return Parse(streamContent, sourceFilePath);
-    }
-
-    private static Template Parse(string source, string sourceFilePath)
-    {
-        var template = Template.Parse(source, sourceFilePath);
-
-        return template.HasErrors
-            ? throw new InvalidOperationException($"Email template '{sourceFilePath}' is invalid: {string.Join("; ", template.Messages)}")
-            : template;
     }
 }

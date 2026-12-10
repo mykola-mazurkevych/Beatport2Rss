@@ -30,6 +30,7 @@
     <Project Path="common/src/Beatport2Rss.Common.IntegrationEvents/Beatport2Rss.Common.IntegrationEvents.csproj" />
     <Project Path="common/src/Beatport2Rss.Common.Miscellaneous/Beatport2Rss.Common.Miscellaneous.csproj" />
     <Project Path="common/src/Beatport2Rss.Common.Options/Beatport2Rss.Common.Options.csproj" />
+    <Project Path="common/src/Beatport2Rss.Common.Scriban/Beatport2Rss.Common.Scriban.csproj" />
     <Project Path="common/src/Beatport2Rss.Common.SharedKernel/Beatport2Rss.Common.SharedKernel.csproj" />
     <Project Path="common/src/Beatport2Rss.Common.Validation/Beatport2Rss.Common.Validation.csproj" />
     <Project Path="common/src/Beatport2Rss.Common.Wolverine/Beatport2Rss.Common.Wolverine.csproj" />
