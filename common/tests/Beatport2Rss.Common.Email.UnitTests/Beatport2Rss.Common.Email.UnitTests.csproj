@@ -11,6 +11,11 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Beatport2Rss.Common.Email\Beatport2Rss.Common.Email.csproj" />
+    <ProjectReference Include="..\..\src\Beatport2Rss.Common.Scriban\Beatport2Rss.Common.Scriban.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Templates\Invalid.scriban" />
   </ItemGroup>
 
 </Project>

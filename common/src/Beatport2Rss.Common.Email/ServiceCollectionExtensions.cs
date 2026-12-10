@@ -2,6 +2,7 @@ using Beatport2Rss.Common.Email.Interfaces;
 using Beatport2Rss.Common.Email.Options;
 using Beatport2Rss.Common.Email.Services;
 using Beatport2Rss.Common.Options;
+using Beatport2Rss.Common.Scriban;
 
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -19,6 +20,7 @@ public static class ServiceCollectionExtensions
             services
                 .ConfigureOptions(configuration)
                 .AddResend()
+                .AddTemplateLoader()
                 .AddTransient<IEmailClient, ResendEmailClient>()
                 .AddTransient<IEmailSender, EmailSender>()
                 .AddTransient<IEmailTemplateLoader, EmailTemplateLoader>()

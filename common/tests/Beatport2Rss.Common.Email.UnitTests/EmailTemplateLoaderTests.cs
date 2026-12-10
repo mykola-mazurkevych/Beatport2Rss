@@ -1,5 +1,8 @@
+// ReSharper disable ClassNeverInstantiated.Local
+
 using Beatport2Rss.Common.Email.Models;
 using Beatport2Rss.Common.Email.Services;
+using Beatport2Rss.Common.Scriban.Services;
 
 using Xunit;
 
@@ -11,7 +14,7 @@ public sealed class EmailTemplateLoaderTests
     public async Task LoadAsync_RejectsTypeWithoutEmailDataSuffix()
     {
         var exception = await Assert.ThrowsAsync<InvalidOperationException>(
-            () => new EmailTemplateLoader().LoadAsync<InvalidTemplate>(TestContext.Current.CancellationToken));
+            () => new EmailTemplateLoader(new TemplateLoader()).LoadAsync<InvalidTemplate>(TestContext.Current.CancellationToken));
 
         Assert.Contains("EmailData", exception.Message, StringComparison.Ordinal);
     }
@@ -20,7 +23,7 @@ public sealed class EmailTemplateLoaderTests
     public async Task LoadAsync_ReportsMissingResource()
     {
         var exception = await Assert.ThrowsAsync<InvalidOperationException>(
-            () => new EmailTemplateLoader().LoadAsync<MissingEmailData>(TestContext.Current.CancellationToken));
+            () => new EmailTemplateLoader(new TemplateLoader()).LoadAsync<MissingEmailData>(TestContext.Current.CancellationToken));
 
         Assert.Contains("EmailTemplates.Missing.subject.scriban", exception.Message, StringComparison.Ordinal);
     }
