@@ -41,7 +41,8 @@ public static class ServiceCollectionExtensions
                 .AddMessaging(configuration)
                 .AddMiscellaneous()
                 .AddPersistence(configuration)
-                .AddServices();
+                .AddServices()
+                .AddTemplateLoader();
 
         public IServiceCollection AddMigrator(IConfiguration configuration) =>
             services
@@ -100,7 +101,6 @@ public static class ServiceCollectionExtensions
 
         private IServiceCollection AddServices() =>
             services
-                .AddTemplateLoader()
                 .AddTransient<IRssFeedDocumentContentGenerator, RssFeedDocumentContentGenerator>();
 
         private IServiceCollection ConfigureOptions(IConfiguration configuration) =>

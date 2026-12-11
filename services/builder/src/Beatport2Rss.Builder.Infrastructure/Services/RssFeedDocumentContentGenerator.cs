@@ -69,7 +69,6 @@ internal sealed class RssFeedDocumentContentGenerator(
         IEnumerable<Tag> tags,
         CancellationToken cancellationToken)
     {
-        var feedSubscriptionIds = feed.Subscriptions.Select(subscription => subscription.SubscriptionId).ToHashSet().AsReadOnly();
         var subscriptionsMap = subscriptions.ToDictionary(subscription => subscription.Id).AsReadOnly();
         var tagsMap = tags.ToDictionary(tag => tag.Id).AsReadOnly();
 
@@ -80,7 +79,7 @@ internal sealed class RssFeedDocumentContentGenerator(
         foreach (var release in releases)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var syndicationItem = BuildSyndicationItem(template, feed, feedSubscriptionIds, subscriptionsMap, tagsMap, release);
+            var syndicationItem = BuildSyndicationItem(template, feed, subscriptionsMap, tagsMap, release);
             syndicationItems.Add(syndicationItem);
         }
 
@@ -90,106 +89,61 @@ internal sealed class RssFeedDocumentContentGenerator(
     private static SyndicationItem BuildSyndicationItem(
         RenderableTemplate template,
         Feed feed,
-        IReadOnlySet<SubscriptionId> feedSubscriptionIds,
-        IReadOnlyDictionary<SubscriptionId, Subscription> subscriptionsMap,
-        IReadOnlyDictionary<TagId, Tag> tagsMap,
+        ReadOnlyDictionary<SubscriptionId, Subscription> subscriptionsMap,
+        ReadOnlyDictionary<TagId, Tag> tagsMap,
         Release release)
     {
-        var displayArtistName = GetDisplayArtistName(release.Tracks, subscriptionsMap);
-        var title = $"{displayArtistName} - {release.Name.Value}";
-        var html = BuildHtmlContent(template, release, title, displayArtistName, subscriptionsMap, tagsMap);
+        var releaseArtist = release.GetReleaseArtists(subscriptionsMap);
+        var htmlContent = BuildHtmlContent(template, release, releaseArtist, subscriptionsMap, tagsMap);
         var item = new SyndicationItem
         {
             Id = $"{feed.Id}/{release.Id}",
-            Title = new TextSyndicationContent(title),
-            Content = SyndicationContent.CreateHtmlContent(html),
+            Title = new TextSyndicationContent(release.GetTitle(subscriptionsMap)),
+            Content = SyndicationContent.CreateHtmlContent(htmlContent),
             PublishDate = release.CreatedAt,
         };
-        item.ElementExtensions.Add(new XElement(
-            XName.Get("thumbnail", "http://search.yahoo.com/mrss/"),
-            new XAttribute("url", release.ImageUri.AbsoluteUri)));
+        item.ElementExtensions.Add(new XElement(XName.Get("thumbnail", "http://search.yahoo.com/mrss/"), new XAttribute("url", release.ImageUri.AbsoluteUri)));
         item.Links.Add(SyndicationLink.CreateAlternateLink(release.BeatportUri));
 
-        var categorySubscriptionIds = release.Artists
-            .Select(artist => artist.ArtistId)
-            .Append(release.LabelId)
-            .Where(feedSubscriptionIds.Contains)
-            .Distinct();
-        foreach (var subscriptionId in categorySubscriptionIds)
+        foreach (var subscription in release.GetFeedSubscriptions(feed, subscriptionsMap))
         {
-            var subscription = GetSubscription(subscriptionsMap, subscriptionId);
             item.Categories.Add(new SyndicationCategory(subscription.Name.Value));
         }
 
         return item;
     }
 
-    private static string GetDisplayArtistName(
-        IReadOnlyCollection<Track> tracks,
-        IReadOnlyDictionary<SubscriptionId, Subscription> subscriptionsById)
-    {
-        var orderedTracks = tracks
-            .OrderBy(track => track.Number)
-            .ToArray();
-        if (orderedTracks.Length == 0)
-        {
-            throw new InvalidOperationException("Release has no tracks.");
-        }
-
-        var commonArtistIds = orderedTracks[0].Artists
-            .Where(artist => artist.Type == ArtistType.Artist)
-            .Select(artist => artist.ArtistId)
-            .ToHashSet();
-        foreach (var track in orderedTracks.Skip(1))
-        {
-            var trackArtistIds = track.Artists
-                .Where(artist => artist.Type == ArtistType.Artist)
-                .Select(artist => artist.ArtistId);
-            commonArtistIds.IntersectWith(trackArtistIds);
-        }
-
-        var commonArtistNames = commonArtistIds
-            .Select(artistId => GetSubscription(subscriptionsById, artistId).Name.Value)
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .Order(StringComparer.OrdinalIgnoreCase);
-
-        return commonArtistIds.Count == 0
-            ? "VA"
-            : string.Join(", ", commonArtistNames);
-    }
-
     private static string BuildHtmlContent(
         RenderableTemplate template,
         Release release,
-        string title,
-        string displayArtistName,
-        IReadOnlyDictionary<SubscriptionId, Subscription> subscriptionsById,
-        IReadOnlyDictionary<TagId, Tag> tagsById)
+        string releaseArtist,
+        ReadOnlyDictionary<SubscriptionId, Subscription> subscriptionsMap,
+        ReadOnlyDictionary<TagId, Tag> tagsById)
     {
-        var label = GetSubscription(subscriptionsById, release.LabelId, SubscriptionType.Label);
+        var label = subscriptionsMap[release.LabelId];
         var releaseArtists = release.Artists
-            .Select(artist => (artist.Type, Subscription: GetArtistSubscription(subscriptionsById, artist.ArtistId, artist.Type)))
+            .Select(artist => (artist.Type, Subscription: subscriptionsMap[artist.ArtistId]))
             .ToArray();
         var includeTrackArtistNames = releaseArtists
             .Any(artist => artist.Type == ArtistType.Artist &&
                 release.Tracks.Any(track => track.Artists.All(trackArtist => trackArtist.ArtistId != artist.Subscription.Id)));
         var artistDetails = releaseArtists
             .Where(artist => artist.Type == ArtistType.Artist)
-            .Select(artist => $"{WebUtility.HtmlEncode(artist.Subscription.Name.Value)} {FormatTags([artist.Subscription], tagsById)}".Trim());
+            .Select(artist => $"{WebUtility.HtmlEncode(artist.Subscription.Name.Value)} {artist.Subscription.FormatTags(tagsById)}".Trim());
         var releaseDate = release.ReleaseDate.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture);
-        var searchQuery = $"{(displayArtistName == "VA" ? string.Empty : displayArtistName)} {release.Name.Value}".Trim();
+        var searchQuery = $"{(releaseArtist == ReleaseExtensions.VariousArtists ? string.Empty : releaseArtist)} {release.Name.Value}".Trim();
         var encodedSearchQuery = WebUtility.HtmlEncode(WebUtility.UrlEncode(searchQuery));
 
         var templateData = new RssFeedHtmlData(
-            Title: WebUtility.HtmlEncode(title),
+            Title: WebUtility.HtmlEncode(release.GetTitle(subscriptionsMap)),
             ImageUri: WebUtility.HtmlEncode(release.ImageUri.ToString()),
             ArtistDetails: string.Join(", ", artistDetails),
             ReleaseName: WebUtility.HtmlEncode(release.Name.Value),
             LabelName: WebUtility.HtmlEncode(label.Name.Value),
-            LabelTags: FormatTags([label], tagsById),
+            LabelTags: label.FormatTags(tagsById),
             CatalogNumber: WebUtility.HtmlEncode(release.CatalogNumber.Value),
             ReleaseDate: releaseDate,
-            Tracks: BuildTracklist(release.Tracks, includeTrackArtistNames, subscriptionsById, tagsById),
+            Tracks: BuildTracklist(release.Tracks, includeTrackArtistNames, subscriptionsMap, tagsById),
             EncodedSearchQuery: encodedSearchQuery);
 
         return template.Render(templateData);
@@ -198,14 +152,14 @@ internal sealed class RssFeedDocumentContentGenerator(
     private static ReadOnlyCollection<RssFeedTrackHtmlData> BuildTracklist(
         IReadOnlyCollection<Track> tracks,
         bool includeTrackArtistNames,
-        IReadOnlyDictionary<SubscriptionId, Subscription> subscriptionsById,
-        IReadOnlyDictionary<TagId, Tag> tagsById)
+        ReadOnlyDictionary<SubscriptionId, Subscription> subscriptionsById,
+        ReadOnlyDictionary<TagId, Tag> tagsById)
     {
         List<RssFeedTrackHtmlData> tracklist = [];
         foreach (var track in tracks.OrderBy(track => track.Number))
         {
             var trackArtists = track.Artists
-                .Select(artist => (artist.Type, Subscription: GetSubscription(subscriptionsById, artist.ArtistId)))
+                .Select(artist => (artist.Type, Subscription: subscriptionsById[artist.ArtistId]))
                 .ToArray();
             var trackArtistNames = includeTrackArtistNames
                 ? string.Join(", ", trackArtists
@@ -217,7 +171,7 @@ internal sealed class RssFeedDocumentContentGenerator(
             var trackTags = trackArtists
                 .Where(artist => artist.Type == ArtistType.Remixer || (includeTrackArtistNames && artist.Type == ArtistType.Artist))
                 .Select(artist => artist.Subscription);
-            var formattedTags = FormatTags(trackTags, tagsById);
+            var formattedTags = trackTags.FormatTags(tagsById);
             var formattedLength = track.Length.Hours == 0
                 ? track.Length.ToString(@"mm\:ss", CultureInfo.InvariantCulture)
                 : track.Length.ToString("c", CultureInfo.InvariantCulture);
@@ -232,51 +186,6 @@ internal sealed class RssFeedDocumentContentGenerator(
         }
 
         return tracklist.AsReadOnly();
-    }
-
-    private static Subscription GetSubscription(
-        IReadOnlyDictionary<SubscriptionId, Subscription> subscriptionsById,
-        SubscriptionId subscriptionId,
-        SubscriptionType? expectedType = null)
-    {
-        if (!subscriptionsById.TryGetValue(subscriptionId, out var subscription))
-        {
-            throw new InvalidOperationException($"Subscription {subscriptionId} is missing.");
-        }
-
-        if (expectedType is not null && subscription.Type != expectedType)
-        {
-            throw new InvalidOperationException($"Subscription {subscriptionId} must be of type {expectedType}.");
-        }
-
-        return subscription;
-    }
-
-    private static Subscription GetArtistSubscription(
-        IReadOnlyDictionary<SubscriptionId, Subscription> subscriptionsById,
-        SubscriptionId artistId,
-        ArtistType type)
-    {
-        if (type is not (ArtistType.Artist or ArtistType.Remixer))
-        {
-            throw new InvalidOperationException($"Artist {artistId} has an invalid type {type}.");
-        }
-
-        return GetSubscription(subscriptionsById, artistId, SubscriptionType.Artist);
-    }
-
-    private static string FormatTags(IEnumerable<Subscription> subscriptions, IReadOnlyDictionary<TagId, Tag> tagsById)
-    {
-        var formattedTags = subscriptions
-            .SelectMany(subscription => subscription.Tags)
-            .Select(subscriptionTag => subscriptionTag.TagId)
-            .Where(tagsById.ContainsKey)
-            .Select(tagId => tagsById[tagId].Name.Value)
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .Order(StringComparer.OrdinalIgnoreCase)
-            .Select(name => $"[{WebUtility.HtmlEncode(name)}]");
-
-        return string.Join(", ", formattedTags);
     }
 
     private sealed record RssFeedHtmlData(
