@@ -1,0 +1,8 @@
+services:
+  postgres:
+    image: postgres:18.7
+
+volumes:
+  postgresql-data:
+    name: ${POSTGRES_18_VOLUME:-beatport2rss_postgresql-data}
+    external: true

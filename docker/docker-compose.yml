@@ -12,7 +12,7 @@ x-migrator: &migrator
 
 services:
   postgres:
-    image: postgres:18.7
+    image: postgres:19.0
     container_name: postgresql
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
@@ -237,5 +237,6 @@ services:
 
 volumes:
   postgresql-data:
+    name: ${POSTGRES_19_VOLUME:-beatport2rss_postgresql-19-data}
   rabbitmq-data:
   interceptor-cache:
