@@ -13,6 +13,8 @@ jobs:
   build:
     name: Build and test
     runs-on: ubuntu-latest
+    env:
+      BUILD_CONFIGURATION: ${{ github.event_name == 'pull_request' && 'Debug' || 'Release' }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -26,8 +28,8 @@ jobs:
         run: dotnet restore Beatport2Rss.slnx
 
       - name: Build
-        run: dotnet build Beatport2Rss.slnx --configuration Debug --no-restore
+        run: dotnet build Beatport2Rss.slnx --configuration "$BUILD_CONFIGURATION" --no-restore
 
       - name: Test
         if: github.event_name == 'pull_request'
-        run: dotnet test --solution Beatport2Rss.slnx --configuration Debug --no-build
+        run: dotnet test --solution Beatport2Rss.slnx --configuration "$BUILD_CONFIGURATION" --no-build

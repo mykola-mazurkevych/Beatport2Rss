@@ -186,7 +186,7 @@ dotnet build Beatport2Rss.slnx --configuration Debug --no-restore
 dotnet test --solution Beatport2Rss.slnx --configuration Debug --no-build
 ```
 
-GitHub Actions runs all three commands for pull requests targeting `main`. Pushes to `main` run restore and build only.
+GitHub Actions runs all three commands for pull requests targeting `main`. Pushes to `main` restore dependencies and build in Release without running tests.
 
 The API confirmation and activation tests and Collector persistence tests use Testcontainers to start temporary PostgreSQL 18.7 containers. Docker must be available; these tests fail rather than skip if the containers cannot start. They create isolated test databases and check concurrent confirmations, rollback, repository matching, stale activation writes, and Collector message persistence. The confirmation tests use a transactional test outbox, not RabbitMQ or the production Wolverine outbox.
 
