@@ -131,7 +131,7 @@ Run the upgrade from the `docker` directory using the included Compose overrides
 - `postgres-19.yml` selects a separate volume named `beatport2rss_postgresql-19-data`. Confirm that the target volume is fresh before restoring. After migration, always include `-f docker-compose.yml -f postgres-19.yml` when starting or recreating the stack. Keep the same `POSTGRES_19_VOLUME` value if you customized it.
 - `postgres-restore.yml` is used only for initial setup. Set `POSTGRES_UPGRADE_USER` to a temporary superuser name absent from the source cluster and set `POSTGRES_UPGRADE_PASSWORD` to a unique password in your shell environment.
 
-Stop the application services and suspend any external database writers. Start 18.7 on its existing volume and dump the cluster, including all databases and roles. Run the following in PowerShell and stop if any command fails. Use a protected backup location outside the repository in place of `BACKUP_PATH` because the dump can contain password hashes and application data.
+Stop the application services and suspend any external database writers. Start 18.7 on its existing volume and dump the cluster, including all databases and roles. Run the following in PowerShell 7.3 or newer, first setting `$PSNativeCommandArgumentPassing = 'Standard'`, and stop if any command fails. Use a protected backup location outside the repository in place of `BACKUP_PATH` because the dump can contain password hashes and application data.
 
 ```powershell
 docker compose stop api builder collector
