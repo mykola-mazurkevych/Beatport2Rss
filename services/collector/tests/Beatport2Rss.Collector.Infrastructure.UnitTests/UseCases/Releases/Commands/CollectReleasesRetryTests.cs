@@ -96,7 +96,7 @@ public sealed class CollectReleasesRetryTests(PostgresFixture postgres)
     {
         await using var database = await IsolatedPostgresDatabase.CreateAsync(postgres.ConnectionString);
         var race = new SubscriptionCreationRace();
-        var client = new Mock<IBeatportClient>();
+        var client = CreateClientWithTracks();
         client.Setup(value => value.SearchForIdsAsync<BeatportReleaseDto>(
                 It.IsAny<IReadOnlyDictionary<string, string?>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Ok<IReadOnlyCollection<int>>([1]));
@@ -245,7 +245,7 @@ public sealed class CollectReleasesRetryTests(PostgresFixture postgres)
     [InlineData(2)]
     public async Task RetriesWholeSubscriptionWithoutRetainingPartialAttempt(int failureType)
     {
-        var client = new Mock<IBeatportClient>();
+        var client = CreateClientWithTracks();
         client.Setup(value => value.SearchForIdsAsync<BeatportReleaseDto>(
                 It.IsAny<IReadOnlyDictionary<string, string?>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Ok<IReadOnlyCollection<int>>([1, 2]));
@@ -433,7 +433,19 @@ public sealed class CollectReleasesRetryTests(PostgresFixture postgres)
     private static BeatportReleaseDto CreateRelease(int id) =>
         new(id, $"release-{id}", [], [], new BeatportReleaseLabelDto(10, "label"), "catalog",
             "release", null, new DateOnly(2026, 11, 12), new DateOnly(2026, 11, 12),
-            new BeatportImageDto(new Uri("https://example.com/image")), 0, []);
+            new BeatportImageDto(new Uri("https://example.com/image")), 1,
+            [new Uri($"https://api.beatport.com/v4/catalog/tracks/{100 + id}/")]);
+
+    private static Mock<IBeatportClient> CreateClientWithTracks()
+    {
+        var client = new Mock<IBeatportClient>();
+        client.Setup(value => value.GetAsync<BeatportTrackDto>(It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((int id, CancellationToken _) =>
+                Result.Ok<BeatportTrackDto?>(new BeatportTrackDto(
+                    id, $"track-{id}", 1, "Track", "Original Mix", 120_000,
+                    new Uri("https://example.com/sample"), new BeatportGenreDto(5, "house", "House"), [], [])));
+        return client;
+    }
 
     private sealed class TestClock : IClock
     {
