@@ -1,0 +1,3 @@
+volumes:
+  postgresql-data:
+    name: ${POSTGRES_19_VOLUME:-beatport2rss_postgresql-19-data}
