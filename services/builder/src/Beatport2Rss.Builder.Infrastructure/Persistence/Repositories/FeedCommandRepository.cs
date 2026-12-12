@@ -13,10 +13,10 @@ internal sealed class FeedCommandRepository(DbSet<Feed> feeds) :
 {
     private readonly DbSet<Feed> _feeds = feeds;
 
-    public Task<Feed> LoadWithSubscriptionsAsync(FeedId feedId, CancellationToken cancellationToken = default) =>
+    public Task<Feed?> FindWithSubscriptionsAsync(FeedId feedId, CancellationToken cancellationToken = default) =>
         _feeds
             .Include(feed => feed.Subscriptions)
-            .SingleAsync(
+            .SingleOrDefaultAsync(
                 feed => feed.Id == feedId,
                 cancellationToken);
 

@@ -8,7 +8,7 @@ public interface IFeedCommandRepository
     Task<bool> ExistsAsync(FeedId feedId, CancellationToken cancellationToken = default);
 
     Task<Feed?> FindAsync(FeedId feedId, CancellationToken cancellationToken = default);
-    Task<Feed> LoadWithSubscriptionsAsync(FeedId feedId, CancellationToken cancellationToken = default);
+    Task<Feed?> FindWithSubscriptionsAsync(FeedId feedId, CancellationToken cancellationToken = default);
 
     Task<IEnumerable<FeedId>> FindAllFeedIdsAsync(CancellationToken cancellationToken = default);
 

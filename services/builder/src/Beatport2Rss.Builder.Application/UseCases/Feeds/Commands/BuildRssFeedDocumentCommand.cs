@@ -26,7 +26,12 @@ public sealed class BuildRssFeedDocumentCommandHandler(
         CancellationToken cancellationToken = default)
     {
         var feedId = FeedId.Create(command.FeedId);
-        var feed = await feedCommandRepository.LoadWithSubscriptionsAsync(feedId, cancellationToken);
+        var feed = await feedCommandRepository.FindWithSubscriptionsAsync(feedId, cancellationToken);
+
+        if (feed is null)
+        {
+            return;
+        }
 
         var subscriptionIds = feed.Subscriptions
             .Select(feedSubscription => feedSubscription.SubscriptionId)

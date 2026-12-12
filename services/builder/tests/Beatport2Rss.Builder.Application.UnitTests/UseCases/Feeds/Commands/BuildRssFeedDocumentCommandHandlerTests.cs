@@ -60,7 +60,7 @@ public sealed class BuildRssFeedDocumentCommandHandlerTests
         Subscription[] subscriptions = [artist, remixer, label];
         Tag[] tags = [visibleTag];
         var feeds = new Mock<IFeedCommandRepository>(MockBehavior.Strict);
-        feeds.Setup(value => value.LoadWithSubscriptionsAsync(feed.Id, cancellationToken)).ReturnsAsync(feed);
+        feeds.Setup(value => value.FindWithSubscriptionsAsync(feed.Id, cancellationToken)).ReturnsAsync(feed);
         var releaseRepository = new Mock<IReleaseCommandRepository>(MockBehavior.Strict);
         releaseRepository.Setup(value => value.FindAllAsync(
                 It.Is<IReadOnlyCollection<SubscriptionId>>(ids => ids.Count == 1 && ids.Contains(artist.Id)), cancellationToken))
