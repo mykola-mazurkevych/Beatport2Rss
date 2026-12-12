@@ -119,7 +119,8 @@ public sealed class CollectReleasesCommandHandler(
                 var beatportTracks = beatportTracksResult.Value ?? [];
                 if (beatportTracks.Count == 0)
                 {
-                    return Result.Fail($"Beatport release {releaseBeatportId} has no tracks.");
+                    CollectReleasesCommandLoggerMessages.BeatportReleaseHasNoTracks(logger, releaseBeatportId.Value);
+                    continue;
                 }
 
                 var processSubscriptionsResult = await ProcessSubscriptionsAsync(beatportRelease, beatportTracks, cancellationToken);
@@ -290,4 +291,6 @@ internal static partial class CollectReleasesCommandLoggerMessages
     [LoggerMessage(Level = LogLevel.Information, Message = "Subscription {SubscriptionId} is no longer available for collection")]
     public static partial void SubscriptionUnavailable(ILogger logger, Guid subscriptionId);
 
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Beatport release {BeatportId} has no tracks.")]
+    public static partial void BeatportReleaseHasNoTracks(ILogger logger, int beatportId);
 }

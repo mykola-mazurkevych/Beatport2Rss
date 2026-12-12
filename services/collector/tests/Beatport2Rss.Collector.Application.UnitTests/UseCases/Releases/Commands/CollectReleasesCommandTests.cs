@@ -152,8 +152,7 @@ public sealed class CollectReleasesCommandTests
         var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             handler.HandleAsync(new CollectReleasesCommand(subscription.Id.Value), cancellationToken));
 
-        var expectedMessage = stageReleaseBeforeFailure ? "Missing release" : "Beatport release 1 has no tracks.";
-        Assert.Contains(expectedMessage, exception.Message, StringComparison.Ordinal);
+        Assert.Contains("Missing release", exception.Message, StringComparison.Ordinal);
         var expectedStagedCount = stageReleaseBeforeFailure ? 1 : 0;
         releases.Verify(value => value.AddAsync(It.IsAny<Release>(), cancellationToken), Times.Exactly(expectedStagedCount));
         outbox.Verify(value => value.EnqueueAsync(It.IsAny<ReleaseCollected>(), cancellationToken), Times.Exactly(expectedStagedCount));

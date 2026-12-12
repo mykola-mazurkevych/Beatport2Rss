@@ -104,6 +104,7 @@ services:
     container_name: builder
     environment:
       - DOTNET_ENVIRONMENT=Production
+      - RssFeedOptions__Website=${RSS_FEED_WEBSITE:?Set RSS_FEED_WEBSITE to the public website URL}
       - ConnectionStrings__BuilderDbContext=${BUILDER_DB_CONNECTION};GSS Encryption Mode=Disable
       - RabbitMQOptions__HostName=${RABBITMQ_HOSTNAME}
       - RabbitMQOptions__Port=${RABBITMQ_PORT}
@@ -112,7 +113,7 @@ services:
       - RabbitMQOptions__VirtualHost=${RABBITMQ_VIRTUAL_HOST}
       - BuilderJobOptions__ReleasesRetentionInDays=${BUILDER_RELEASES_RETENTION_IN_DAYS}
       - BuilderJobOptions__DeleteStaleReleasesCronSchedule=${BUILDER_DELETE_STALE_RELEASES_CRON}
-      - BuilderJobOptions__BuildRSSFeedJobCronSchedule=${BUILDER_BUILD_RSS_FEED_CRON}
+      - BuilderJobOptions__BuildRssFeedJobCronSchedule=${BUILDER_BUILD_RSS_FEED_CRON}
     expose:
       - "5000"
     ports:

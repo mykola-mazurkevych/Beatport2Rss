@@ -1,15 +1,15 @@
 # Beatport2Rss
 
-Beatport2Rss is a .NET project for collecting Beatport releases for followed artists and labels. Its goal is to make these releases available as RSS feeds. The project is under active development: account, feed, and subscription management, scheduled collection, and release processing are implemented, while RSS document generation is still in development.
+Beatport2Rss is a .NET project for collecting Beatport releases for followed artists and labels and making these releases available as RSS feeds. The project is under active development: account, feed, and subscription management, scheduled collection, release processing, and scheduled RSS document generation are implemented.
 
 ## Current status
 
 - **API:** versioned REST API for users and sessions, feeds, subscriptions, and tags.
 - **Plans:** the public `/plans` page lists visible user plans and their limits using the anonymous, cursor-paginated `GET /user-plans` API. Hidden plans are not returned; pricing is not yet available.
 - **Collector:** scheduled worker that retrieves releases from Beatport and publishes collected release events.
-- **Builder:** processes release and management events and stores the corresponding data; it also removes stale releases.
+- **Builder:** processes release and management events, stores the corresponding data, generates RSS documents on a schedule, and removes stale releases.
 - **Token interceptor:** gRPC service used by workers to obtain Beatport access tokens.
-- **RSS output:** the API exposes stored RSS documents at `/feeds/{slug}/rss`; scheduled RSS document generation is still in development.
+- **RSS output:** the API exposes stored RSS documents at `/feeds/{slug}/rss`.
 
 ## API versioning
 
@@ -79,6 +79,14 @@ Copy-Item .env.example .env
 ```
 
 Update `docker/.env` with your Beatport credentials and secure values for the database, RabbitMQ, JWT, and Resend settings. Do not commit this file; local `.env` files are ignored by Git.
+
+### RSS generation
+
+Set `RSS_FEED_WEBSITE` to the public absolute HTTP(S) website URL used by the RSS channel link. The local default is `http://localhost:8081/`; update it when changing `WEB_PORT` or deploying publicly. Do not use the internal Compose service address.
+
+Compose passes this value to Builder as `RssFeedOptions__Website`. Outside Docker, configure `RssFeedOptions:Website` through configuration or that environment variable; development settings provide the same local default. Missing or invalid production configuration prevents startup.
+
+`BUILDER_BUILD_RSS_FEED_CRON` controls the Quartz job that dispatches document generation for all feeds (hourly by default). The per-feed handler creates or updates the stored XML; changes become visible after a successful generation. `BUILDER_DELETE_STALE_RELEASES_CRON` controls release cleanup separately.
 
 ### Email confirmation
 
