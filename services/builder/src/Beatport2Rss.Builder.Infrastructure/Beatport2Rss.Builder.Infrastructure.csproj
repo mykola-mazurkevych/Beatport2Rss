@@ -5,6 +5,12 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="Templates\RssFeedItem.html.scriban">
+      <LogicalName>Beatport2Rss.Builder.Infrastructure.Templates.RssFeedItem.html.scriban</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="Microsoft.EntityFrameworkCore" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
@@ -14,6 +20,7 @@
     <PackageReference Include="Microsoft.Extensions.Configuration" />
     <PackageReference Include="Microsoft.Extensions.Configuration.UserSecrets" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <PackageReference Include="System.ServiceModel.Syndication" />
   </ItemGroup>
 
   <ItemGroup>
@@ -22,6 +29,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\..\common\src\Beatport2Rss.Common.EntityFrameworkCore\Beatport2Rss.Common.EntityFrameworkCore.csproj" />
+    <ProjectReference Include="..\..\..\..\common\src\Beatport2Rss.Common.Options\Beatport2Rss.Common.Options.csproj" />
+    <ProjectReference Include="..\..\..\..\common\src\Beatport2Rss.Common.Scriban\Beatport2Rss.Common.Scriban.csproj" />
     <ProjectReference Include="..\..\..\..\common\src\Beatport2Rss.Common.Wolverine\Beatport2Rss.Common.Wolverine.csproj" />
     <ProjectReference Include="..\Beatport2Rss.Builder.Application\Beatport2Rss.Builder.Application.csproj" />
     <ProjectReference Include="..\Beatport2Rss.Builder.Domain\Beatport2Rss.Builder.Domain.csproj" />

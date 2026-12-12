@@ -9,4 +9,17 @@ namespace Beatport2Rss.Builder.Infrastructure.Persistence.Repositories;
 
 internal sealed class FeedCommandRepository(DbSet<Feed> feeds) :
     CommandRepository<Feed, FeedId>(feeds),
-    IFeedCommandRepository;
+    IFeedCommandRepository
+{
+    private readonly DbSet<Feed> _feeds = feeds;
+
+    public Task<Feed> LoadWithSubscriptionsAsync(FeedId feedId, CancellationToken cancellationToken = default) =>
+        _feeds
+            .Include(feed => feed.Subscriptions)
+            .SingleAsync(
+                feed => feed.Id == feedId,
+                cancellationToken);
+
+    public async Task<IEnumerable<FeedId>> FindAllFeedIdsAsync(CancellationToken cancellationToken = default) =>
+        await _feeds.Select(feed => feed.Id).ToListAsync(cancellationToken);
+}

@@ -2,6 +2,7 @@
 
 using Beatport2Rss.Builder.Jobs.Jobs;
 using Beatport2Rss.Builder.Jobs.Options;
+using Beatport2Rss.Common.Options;
 
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -28,11 +29,20 @@ public static class ServiceCollectionExtensions
                             var options = provider.GetRequiredService<IOptions<BuilderJobOptions>>().Value;
                             trigger.ForJob(deleteStaleReleasesJobKey).WithCronSchedule(options.DeleteStaleReleasesCronSchedule);
                         });
+
+                    var buildRssFeedDocumentsJobKey = new JobKey(nameof(BuildRssFeedDocumentsJob));
+                    configurator
+                        .AddJob<BuildRssFeedDocumentsJob>(job => job.WithIdentity(buildRssFeedDocumentsJobKey))
+                        .AddTrigger((provider, trigger) =>
+                        {
+                            var options = provider.GetRequiredService<IOptions<BuilderJobOptions>>().Value;
+                            trigger.ForJob(buildRssFeedDocumentsJobKey).WithCronSchedule(options.BuildRssFeedJobCronSchedule);
+                        });
                 })
                 .AddQuartzHostedService(options => options.WaitForJobsToComplete = true);
 
         private IServiceCollection ConfigureOptions(IConfiguration configuration) =>
             services
-                .Configure<BuilderJobOptions>(options => configuration.GetSection(nameof(BuilderJobOptions)).Bind(options));
+                .ConfigureBeatport2RssOptions<BuilderJobOptions>(configuration);
     }
 }

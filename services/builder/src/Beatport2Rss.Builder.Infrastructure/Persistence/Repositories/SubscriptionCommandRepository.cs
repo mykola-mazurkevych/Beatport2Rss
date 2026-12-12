@@ -12,6 +12,16 @@ internal sealed class SubscriptionCommandRepository(DbSet<Subscription> subscrip
     CommandRepository<Subscription, SubscriptionId>(subscriptions),
     ISubscriptionCommandRepository
 {
+    private readonly DbSet<Subscription> _subscriptions = subscriptions;
+
+    public async Task<IReadOnlyCollection<Subscription>> FindAllWithTagsAsync(
+        IEnumerable<SubscriptionId> subscriptionIds,
+        CancellationToken cancellationToken = default) =>
+        await _subscriptions
+            .Include(subscription => subscription.Tags)
+            .Where(subscription => subscriptionIds.Contains(subscription.Id))
+            .ToListAsync(cancellationToken);
+
     public Task<IEnumerable<Subscription>> FindAllAsync(
         IEnumerable<BeatportId> beatportIds,
         CancellationToken cancellationToken = default) =>
