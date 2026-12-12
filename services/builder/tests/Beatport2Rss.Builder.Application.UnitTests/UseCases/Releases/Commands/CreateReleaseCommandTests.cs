@@ -236,12 +236,10 @@ public sealed class CreateReleaseCommandTests
     private static ReleaseCollected CreateEvent(bool includeArtists) =>
         new(Guid.NewGuid(), DateTimeOffset.UtcNow, Guid.NewGuid(), 100, "release",
             includeArtists ? [11] : [], includeArtists ? [12] : [], 10, "catalog", "Release", null,
-            new DateOnly(2026, 11, 12), new Uri("https://example.com/image"), includeArtists ? 1 : 0,
-            includeArtists
-                ? [new ReleaseCollectedTrack(101, 1, "Track", "Original Mix", [13], [14],
-                    TimeSpan.FromSeconds(30), new Uri("https://example.com/sample"),
-                    KnownGenreBeatportId.Value)]
-                : []);
+            new DateOnly(2026, 11, 12), new Uri("https://example.com/image"), 1,
+            [new ReleaseCollectedTrack(101, 1, "Track", "Original Mix",
+                includeArtists ? [13] : [], includeArtists ? [14] : [],
+                TimeSpan.FromSeconds(30), new Uri("https://example.com/sample"), KnownGenreBeatportId.Value)]);
 
     private static GenreId KnownGenreId => GenreId.Create(Guid.Parse("00000000-0000-0000-0000-000000000015"));
     private static BeatportId KnownGenreBeatportId => BeatportId.Create(15);

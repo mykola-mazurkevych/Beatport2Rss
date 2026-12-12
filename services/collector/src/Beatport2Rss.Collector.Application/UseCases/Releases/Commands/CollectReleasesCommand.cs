@@ -117,6 +117,10 @@ public sealed class CollectReleasesCommandHandler(
                 }
 
                 var beatportTracks = beatportTracksResult.Value ?? [];
+                if (beatportTracks.Count == 0)
+                {
+                    return Result.Fail($"Beatport release {releaseBeatportId} has no tracks.");
+                }
 
                 var processSubscriptionsResult = await ProcessSubscriptionsAsync(beatportRelease, beatportTracks, cancellationToken);
                 if (processSubscriptionsResult.IsFailed)

@@ -2,4 +2,5 @@
 
 namespace Beatport2Rss.Common.Domain.Exceptions;
 
-public sealed class InvalidValueObjectValueException(string message) : Exception(message);
+public sealed class InvalidValueObjectValueException(string message) :
+    Exception(message);
