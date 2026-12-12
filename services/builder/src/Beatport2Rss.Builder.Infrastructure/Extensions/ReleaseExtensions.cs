@@ -8,46 +8,48 @@ namespace Beatport2Rss.Builder.Infrastructure.Extensions;
 
 internal static class ReleaseExtensions
 {
-    internal const string VariousArtists = "VA";
-
     extension(Release release)
     {
-        public string GetReleaseArtists(IReadOnlyDictionary<SubscriptionId, Subscription> subscriptions)
+        public IEnumerable<Subscription> GetCommonArtists(IReadOnlyDictionary<SubscriptionId, Subscription> subscriptions)
         {
-            var releaseArtists = release.Tracks.First().Artists
-                .Where(trackArtist => trackArtist.Type == ArtistType.Artist)
-                .Select(trackArtist => trackArtist.ArtistId)
-                .ToHashSet();
-
-            foreach (var track in release.Tracks.Skip(1))
             {
-                var trackArtistIds = track.Artists
+                var commonArtistIds = release.Tracks.First().Artists
                     .Where(trackArtist => trackArtist.Type == ArtistType.Artist)
-                    .Select(trackArtist => trackArtist.ArtistId);
-                releaseArtists.IntersectWith(trackArtistIds);
-            }
+                    .Select(trackArtist => trackArtist.ArtistId)
+                    .ToHashSet();
 
-            return releaseArtists.Count == 0
-                ? VariousArtists
-                : string.Join(
-                    separator: ", ",
-                    releaseArtists
-                        .Select(artistId => subscriptions[artistId].Name.Value)
-                        .Distinct(StringComparer.OrdinalIgnoreCase)
-                        .Order(StringComparer.OrdinalIgnoreCase));
+                foreach (var track in release.Tracks.Skip(1))
+                {
+                    var trackArtistIds = track.Artists
+                        .Where(trackArtist => trackArtist.Type == ArtistType.Artist)
+                        .Select(trackArtist => trackArtist.ArtistId);
+                    commonArtistIds.IntersectWith(trackArtistIds);
+
+                    if (commonArtistIds.Count == 0)
+                    {
+                        break;
+                    }
+                }
+
+                return commonArtistIds.Select(subscriptionId => subscriptions[subscriptionId]);
+            }
         }
 
         public IEnumerable<Subscription> GetFeedSubscriptions(
             Feed feed,
-            IReadOnlyDictionary<SubscriptionId, Subscription> subscriptions) =>
-            release.Artists
+            IReadOnlyDictionary<SubscriptionId, Subscription> subscriptions)
+        {
+            var feedSubscriptionIds = feed.Subscriptions
+                .Select(feedSubscription => feedSubscription.SubscriptionId)
+                .ToHashSet();
+            var releaseSubscriptionIds = release.Artists
                 .Select(artist => artist.ArtistId)
                 .Append(release.LabelId)
-                .Where(subscriptionId => feed.Subscriptions.Any(feedSubscription => feedSubscription.SubscriptionId == subscriptionId))
-                .Distinct()
-                .Select(subscriptionId => subscriptions[subscriptionId]);
+                .ToHashSet();
 
-        public string GetTitle(IReadOnlyDictionary<SubscriptionId, Subscription> subscriptions) =>
-            $"{release.GetReleaseArtists(subscriptions)} - {release.Name}";
+            feedSubscriptionIds.IntersectWith(releaseSubscriptionIds);
+
+            return feedSubscriptionIds.Select(subscriptionId => subscriptions[subscriptionId]);
+        }
     }
 }

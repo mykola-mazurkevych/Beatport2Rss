@@ -11,16 +11,9 @@ internal static class SubscriptionExtensions
     extension(Subscription subscription)
     {
         public string FormatTags(IReadOnlyDictionary<TagId, Tag> tags) =>
-            new List<Subscription> { subscription }.FormatTags(tags);
-    }
-
-    extension(IEnumerable<Subscription> subscriptions)
-    {
-        public string FormatTags(IReadOnlyDictionary<TagId, Tag> tags) =>
             string.Join(
                 separator: ", ",
-                subscriptions
-                    .SelectMany(subscription => subscription.Tags)
+                subscription.Tags
                     .Select(subscriptionTag => subscriptionTag.TagId)
                     .Where(tags.ContainsKey)
                     .Select(tagId => tags[tagId].Name.Value)

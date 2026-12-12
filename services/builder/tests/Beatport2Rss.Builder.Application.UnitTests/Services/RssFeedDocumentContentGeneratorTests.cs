@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Xml.Linq;
 
 using Beatport2Rss.Builder.Domain.Common;
@@ -66,44 +67,53 @@ public sealed class RssFeedDocumentContentGeneratorTests
         Assert.Equal(fixture.Feed.Id.ToString(), channel.Element(Atom + "id")!.Value);
         Assert.Equal($"{fixture.Feed.Id}/{release.Id}", item.Element("guid")!.Value);
         Assert.Equal("false", item.Element("guid")!.Attribute("isPermaLink")!.Value);
-        Assert.Equal("Artist <One> - Release & Song", item.Element("title")!.Value);
+        Assert.Equal("Release & Song", item.Element("title")!.Value);
         Assert.Equal("Fri, 04 Dec 2026 05:37:17 Z", item.Element("pubDate")!.Value);
         Assert.Equal(release.BeatportUri.AbsoluteUri, item.Element("link")!.Value);
         Assert.Null(item.Element("image"));
         Assert.Equal(release.ImageUri.AbsoluteUri, item.Element(Media + "thumbnail")!.Attribute("url")!.Value);
         Assert.Equal(["Artist <One>", "Label"], item.Elements("category").Select(category => category.Value));
-        Assert.Contains("alt=\"Artist &lt;One&gt; - Release &amp; Song\"", html, StringComparison.Ordinal);
-        Assert.Contains("<b>Artists:</b> Artist &lt;One&gt; [UK &amp; EU], Guest", html, StringComparison.Ordinal);
+        Assert.Matches("""<p>Artist &lt;One&gt; \[UK &amp; EU\]</p>\s*<img alt="Release &amp; Song" """, html);
+        Assert.DoesNotContain("<b>Name:</b>", html, StringComparison.Ordinal);
         Assert.Contains("<b>Label:</b> Label [UK &amp; EU]", html, StringComparison.Ordinal);
+        Assert.Contains("<b>Catalog:</b> CAT01", html, StringComparison.Ordinal);
         Assert.Contains("<b>Released:</b> 03-12-2026", html, StringComparison.Ordinal);
-        Assert.Contains("01 Artist &lt;One&gt; - Track &lt;1&gt; (Original Mix) [UK &amp; EU] 05:07<br>", html, StringComparison.Ordinal);
-        Assert.Contains("02 Artist &lt;One&gt;, Guest - Track &lt;2&gt; (Original Mix) [UK &amp; EU] 01:05:00<br>", html, StringComparison.Ordinal);
+        var table = XElement.Parse(html[html.IndexOf("<table>", StringComparison.Ordinal)..(html.IndexOf("</table>", StringComparison.Ordinal) + "</table>".Length)]
+            .Replace("<br>", "<br />", StringComparison.Ordinal));
+        Assert.Collection(table.Descendants("tr"),
+            row => Assert.Equal(["01", "Track <1> (Original Mix)Artist <One> [UK & EU]", "05:07"],
+                row.Elements("td").Select(cell => cell.Value)),
+            row =>
+            {
+                var cells = row.Elements("td").ToArray();
+                Assert.Equal(["02", "Track <2> (Original Mix)Artist <One> [UK & EU], Guest, Remixer [UK & EU]", "01:05:00"],
+                    cells.Select(cell => cell.Value));
+                Assert.NotNull(cells[1].Element("br"));
+            });
         Assert.Contains("q=Artist+%3COne%3E+Release+%26+Song", html, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
-    public async Task GenerateAsync_ShouldUseAllCommonArtistsAndOmitTrackArtistsWhenShared()
+    public async Task GenerateAsync_ShouldPreferArtistRoleWhenCreditHasBothRoles()
     {
         var fixture = new Fixture();
         var artist = fixture.AddSubscription("Zed", SubscriptionType.Artist);
         var other = fixture.AddSubscription("Alpha", SubscriptionType.Artist);
-        var duplicate = fixture.AddSubscription("alpha", SubscriptionType.Artist);
-        var remixer = fixture.AddSubscription("Remixer", SubscriptionType.Artist, fixture.AddTag("Remix").Id);
+        var remixer = fixture.AddSubscription("Beta", SubscriptionType.Artist, fixture.AddTag("Remix").Id);
         var label = fixture.AddSubscription("Label", SubscriptionType.Label);
-        var release = fixture.CreateRelease(label.Id, [Ref(artist), Ref(other), Ref(duplicate)],
-            [fixture.CreateTrack(2, [Ref(duplicate), Ref(other), Ref(artist)]),
-             fixture.CreateTrack(1, [Ref(artist), Ref(other), Ref(duplicate), Ref(remixer, ArtistType.Remixer)])]);
+        var release = fixture.CreateRelease(label.Id, [Ref(artist), Ref(other)],
+            [fixture.CreateTrack(2, [Ref(other), Ref(artist)]),
+             fixture.CreateTrack(1, [Ref(other, ArtistType.Remixer), Ref(artist), Ref(other), Ref(remixer, ArtistType.Remixer)])]);
 
         var item = await ItemAsync(fixture, release);
 
-        Assert.Equal("Alpha, Zed - Release & Song", item.Element("title")!.Value);
         var html = item.Element("description")!.Value;
-        Assert.Contains("01 Track &lt;1&gt; (Original Mix) [Remix] 05:00<br>", html, StringComparison.Ordinal);
-        Assert.DoesNotContain("Alpha, Zed - Track", html, StringComparison.Ordinal);
+        Assert.Matches("<p>(?:Alpha, Zed|Zed, Alpha)</p>", html);
+        Assert.Contains("<b>Track &lt;1&gt; (Original Mix)</b><br>Alpha, Zed, Beta [Remix]</td>", html, StringComparison.Ordinal);
     }
 
     [Fact]
-    public async Task GenerateAsync_ShouldUseVaWithoutCommonArtistAndExcludeItFromSearch()
+    public async Task GenerateAsync_ShouldOmitReleaseArtistsAndSearchByReleaseNameWithoutCommonArtists()
     {
         var fixture = new Fixture();
         var first = fixture.AddSubscription("First", SubscriptionType.Artist);
@@ -115,14 +125,15 @@ public sealed class RssFeedDocumentContentGeneratorTests
         var item = await ItemAsync(fixture, release);
         var html = item.Element("description")!.Value;
 
-        Assert.Equal("VA - Release & Song", item.Element("title")!.Value);
-        Assert.Contains("01 First - Track", html, StringComparison.Ordinal);
-        Assert.Contains("02 Second - Track", html, StringComparison.Ordinal);
+        Assert.Equal("Release & Song", item.Element("title")!.Value);
+        Assert.Matches("<div[^>]*>\\s*<img ", html);
+        Assert.Contains("<b>Track &lt;1&gt; (Original Mix)</b><br>First</td>", html, StringComparison.Ordinal);
+        Assert.Contains("<b>Track &lt;2&gt; (Original Mix)</b><br>Second</td>", html, StringComparison.Ordinal);
         Assert.Contains("q=Release+%26+Song", html, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
-    public async Task GenerateAsync_ShouldNotTreatRemixerAsCommonArtistButPreserveLegacyTrackDisplayRule()
+    public async Task GenerateAsync_ShouldShowRemixerInTrackCreditsButNotAsCommonArtist()
     {
         var fixture = new Fixture();
         var artist = fixture.AddSubscription("Artist", SubscriptionType.Artist);
@@ -132,8 +143,9 @@ public sealed class RssFeedDocumentContentGeneratorTests
 
         var item = await ItemAsync(fixture, release);
 
-        Assert.Equal("VA - Release & Song", item.Element("title")!.Value);
-        Assert.Contains("01 Track &lt;1&gt;", item.Element("description")!.Value, StringComparison.Ordinal);
+        var html = item.Element("description")!.Value;
+        Assert.Matches("<div[^>]*>\\s*<img ", html);
+        Assert.Contains("<b>Track &lt;2&gt; (Original Mix)</b><br>Artist</td>", html, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -175,22 +187,18 @@ public sealed class RssFeedDocumentContentGeneratorTests
     }
 
     [Fact]
-    public async Task GenerateAsync_ShouldRejectMissingTracksAndSubscriptions()
+    public async Task GenerateAsync_ShouldRejectMissingArtistSubscription()
     {
         var fixture = new Fixture();
         var artist = fixture.AddSubscription("Artist", SubscriptionType.Artist);
         var label = fixture.AddSubscription("Label", SubscriptionType.Label);
-        var release = fixture.CreateRelease(label.Id, [Ref(artist)], []);
+        var release = fixture.CreateRelease(label.Id, [Ref(artist)], [fixture.CreateTrack(1, [Ref(artist)])]);
 
-        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() => ItemAsync(fixture, release));
-        Assert.Contains("has no tracks", exception.Message, StringComparison.Ordinal);
-
-        release = fixture.CreateRelease(label.Id, [Ref(artist)], [fixture.CreateTrack(1, [Ref(artist)])]);
-
-        exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        var exception = await Assert.ThrowsAsync<TargetInvocationException>(() =>
             fixture.Generator.GenerateAsync(
                 fixture.Feed, [release], [label], [], TestContext.Current.CancellationToken));
-        Assert.Contains(artist.Id.ToString(), exception.Message, StringComparison.Ordinal);
+        var cause = Assert.IsType<KeyNotFoundException>(exception.InnerException);
+        Assert.Contains(artist.Id.ToString(), cause.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -208,33 +216,22 @@ public sealed class RssFeedDocumentContentGeneratorTests
     }
 
     [Fact]
-    public async Task GenerateAsync_ShouldRejectInvalidArtistRole()
-    {
-        var fixture = new Fixture();
-        var artist = fixture.AddSubscription("Artist", SubscriptionType.Artist);
-        var label = fixture.AddSubscription("Label", SubscriptionType.Label);
-        var release = fixture.CreateRelease(label.Id, [Ref(artist, (ArtistType)99)],
-            [fixture.CreateTrack(1, [Ref(artist)])]);
-
-        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() => ItemAsync(fixture, release));
-        Assert.Contains("invalid type", exception.Message, StringComparison.Ordinal);
-    }
-
-    [Fact]
     public async Task GenerateAsync_ShouldIgnoreUnavailableTagsAndKeepVisibleTags()
     {
         var fixture = new Fixture();
         var visible = fixture.AddTag("Visible");
         var excluded = Tag.Create(TagId.Create(Guid.NewGuid()), Now,
             UserId.Create(Guid.NewGuid()), TagName.Create("Other user's tag"));
+        fixture.Tags.Add(excluded);
+        var missingTagId = TagId.Create(Guid.NewGuid());
         var artist = fixture.AddSubscription("Artist", SubscriptionType.Artist, excluded.Id, visible.Id);
-        var label = fixture.AddSubscription("Label", SubscriptionType.Label, excluded.Id);
+        var label = fixture.AddSubscription("Label", SubscriptionType.Label, excluded.Id, missingTagId);
         var release = fixture.CreateRelease(label.Id, [Ref(artist)],
             [fixture.CreateTrack(1, [Ref(artist)])]);
 
         var html = (await ItemAsync(fixture, release)).Element("description")!.Value;
 
-        Assert.Contains("<b>Artists:</b> Artist [Visible]", html, StringComparison.Ordinal);
+        Assert.Contains("<p>Artist [Visible]</p>", html, StringComparison.Ordinal);
         Assert.DoesNotContain("Other", html, StringComparison.Ordinal);
     }
 

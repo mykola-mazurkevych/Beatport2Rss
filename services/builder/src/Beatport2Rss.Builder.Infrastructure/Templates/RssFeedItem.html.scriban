@@ -1,14 +1,24 @@
-<img alt="{{ title }}" src="{{ image_uri }}">
 <div style="font-family: sans-serif;">
+{{ if has_common_artists }}
+<p>{{ for artist in artists }}{{ if !for.first }}, {{ end }}{{ artist.name }}{{ if artist.tags != "" }} {{ artist.tags }}{{ end }}{{ end }}</p>
+{{ end }}
+<img alt="{{ name }}" src="{{ image_uri }}">
 <p>
-<b>Artists:</b> {{ artist_details }}<br>
-<b>Name:</b> {{ release_name }}<br>
-<b>Label:</b> {{ label_name }} {{ label_tags }}<br>
+<b>Label:</b> {{ label.name }}{{ if label.tags != "" }} {{ label.tags }}{{ end }}<br>
 <b>Catalog:</b> {{ catalog_number }}<br>
 <b>Released:</b> {{ release_date }}<br>
 </p>
-<p><b>Tracklist:</b><br>
-{{ for track in tracks }}{{ track.number }} {{ if track.include_artist_names }}{{ track.artist_names }} - {{ end }}{{ track.name }} ({{ track.mix_name }}) {{ track.tags }} {{ track.length }}<br>
-{{ end }}</p>
-<a href="https://music.youtube.com/search?q={{ encoded_search_query }}">Search on YouTube Music</a>
+<p><b>Tracklist:</b></p>
+<table>
+<tbody>
+{{ for track in tracks }}
+<tr>
+<td>{{ track.number }}</td>
+<td><b>{{ track.name }} ({{ track.mix_name }})</b>{{ for artist in track.artists }}{{ if for.first }}<br>{{ else }}, {{ end }}{{ artist.name }}{{ if artist.tags != "" }} {{ artist.tags }}{{ end }}{{ end }}</td>
+<td>{{ track.length }}</td>
+</tr>
+{{ end }}
+</tbody>
+</table>
+<a href="https://music.youtube.com/search?q={{ search_query }}">Search on YouTube Music</a>
 </div>
