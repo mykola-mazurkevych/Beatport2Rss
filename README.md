@@ -109,7 +109,7 @@ The `xmin` mapping protects EF user and confirmation writes. A stale synchronous
 
 Confirmation IDs are secret link credentials: restrict access to confirmation records, message storage, backups, dead letters, and provider idempotency keys. Configure external access logs and telemetry to redact the full `/email-confirmations/{id}` and `/confirm-email/{id}` paths, and do not enable provider link tracking.
 
-Start the services in the same terminal:
+For a fresh installation, start the services in the same terminal. If you already migrated an 18.7 installation, use the startup command in the PostgreSQL upgrade instructions below.
 
 ```powershell
 docker compose up --build
@@ -125,10 +125,35 @@ The application and migrator images run as the non-root .NET `app` user. The int
 
 PostgreSQL is pinned to 19.0. For an existing 18.7 Compose installation, migrate the cluster before starting the updated stack. The application migrators apply schema changes after PostgreSQL starts. Use the following sequence for a dump and restore. See the [PostgreSQL 19 upgrade guide](https://www.postgresql.org/docs/19/upgrading.html).
 
-1. Stop the API, Builder, and Collector and suspend any other database writers. With 18.7 still running, use the PostgreSQL 19 `pg_dumpall` client to back up the whole cluster, including all service databases and roles. Check that the dump completed successfully and store it securely.
-2. Stop the old PostgreSQL container and retain its volume. For the updated Compose configuration, map the `postgresql-data` volume to a fresh named volume by setting `volumes.postgresql-data.name` in a local Compose override. Keep the mount at `/var/lib/postgresql` and use the override for subsequent Compose commands on this installation.
-3. Start only PostgreSQL 19.0. For a full cluster restore, initialize the fresh volume with `POSTGRES_DB=postgres` and a bootstrap superuser name that does not already exist in the source cluster. Restore the dump with `psql -X -v ON_ERROR_STOP=1` as that superuser, connected to the `postgres` database. Verify the restored databases, roles, and representative data, then restore the normal Compose environment settings.
-4. Start the full stack and check that all three application migrators complete and the services can read and write data. Keep the old image, volume, and verified dump until the upgrade is accepted. To roll back before accepting writes on 19.0, stop the new stack and bring up the previous Compose configuration with the retained 18.7 volume. Account for any writes made on 19.0 before rolling back after cutover.
+Run the upgrade from the `docker` directory using the included Compose overrides.
+
+- `postgres-18.yml` selects 18.7 and mounts the existing `beatport2rss_postgresql-data` volume. Confirm the volume name with `docker inspect postgresql` and set `POSTGRES_18_VOLUME` if your installation uses a different name.
+- `postgres-19.yml` selects a separate volume named `beatport2rss_postgresql-19-data`. Confirm that the target volume is fresh before restoring. After migration, always include `-f docker-compose.yml -f postgres-19.yml` when starting or recreating the stack. Keep the same `POSTGRES_19_VOLUME` value if you customized it.
+- `postgres-restore.yml` is used only for initial setup. Set `POSTGRES_UPGRADE_USER` to a temporary superuser name absent from the source cluster and set `POSTGRES_UPGRADE_PASSWORD` to a unique password in your shell environment.
+
+Stop the application services and suspend any external database writers. Start 18.7 on its existing volume and dump the cluster, including all databases and roles. Run the following in PowerShell 7.3 or newer, first setting `$PSNativeCommandArgumentPassing = 'Standard'`, and stop if any command fails. Use a protected backup location outside the repository in place of `BACKUP_PATH` because the dump can contain password hashes and application data.
+
+```powershell
+docker compose stop api builder collector
+docker compose -f docker-compose.yml -f postgres-18.yml up -d --wait postgres
+$sourceUser = docker compose exec -T postgres printenv POSTGRES_USER
+if (-not $sourceUser) { $sourceUser = 'postgres' }
+docker compose exec -T -e 'PGOPTIONS=-c standard_conforming_strings=on' postgres pg_dumpall -U $sourceUser -f /tmp/postgres-18.sql
+docker cp postgresql:/tmp/postgres-18.sql BACKUP_PATH
+docker compose -f docker-compose.yml -f postgres-18.yml stop postgres
+```
+
+Start only PostgreSQL 19.0 on the new volume and restore the dump before starting any application migrators. The `docker cp` steps preserve the dump encoding across PowerShell versions.
+
+```powershell
+docker compose -f docker-compose.yml -f postgres-19.yml -f postgres-restore.yml up -d --wait postgres
+docker cp BACKUP_PATH postgresql:/tmp/postgres-18.sql
+docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U $env:POSTGRES_UPGRADE_USER -d postgres -f /tmp/postgres-18.sql
+```
+
+Verify the restored databases, roles, and representative data. Using a restored superuser, disable login for the temporary restore role. Start the stack with `docker compose -f docker-compose.yml -f postgres-19.yml up -d --build` and verify that all three application migrators complete and the services can read and write data.
+
+Keep the original 18.7 volume and verified dump until the upgrade is accepted. To roll back before accepting writes on 19.0, stop the stack and start it again with `postgres-18.yml` in place of `postgres-19.yml`. Account for any writes made on 19.0 before rolling back after cutover.
 
 RabbitMQ uses a fixed hostname and a persistent volume so its node data remains available when the container is recreated. If an existing volume was created with a different hostname, back up and migrate its RabbitMQ data before switching to the fixed hostname; changing the hostname alone starts a different node.
 
