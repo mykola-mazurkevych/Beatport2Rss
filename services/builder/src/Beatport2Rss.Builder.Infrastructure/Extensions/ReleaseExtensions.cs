@@ -45,6 +45,9 @@ internal static class ReleaseExtensions
             var releaseSubscriptionIds = release.Artists
                 .Select(artist => artist.ArtistId)
                 .Append(release.LabelId)
+                .Union(release.Tracks
+                    .SelectMany(track => track.Artists)
+                    .Select(trackArtist => trackArtist.ArtistId))
                 .ToHashSet();
 
             feedSubscriptionIds.IntersectWith(releaseSubscriptionIds);
