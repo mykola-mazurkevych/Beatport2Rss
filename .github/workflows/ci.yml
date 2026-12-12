@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '11.0.x'
+
+      - name: Restore
+        run: dotnet restore Beatport2Rss.slnx
+
+      - name: Build
+        run: dotnet build Beatport2Rss.slnx --configuration Debug --no-restore
+
+      - name: Test
+        if: github.event_name == 'pull_request'
+        run: dotnet test --solution Beatport2Rss.slnx --configuration Debug --no-build
