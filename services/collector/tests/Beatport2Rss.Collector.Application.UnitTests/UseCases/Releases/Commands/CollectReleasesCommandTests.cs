@@ -105,8 +105,10 @@ public sealed class CollectReleasesCommandTests
         Assert.Equal(genreCreated.BeatportId, Assert.Single(releaseCollected.Tracks).GenreBeatportId);
     }
 
-    [Fact]
-    public async Task HandleAsync_AbortsWhenPermanentFailureOccursAfterAReleaseWasStaged()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task HandleAsync_AbortsOnPermanentReleaseFailure(bool stageReleaseBeforeFailure)
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         var subscription = CreateSubscription();
@@ -121,7 +123,17 @@ public sealed class CollectReleasesCommandTests
             .ReturnsAsync(Result.Ok<IReadOnlyCollection<int>>([1, 2]));
         var release = new BeatportReleaseDto(1, "release", [], [], new BeatportReleaseLabelDto(10, "label"),
             "catalog", "Release", null, new DateOnly(2026, 11, 12), new DateOnly(2026, 11, 12),
-            new BeatportImageDto(new Uri("https://example.com/image")), 0, []);
+            new BeatportImageDto(new Uri("https://example.com/image")), 1,
+            stageReleaseBeforeFailure ? [new Uri("https://api.beatport.com/v4/catalog/tracks/101/")] : []);
+        var track = new BeatportTrackDto(
+            101, "track", 1, "Track", "Original Mix", 120_000,
+            new Uri("https://example.com/sample"),
+            new BeatportGenreDto(5, "house", "House"),
+            [], []);
+        client.Setup(value => value.GetAsync<BeatportTrackDto>(101, cancellationToken))
+            .ReturnsAsync(Result.Ok<BeatportTrackDto?>(track));
+        var genres = new Mock<IGenreCommandRepository>();
+        genres.Setup(value => value.ExistsAsync(BeatportId.Create(5), cancellationToken)).ReturnsAsync(true);
         client.Setup(value => value.GetAsync<BeatportReleaseDto>(1, cancellationToken))
             .ReturnsAsync(Result.Ok<BeatportReleaseDto?>(release));
         client.Setup(value => value.GetAsync<BeatportReleaseDto>(2, cancellationToken))
@@ -133,15 +145,18 @@ public sealed class CollectReleasesCommandTests
         var unitOfWork = new Mock<IUnitOfWork>();
         var handler = new CollectReleasesCommandHandler(
             Mock.Of<IClock>(value => value.UtcToday == new DateOnly(2026, 11, 12)), client.Object,
-            releases.Object, Mock.Of<IGenreCommandRepository>(), subscriptions.Object, outbox.Object,
+            releases.Object, genres.Object, subscriptions.Object, outbox.Object,
             unitOfWork.Object, subscriptionService.Object,
             NullLogger<CollectReleasesCommand>.Instance);
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             handler.HandleAsync(new CollectReleasesCommand(subscription.Id.Value), cancellationToken));
 
-        releases.Verify(value => value.AddAsync(It.IsAny<Release>(), cancellationToken), Times.Once);
-        outbox.Verify(value => value.EnqueueAsync(It.IsAny<ReleaseCollected>(), cancellationToken), Times.Once);
+        var expectedMessage = stageReleaseBeforeFailure ? "Missing release" : "Beatport release 1 has no tracks.";
+        Assert.Contains(expectedMessage, exception.Message, StringComparison.Ordinal);
+        var expectedStagedCount = stageReleaseBeforeFailure ? 1 : 0;
+        releases.Verify(value => value.AddAsync(It.IsAny<Release>(), cancellationToken), Times.Exactly(expectedStagedCount));
+        outbox.Verify(value => value.EnqueueAsync(It.IsAny<ReleaseCollected>(), cancellationToken), Times.Exactly(expectedStagedCount));
         unitOfWork.Verify(value => value.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
         Assert.Null(subscription.RefreshedAt);
     }

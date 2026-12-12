@@ -3,7 +3,9 @@ using System.Linq.Expressions;
 using Beatport2Rss.Builder.Application.Interfaces.Persistence.Repositories;
 using Beatport2Rss.Builder.Application.UseCases.Releases.Commands;
 using Beatport2Rss.Builder.Domain.Releases;
+using Beatport2Rss.Builder.Domain.Tracks;
 using Beatport2Rss.Common.Domain.Beatport;
+using Beatport2Rss.Common.Domain.Genres;
 using Beatport2Rss.Common.Domain.Releases;
 using Beatport2Rss.Common.Domain.Subscriptions;
 using Beatport2Rss.Common.Miscellaneous.Interfaces;
@@ -44,9 +46,20 @@ public sealed class DeleteStaleReleasesCommandHandlerTests
         Assert.False(isStale(CreateRelease(now.AddDays(-9))));
     }
 
-    private static Release CreateRelease(DateTimeOffset createdAt) =>
-        Release.Create(
-            ReleaseId.Create(Guid.NewGuid()),
+    [Fact]
+    public void CreateRelease_RequiresAnActualTrack()
+    {
+        var createdAt = new DateTimeOffset(2026, 11, 15, 12, 0, 0, TimeSpan.Zero);
+
+        Assert.Throws<ReleaseWithoutTracksException>(() => CreateRelease(createdAt, includeTrack: false));
+        Assert.Single(CreateRelease(createdAt).Tracks);
+    }
+
+    private static Release CreateRelease(DateTimeOffset createdAt, bool includeTrack = true)
+    {
+        var releaseId = ReleaseId.Create(Guid.NewGuid());
+        return Release.Create(
+            releaseId,
             createdAt,
             BeatportId.Create(100),
             BeatportSlug.Create("release"),
@@ -56,8 +69,21 @@ public sealed class DeleteStaleReleasesCommandHandlerTests
             SubscriptionId.Create(Guid.NewGuid()),
             CatalogNumber.Create("CAT-1"),
             new Uri("https://example.com/image"),
-            0,
+            1,
             null,
             [],
-            []);
+            includeTrack
+                ? [Track.Create(
+                    TrackId.Create(Guid.NewGuid()),
+                    createdAt,
+                    releaseId,
+                    1,
+                    TrackName.Create("Track"),
+                    MixName.Create("Original Mix"),
+                    TimeSpan.FromMinutes(2),
+                    new Uri("https://example.com/sample"),
+                    GenreId.Create(Guid.NewGuid()),
+                    [])]
+                : []);
+    }
 }

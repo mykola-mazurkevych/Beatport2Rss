@@ -4,6 +4,8 @@ using Beatport2Rss.Common.Domain.Interfaces;
 using Beatport2Rss.Common.Domain.Releases;
 using Beatport2Rss.Common.Domain.Subscriptions;
 
+using Light.GuardClauses;
+
 namespace Beatport2Rss.Builder.Domain.Releases;
 
 public sealed class Release :
@@ -22,6 +24,7 @@ public sealed class Release :
     {
         _artists = [.. artists];
         _tracks = [.. tracks];
+        _tracks.Count.MustBeGreaterThan(0, (_, _) => new ReleaseWithoutTracksException());
     }
 
     public ReleaseId Id { get; private set; }
