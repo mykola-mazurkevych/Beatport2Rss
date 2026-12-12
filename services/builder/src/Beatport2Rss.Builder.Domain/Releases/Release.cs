@@ -1,5 +1,6 @@
 using Beatport2Rss.Builder.Domain.Tracks;
 using Beatport2Rss.Common.Domain.Beatport;
+using Beatport2Rss.Common.Domain.Exceptions;
 using Beatport2Rss.Common.Domain.Interfaces;
 using Beatport2Rss.Common.Domain.Releases;
 using Beatport2Rss.Common.Domain.Subscriptions;
@@ -24,7 +25,8 @@ public sealed class Release :
     {
         _artists = [.. artists];
         _tracks = [.. tracks];
-        _tracks.Count.MustBeGreaterThan(0, (_, _) => new ReleaseWithoutTracksException());
+        _tracks.Count.MustBeGreaterThan(0,
+            (_, _) => new AggregateInvariantViolationException("A release must contain at least one track."));
     }
 
     public ReleaseId Id { get; private set; }

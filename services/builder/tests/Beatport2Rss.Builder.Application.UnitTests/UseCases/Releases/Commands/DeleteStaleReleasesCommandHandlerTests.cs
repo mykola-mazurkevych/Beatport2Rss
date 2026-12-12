@@ -5,6 +5,7 @@ using Beatport2Rss.Builder.Application.UseCases.Releases.Commands;
 using Beatport2Rss.Builder.Domain.Releases;
 using Beatport2Rss.Builder.Domain.Tracks;
 using Beatport2Rss.Common.Domain.Beatport;
+using Beatport2Rss.Common.Domain.Exceptions;
 using Beatport2Rss.Common.Domain.Genres;
 using Beatport2Rss.Common.Domain.Releases;
 using Beatport2Rss.Common.Domain.Subscriptions;
@@ -51,7 +52,8 @@ public sealed class DeleteStaleReleasesCommandHandlerTests
     {
         var createdAt = new DateTimeOffset(2026, 11, 15, 12, 0, 0, TimeSpan.Zero);
 
-        Assert.Throws<ReleaseWithoutTracksException>(() => CreateRelease(createdAt, includeTrack: false));
+        var exception = Assert.Throws<AggregateInvariantViolationException>(() => CreateRelease(createdAt, includeTrack: false));
+        Assert.Equal("A release must contain at least one track.", exception.Message);
         Assert.Single(CreateRelease(createdAt).Tracks);
     }
 
