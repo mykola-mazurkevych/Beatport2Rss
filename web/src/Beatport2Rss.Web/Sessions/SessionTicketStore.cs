@@ -38,9 +38,12 @@ internal sealed class SessionTicketStore(
     public Task<AuthenticationTicket?> RetrieveAsync(string key, HttpContext context, CancellationToken cancellationToken) =>
         HttpMethods.IsPost(context.Request.Method) && context.Request.Path.StartsWithSegments("/logout", StringComparison.OrdinalIgnoreCase)
             ? ReadAsync(key, cancellationToken)
-            : RetrieveAsync(key, cancellationToken);
+            : RetrieveCoreAsync(key, context, cancellationToken);
 
-    public async Task<AuthenticationTicket?> RetrieveAsync(string key, CancellationToken cancellationToken)
+    public Task<AuthenticationTicket?> RetrieveAsync(string key, CancellationToken cancellationToken) =>
+        RetrieveCoreAsync(key, null, cancellationToken);
+
+    private async Task<AuthenticationTicket?> RetrieveCoreAsync(string key, HttpContext? context, CancellationToken cancellationToken)
     {
         var ticket = await ReadAsync(key, cancellationToken);
         if (ticket is null || !NeedsRefresh(ticket))
@@ -71,6 +74,11 @@ internal sealed class SessionTicketStore(
 
             if (result.Tokens is null)
             {
+                if (context is not null && result.IsUnavailable)
+                {
+                    SessionCookieEvents.MarkUnavailable(context);
+                }
+
                 return null;
             }
 

@@ -6,10 +6,15 @@ namespace Beatport2Rss.Web.Sessions;
 
 internal static class SessionCookieEvents
 {
+    private static readonly object UnavailableKey = new();
+
+    public static void MarkUnavailable(HttpContext context) => context.Items[UnavailableKey] = true;
+
     public static Task OnRedirectToLogin(RedirectContext<CookieAuthenticationOptions> context)
     {
-        if (context.Response.StatusCode == StatusCodes.Status503ServiceUnavailable)
+        if (context.HttpContext.Items.ContainsKey(UnavailableKey))
         {
+            context.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
             var text = context.HttpContext.RequestServices.GetRequiredService<IStringLocalizer<PublicPages>>();
             return context.Response.WriteAsync(text["LoginUnavailable"], context.HttpContext.RequestAborted);
         }
@@ -36,7 +41,7 @@ internal static class SessionCookieEvents
         else if (result.IsUnavailable)
         {
             context.RejectPrincipal();
-            context.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
+            MarkUnavailable(context.HttpContext);
         }
     }
 }

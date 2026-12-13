@@ -163,7 +163,7 @@ public sealed class SessionAuthenticationTests
     {
         await using var provider = CreateServices(key).BuildServiceProvider();
         var exception = Assert.Throws<OptionsValidationException>(() => provider.GetRequiredService<IRefreshTokenService>());
-        Assert.Contains(nameof(RefreshTokenOptions.RotationKey), exception.Message, StringComparison.Ordinal);
+        Assert.Contains("rotation key must", exception.Message, StringComparison.Ordinal);
     }
 
     private static ServiceCollection CreateServices(string? rotationKey = null)

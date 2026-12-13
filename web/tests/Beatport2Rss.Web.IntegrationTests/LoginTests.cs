@@ -32,10 +32,11 @@ public sealed partial class LoginTests : IAsyncLifetime
     public async ValueTask DisposeAsync() => await _redis.DisposeAsync();
 
     [Theory]
-    [InlineData(HttpStatusCode.NoContent)]
-    [InlineData(HttpStatusCode.ServiceUnavailable)]
-    [InlineData(HttpStatusCode.Unauthorized)]
-    public async Task Login_ReturnsToProtectedPage_AndLogoutEndsLocalSession(HttpStatusCode firstDeletion)
+    [InlineData(HttpStatusCode.NoContent, false)]
+    [InlineData(HttpStatusCode.NoContent, true)]
+    [InlineData(HttpStatusCode.ServiceUnavailable, false)]
+    [InlineData(HttpStatusCode.Unauthorized, false)]
+    public async Task Login_RecoversFromOutage_AndLogoutEndsLocalSession(HttpStatusCode firstDeletion, bool refreshDue)
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         using var api = new SessionsHandler();
@@ -88,11 +89,19 @@ public sealed partial class LoginTests : IAsyncLifetime
         Assert.Contains("secure", cookie, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("expires=", cookie, StringComparison.OrdinalIgnoreCase);
 
+        if (refreshDue)
+        {
+            clock.UtcNow = clock.UtcNow.AddMinutes(15);
+        }
+
         api.Unavailable = true;
         using var outage = await client.GetAsync(new Uri("/app", UriKind.Relative), cancellationToken);
         Assert.Equal(HttpStatusCode.ServiceUnavailable, outage.StatusCode);
+        Assert.Null(outage.Headers.Location);
+        Assert.Equal(refreshDue ? 1 : 0, api.RefreshAttempts);
         api.Unavailable = false;
         var feeds = await client.GetStringAsync(new Uri("/app/feeds", UriKind.Relative), cancellationToken);
+        Assert.Equal(refreshDue ? 2 : 0, api.RefreshAttempts);
         Assert.Contains("listener@example.test", feeds, StringComparison.Ordinal);
         Assert.DoesNotContain("test-refresh", feeds, StringComparison.Ordinal);
 
@@ -114,7 +123,8 @@ public sealed partial class LoginTests : IAsyncLifetime
         using var logout = await client.PostAsync(new Uri("/logout", UriKind.Relative), logoutForm, cancellationToken);
         Assert.Equal(HttpStatusCode.Redirect, logout.StatusCode);
         Assert.Equal(firstDeletion != HttpStatusCode.ServiceUnavailable, api.Deleted);
-        Assert.Equal(firstDeletion == HttpStatusCode.Unauthorized, api.RefreshAttempted);
+        var expectedAttempts = refreshDue ? 2 : firstDeletion == HttpStatusCode.Unauthorized ? 1 : 0;
+        Assert.Equal(expectedAttempts, api.RefreshAttempts);
         api.Unavailable = false;
         using var after = await client.GetAsync(new Uri("/app", UriKind.Relative), cancellationToken);
         Assert.Equal(HttpStatusCode.Redirect, after.StatusCode);
@@ -123,7 +133,7 @@ public sealed partial class LoginTests : IAsyncLifetime
         replay.Headers.Add("Cookie", cookie.Split(';')[0]);
         using var replayResponse = await client.SendAsync(replay, cancellationToken);
         Assert.Equal(HttpStatusCode.Redirect, replayResponse.StatusCode);
-        Assert.Equal(firstDeletion == HttpStatusCode.Unauthorized, api.RefreshAttempted);
+        Assert.Equal(expectedAttempts, api.RefreshAttempts);
     }
 
     private sealed class TestClock : IClock
@@ -147,7 +157,8 @@ public sealed partial class LoginTests : IAsyncLifetime
         public bool Deleted { get; private set; }
         public bool Unavailable { get; set; }
         public bool Expired { get; set; }
-        public bool RefreshAttempted { get; private set; }
+        public int RefreshAttempts { get; private set; }
+        private string _accessToken = "test-access";
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
@@ -169,8 +180,12 @@ public sealed partial class LoginTests : IAsyncLifetime
             }
 
             Assert.Equal("/sessions/current", request.RequestUri!.AbsolutePath);
-            Assert.Equal(RefreshAttempted ? "Bearer renewed" : "Bearer test-access", request.Headers.Authorization?.ToString());
-            RefreshAttempted |= request.Method == HttpMethod.Put;
+            Assert.Equal($"Bearer {_accessToken}", request.Headers.Authorization?.ToString());
+            if (request.Method == HttpMethod.Put)
+            {
+                RefreshAttempts++;
+            }
+
             if (Unavailable)
             {
                 return new HttpResponseMessage(HttpStatusCode.ServiceUnavailable);
@@ -179,9 +194,10 @@ public sealed partial class LoginTests : IAsyncLifetime
             if (request.Method == HttpMethod.Put)
             {
                 Expired = false;
+                _accessToken = "renewed";
                 return new HttpResponseMessage(HttpStatusCode.OK)
                 {
-                    Content = JsonContent.Create(new { accessToken = "renewed", refreshToken = "next", expiresIn = 600 })
+                    Content = JsonContent.Create(new { accessToken = _accessToken, refreshToken = "next", expiresIn = 600 })
                 };
             }
 
