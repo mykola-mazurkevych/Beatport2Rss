@@ -14,10 +14,7 @@ public static class ServiceCollectionExtensions
 {
     public static IServiceCollection AddBeatport2RssRedis(this IServiceCollection services, IConfiguration configuration)
     {
-        services.ConfigureBeatport2RssOptions<RedisOptions>(configuration,
-            "Check RedisOptions:Host (DNS name or IP address), RedisOptions:Port (1–65535), "
-            + "RedisOptions:Password (nonblank secret), and RedisOptions:KeyPrefix "
-            + "(environment:service: with letters, digits, hyphens, or underscores).");
+        services.ConfigureBeatport2RssOptions<RedisOptions>(configuration);
 
         services.TryAddSingleton<IConnectionMultiplexer>(provider =>
         {
