@@ -22,7 +22,7 @@ public static class ServiceCollectionExtensions
 
             foreach ((Func<TBeatport2RssOptions, bool> validation, string reason) in TBeatport2RssOptions.Validations)
             {
-                optionsBuilder = optionsBuilder.Validate(validation, failureMessage: $"{optionsTypeName} is not valid: {reason}");
+                optionsBuilder = optionsBuilder.Validate(validation, failureMessage: $"{optionsTypeName} is not valid: {reason}.");
             }
 
             if (TBeatport2RssOptions.ValidateOnStart)

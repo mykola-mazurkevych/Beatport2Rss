@@ -7,7 +7,7 @@ internal sealed record RssFeedOptions :
 {
     public static bool ValidateOnStart => true;
 
-    public static IEnumerable<(Func<RssFeedOptions, bool> validate, string failureMessage)> Validations =>
+    public static IEnumerable<(Func<RssFeedOptions, bool> validate, string reason)> Validations =>
     [
         (
             options =>

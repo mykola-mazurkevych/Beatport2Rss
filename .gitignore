@@ -428,3 +428,4 @@ FodyWeavers.xsd
 
 api/src/Beatport2Rss.*.Application/Generated/
 services/*/src/Beatport2Rss.*.Application/Generated/
+/docker/redis-password.local

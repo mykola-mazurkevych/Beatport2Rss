@@ -1,0 +1,75 @@
+using Beatport2Rss.Common.Options;
+
+using Microsoft.Extensions.Caching.StackExchangeRedis;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
+
+using StackExchange.Redis;
+
+namespace Beatport2Rss.Common.Redis;
+
+public static class ServiceCollectionExtensions
+{
+    extension(IServiceCollection services)
+    {
+        public IServiceCollection AddBeatport2RssRedis(IConfiguration configuration) =>
+            services
+                .ConfigureOptions(configuration)
+                .AddRedisCache()
+                .WithHealthChecks();
+
+        private IServiceCollection AddRedisCache()
+        {
+            services
+                .AddStackExchangeRedisCache(_ => { })
+                .TryAddSingleton<IConnectionMultiplexer>(provider =>
+                {
+                    var options = provider.GetRequiredService<IOptions<RedisOptions>>().Value;
+                    var connection = new ConfigurationOptions
+                    {
+                        EndPoints = { { options.Host, options.Port } },
+                        User = options.User,
+                        Password = options.Password,
+                        Ssl = options.UseTls,
+                        AbortOnConnectFail = false,
+                        BacklogPolicy = BacklogPolicy.FailFast,
+                        ConnectRetry = 0,
+                        ConnectTimeout = 2000,
+                        SyncTimeout = 2000,
+                        AsyncTimeout = 2000
+                    };
+
+                    return ConnectionMultiplexer.Connect(connection);
+                });
+
+            return services;
+        }
+
+        private IServiceCollection ConfigureOptions(IConfiguration configuration)
+        {
+            services
+                .ConfigureBeatport2RssOptions<RedisOptions>(configuration)
+                .AddOptions<RedisCacheOptions>()
+                .Configure<IOptions<RedisOptions>, IServiceProvider>((redisCacheOptions, redisOptions, serviceProvider) =>
+                {
+                    redisCacheOptions.InstanceName = redisOptions.Value.KeyPrefix;
+                    // Keep UseForceReconnect disabled. RedisCache would dispose the shared multiplexer,
+                    // and the factory would return that same disposed instance to the cache.
+                    redisCacheOptions.ConnectionMultiplexerFactory = () => Task.FromResult(serviceProvider.GetRequiredService<IConnectionMultiplexer>());
+                });
+
+            return services;
+        }
+
+        private IServiceCollection WithHealthChecks()
+        {
+            services
+                .AddHealthChecks()
+                .AddCheck<RedisHealthCheck>("redis", tags: ["ready"], timeout: TimeSpan.FromSeconds(5));
+
+            return services;
+        }
+    }
+}

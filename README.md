@@ -117,13 +117,13 @@ The `xmin` mapping protects EF user and confirmation writes. A stale synchronous
 
 Confirmation IDs are secret link credentials: restrict access to confirmation records, message storage, backups, dead letters, and provider idempotency keys. Configure external access logs and telemetry to redact the full `/email-confirmations/{id}` and `/confirm-email/{id}` paths, and do not enable provider link tracking.
 
-For a fresh installation or one already migrated to PostgreSQL 19.0, start the services in the same terminal. For an existing 18.7 installation, complete the PostgreSQL upgrade below before starting the stack.
+Before starting the stack for the first time, set the Redis password using the instructions in [Redis and distributed caching](#redis-and-distributed-caching). For an existing PostgreSQL 18.7 installation, complete the PostgreSQL upgrade below before starting the stack.
 
 ```powershell
 docker compose up --build
 ```
 
-Compose starts PostgreSQL, RabbitMQ, the token interceptor, separate API, Builder, and Collector migrators, the three backend application services, and the standalone web frontend. Each migrator runs after PostgreSQL is healthy and applies migrations only to its service's database. The API and workers wait for their own migrator to finish successfully, so a migration failure in one service does not block the others.
+Compose starts PostgreSQL, Redis, RabbitMQ, the token interceptor, separate API, Builder, and Collector migrators, the three backend application services, and the standalone web frontend. Each migrator runs after PostgreSQL is healthy and applies migrations only to its service's database. The API and workers wait for their own migrator to finish successfully, so a migration failure in one service does not block the others.
 
 Outbound gRPC calls use per-client `GrpcOptions:<client>:DefaultTimeout`: 5 minutes for token acquisition and 10 seconds for RSS. Per-method overrides can be configured under `GrpcOptions:<client>:Timeouts`. In Compose, `INTERCEPTOR_GRPC_TIMEOUT` and `RSS_GRPC_TIMEOUT` override the respective defaults. Cancellation tokens are also propagated independently.
 
@@ -226,7 +226,50 @@ dotnet test --solution Beatport2Rss.slnx --configuration Debug --no-build
 
 GitHub Actions runs all three commands for pull requests targeting `main`. Pushes to `main` restore dependencies and build in Release without running tests.
 
-The API and Collector persistence tests use Testcontainers to start temporary PostgreSQL 19.0 containers. Docker must be available; these tests fail rather than skip if the containers cannot start. They create isolated test databases and check concurrent confirmations, rollback, repository matching, stale activation writes, and Collector message persistence. The confirmation tests use a transactional test outbox, not RabbitMQ or the production Wolverine outbox.
+
+## Redis and distributed caching
+
+Generate a random `REDIS_PASSWORD` for `docker/.env`. It must contain at least 32 ASCII letters, digits, hyphens, or underscores. From the `docker` directory, this PowerShell example fills in a missing or blank entry without printing the generated value.
+
+```powershell
+$localEnv = Get-Content -LiteralPath .env -Raw
+if ($localEnv -notmatch '(?m)^REDIS_PASSWORD=') {
+    $localEnv = $localEnv.TrimEnd() + "`nREDIS_PASSWORD="
+}
+if ($localEnv -match '(?m)^REDIS_PASSWORD=\r?$') {
+    $redisPassword = [Convert]::ToHexString([System.Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
+    $localEnv -replace '(?m)^REDIS_PASSWORD=(?=\r?$)', "REDIS_PASSWORD=$redisPassword" |
+        Set-Content -LiteralPath .env -NoNewline
+    Remove-Variable redisPassword
+}
+Remove-Variable localEnv
+docker compose up -d --wait redis
+```
+
+Compose reads `REDIS_PASSWORD` from `.env` and mounts it as a secret. Redis uses the mounted value to generate an ACL entry. Restrict access to the plaintext `.env` file and avoid sharing output from `docker compose config --environment`, which can expose its values. In production, inject `REDIS_PASSWORD` into Compose from the deployment secret store. Supply the same password to authorized clients through their configuration secret provider, using `RedisOptions__Password` for an environment variable. Recreate Redis and restart clients when rotating the shared password. The bundled Redis listens on `redis:6379` on the internal `redis-internal` network with no host port. Attach consuming Compose services to that network and retain any networks they already need. For a production Redis endpoint across hosts, use private connectivity and a TLS-enabled endpoint with `RedisOptions__UseTls=true`.
+
+`REDIS_MAXMEMORY` defaults to `128mb` and `REDIS_CONTAINER_MEMORY` defaults to `512m`. Size the Redis limit for peak live entries and keep additional container memory for allocator overhead, buffers, and copy-on-write during AOF rewrites. Redis rejects writes that would exceed its configured limit under `noeviction`. Monitor memory usage, rejected writes, and available disk space.
+
+The `redis-data` volume persists AOF data across container restarts and replacements. Redis restarts unless explicitly stopped. The once-per-second fsync policy can lose roughly the last second of writes after a crash. For a consistent offline backup, stop Redis and snapshot the entire volume, including the AOF manifest and its files, then start Redis again. To recover, restore a known-good snapshot to a replacement volume while Redis is stopped, point the deployment at that volume, start Redis, and verify health and expected keys before resuming traffic. Avoid removing the data volume during ordinary teardown.
+
+Reference `Beatport2Rss.Common.Redis` and configure `RedisOptions:Host`, `RedisOptions:Port`, `RedisOptions:KeyPrefix`, and the password. The Compose `x-redis-client` template maps `REDIS_HOST`, `REDIS_PORT`, `REDIS_USER`, `REDIS_USE_TLS`, and `REDIS_KEY_PREFIX` to .NET configuration and mounts the password at `/run/secrets/RedisOptions__Password`. A consuming host can load that secret with `builder.Configuration.AddKeyPerFile("/run/secrets", optional: false)`. The bundled server uses the Redis `default` user and listens without TLS on `REDIS_PORT`. Use a prefix such as `production:web:`. Replicas share the same prefix and database, while other environments and services use distinct prefixes. Prefixes separate keys by convention. Use separate Redis deployments or ACLs where access must be isolated.
+
+```csharp
+using Beatport2Rss.Common.Redis;
+using Microsoft.Extensions.Caching.Distributed;
+
+builder.Services.AddBeatport2RssRedis(builder.Configuration);
+// In a consuming service, inject IDistributedCache as cache.
+await cache.SetStringAsync("example", "value", new DistributedCacheEntryOptions
+{
+    AbsoluteExpirationRelativeToNow = TimeSpan.FromHours(1),
+    SlidingExpiration = TimeSpan.FromMinutes(10)
+}, cancellationToken);
+```
+
+The entry expires after ten idle minutes or one hour from creation, whichever comes first. Reads and refreshes renew sliding expiration within the absolute limit. A missing or expired entry returns null. Redis failures throw. The `redis` health check is tagged `ready` and probes Redis using the shared authenticated connection. Leave `Microsoft.AspNetCore.Caching.StackExchangeRedis.UseForceReconnect` at its default of false so StackExchange.Redis can reconnect the shared multiplexer. Enabling that switch allows the cache provider to dispose the connection while other consumers still use it.
+
+Run the Redis unit and integration test projects under `common/tests`. The integration tests require Docker and start disposable Redis containers.
 
 ## Repository layout
 

@@ -1,5 +1,19 @@
 name: beatport2rss
 
+x-redis-client: &redis-client
+  environment:
+    RedisOptions__Host: ${REDIS_HOST:-redis}
+    RedisOptions__Port: ${REDIS_PORT:-6379}
+    RedisOptions__User: ${REDIS_USER:-default}
+    RedisOptions__UseTls: ${REDIS_USE_TLS:-false}
+    RedisOptions__KeyPrefix: ${REDIS_KEY_PREFIX:-local:web:}
+  secrets:
+    - source: redis_password
+      target: RedisOptions__Password
+  networks:
+    - default
+    - redis-internal
+
 x-migrator: &migrator
   build:
     context: ..
@@ -27,6 +41,46 @@ services:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
       interval: 10s
       timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:8.4.10-alpine
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        password=$$(cat /run/secrets/redis_password)
+        case "$$password" in
+          ""|*[!A-Za-z0-9_-]*) echo "Redis secret must contain only letters, digits, hyphens, or underscores" >&2; exit 1 ;;
+        esac
+        if [ "$${#password}" -lt 32 ]; then
+          echo "Redis secret must contain at least 32 characters" >&2
+          exit 1
+        fi
+        umask 077
+        password_hash=$$(printf '%s' "$$password" | sha256sum)
+        printf 'user default on #%s ~* &* +@all\n' "$${password_hash%% *}" > /run/redis/users.acl
+        chown redis:redis /run/redis/users.acl
+        unset password password_hash
+        exec docker-entrypoint.sh redis-server --aclfile /run/redis/users.acl --port "$$REDIS_PORT" \
+          --appendonly yes --appendfsync everysec --save "" \
+          --maxmemory "$$REDIS_MAXMEMORY" --maxmemory-policy noeviction
+    environment:
+      REDIS_MAXMEMORY: ${REDIS_MAXMEMORY:-128mb}
+      REDIS_PORT: ${REDIS_PORT:-6379}
+    mem_limit: ${REDIS_CONTAINER_MEMORY:-512m}
+    secrets:
+      - redis_password
+    tmpfs:
+      - /run/redis
+    networks:
+      - redis-internal
+    volumes:
+      - redis-data:/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", 'REDISCLI_AUTH="$$(cat /run/secrets/redis_password)" redis-cli -p "$$REDIS_PORT" --raw ping | grep -qx PONG']
+      interval: 5s
+      timeout: 3s
       retries: 5
 
   rabbitmq:
@@ -240,3 +294,12 @@ volumes:
     name: ${POSTGRES_19_VOLUME:-beatport2rss_postgresql-19-data}
   rabbitmq-data:
   interceptor-cache:
+  redis-data:
+
+networks:
+  redis-internal:
+    internal: true
+
+secrets:
+  redis_password:
+    environment: REDIS_PASSWORD
