@@ -287,4 +287,4 @@ networks:
 
 secrets:
   redis_password:
-    file: ${REDIS_PASSWORD_FILE:-./redis-password.local}
+    environment: REDIS_PASSWORD

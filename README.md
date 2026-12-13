@@ -117,7 +117,7 @@ The `xmin` mapping protects EF user and confirmation writes. A stale synchronous
 
 Confirmation IDs are secret link credentials: restrict access to confirmation records, message storage, backups, dead letters, and provider idempotency keys. Configure external access logs and telemetry to redact the full `/email-confirmations/{id}` and `/confirm-email/{id}` paths, and do not enable provider link tracking.
 
-Before starting the stack for the first time, create the Redis password file using the instructions in [Redis and distributed caching](#redis-and-distributed-caching). For an existing PostgreSQL 18.7 installation, complete the PostgreSQL upgrade below before starting the stack.
+Before starting the stack for the first time, set the Redis password using the instructions in [Redis and distributed caching](#redis-and-distributed-caching). For an existing PostgreSQL 18.7 installation, complete the PostgreSQL upgrade below before starting the stack.
 
 ```powershell
 docker compose up --build
@@ -229,17 +229,24 @@ GitHub Actions runs all three commands for pull requests targeting `main`. Pushe
 
 ## Redis and distributed caching
 
-From the `docker` directory, generate the local password file once. Compose mounts it as a secret and Redis uses it to generate an ACL entry. The file must contain at least 32 ASCII letters, digits, hyphens, or underscores. Keep it private.
+Generate a random `REDIS_PASSWORD` for `docker/.env`. It must contain at least 32 ASCII letters, digits, hyphens, or underscores. From the `docker` directory, this PowerShell example fills in a missing or blank entry without printing the generated value.
 
 ```powershell
-if (-not (Test-Path ./redis-password.local)) {
-    $passwordBytes = [System.Security.Cryptography.RandomNumberGenerator]::GetBytes(32)
-    [System.IO.File]::WriteAllText((Join-Path $PWD redis-password.local), [Convert]::ToHexString($passwordBytes))
+$localEnv = Get-Content -LiteralPath .env -Raw
+if ($localEnv -notmatch '(?m)^REDIS_PASSWORD=') {
+    $localEnv = $localEnv.TrimEnd() + "`nREDIS_PASSWORD="
 }
+if ($localEnv -match '(?m)^REDIS_PASSWORD=\r?$') {
+    $redisPassword = [Convert]::ToHexString([System.Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
+    $localEnv -replace '(?m)^REDIS_PASSWORD=(?=\r?$)', "REDIS_PASSWORD=$redisPassword" |
+        Set-Content -LiteralPath .env -NoNewline
+    Remove-Variable redisPassword
+}
+Remove-Variable localEnv
 docker compose up -d --wait redis
 ```
 
-Set `REDIS_PASSWORD_FILE` to an absolute path provisioned by the production secret store. Supply the same password to authorized clients through their configuration secret provider, using `RedisOptions__Password` for an environment variable. Keep credentials out of committed settings, command arguments, and log output. Recreate Redis and restart clients when rotating the shared password. The bundled Redis listens on `redis:6379` on the internal `redis-internal` network with no host port. Attach consuming Compose services to that network and retain any networks they already need. For a production Redis endpoint across hosts, use private connectivity and a TLS-enabled endpoint with `RedisOptions__UseTls=true`.
+Compose reads `REDIS_PASSWORD` from `.env` and mounts it as a secret. Redis uses the mounted value to generate an ACL entry. Restrict access to the plaintext `.env` file and avoid sharing output from `docker compose config --environment`, which can expose its values. In production, inject `REDIS_PASSWORD` into Compose from the deployment secret store. Supply the same password to authorized clients through their configuration secret provider, using `RedisOptions__Password` for an environment variable. Recreate Redis and restart clients when rotating the shared password. The bundled Redis listens on `redis:6379` on the internal `redis-internal` network with no host port. Attach consuming Compose services to that network and retain any networks they already need. For a production Redis endpoint across hosts, use private connectivity and a TLS-enabled endpoint with `RedisOptions__UseTls=true`.
 
 `REDIS_MAXMEMORY` defaults to `128mb` and `REDIS_CONTAINER_MEMORY` defaults to `512m`. Size the Redis limit for peak live entries and keep additional container memory for allocator overhead, buffers, and copy-on-write during AOF rewrites. Redis rejects writes that would exceed its configured limit under `noeviction`. Monitor memory usage, rejected writes, and available disk space.
 
