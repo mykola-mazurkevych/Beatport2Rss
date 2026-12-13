@@ -1,5 +1,3 @@
-#pragma warning disable CA1034 // Nested types should not be visible
-
 using Beatport2Rss.Collector.Application;
 using Beatport2Rss.Collector.Application.Interfaces.Persistence.Repositories;
 using Beatport2Rss.Collector.Application.UseCases.Releases.Commands;

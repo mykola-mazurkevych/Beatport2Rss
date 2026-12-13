@@ -1,5 +1,3 @@
-#pragma warning disable CA1034 // Nested types should not be visible
-
 using Beatport2Rss.Common.EntityFrameworkCore.Persistence;
 using Beatport2Rss.Common.EntityFrameworkCore.Persistence.Interfaces;
 

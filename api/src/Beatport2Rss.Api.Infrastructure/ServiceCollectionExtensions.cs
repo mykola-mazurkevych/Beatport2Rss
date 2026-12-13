@@ -1,5 +1,3 @@
-#pragma warning disable CA1034 // Nested types should not be visible
-
 using System.Text;
 using System.Text.Json;
 

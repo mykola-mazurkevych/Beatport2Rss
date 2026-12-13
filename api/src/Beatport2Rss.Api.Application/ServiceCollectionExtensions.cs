@@ -1,5 +1,3 @@
-#pragma warning disable CA1034 // Nested types should not be visible
-
 using Beatport2Rss.Api.Application.Options;
 using Beatport2Rss.Common.Options;
 using Beatport2Rss.SourceGenerator;

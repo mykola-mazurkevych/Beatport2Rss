@@ -1,5 +1,3 @@
-#pragma warning disable CA1034 // Nested types should not be visible
-
 using FluentValidation.Results;
 
 namespace Beatport2Rss.Common.Validation.Extensions;
