@@ -158,26 +158,35 @@ public static class ServiceCollectionExtensions
         {
             services
                 .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-                .AddJwtBearer(options =>
+                .AddJwtBearer(ConfigureBearer)
+                .AddJwtBearer(JwtOptions.RefreshScheme, options =>
                 {
-                    options.Events.OnAuthenticationFailed = JwtEvents.OnAuthenticationFailed;
-                    options.Events.OnTokenValidated = JwtEvents.OnTokenValidated;
-
-                    options.TokenValidationParameters = new TokenValidationParameters
-                    {
-                        ValidateIssuer = true,
-                        ValidIssuer = jwtOptions.Issuer,
-                        ValidateAudience = true,
-                        ValidAudience = jwtOptions.Audience,
-                        ValidateLifetime = true,
-                        ValidateIssuerSigningKey = true,
-                        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtOptions.SigningKey)),
-                    };
+                    ConfigureBearer(options);
+                    // Only refresh accepts an expired JWT. The command verifies the rotating refresh token.
+                    options.TokenValidationParameters.LifetimeValidator = (start, end, _, _) =>
+                        end.HasValue && start.HasValue && start <= end && start <= DateTime.UtcNow;
                 });
 
             services.AddAuthorization();
 
             return services;
+
+            void ConfigureBearer(JwtBearerOptions options)
+            {
+                options.Events.OnAuthenticationFailed = JwtEvents.OnAuthenticationFailed;
+                options.Events.OnTokenValidated = JwtEvents.OnTokenValidated;
+
+                options.TokenValidationParameters = new TokenValidationParameters
+                {
+                    ValidateIssuer = true,
+                    ValidIssuer = jwtOptions.Issuer,
+                    ValidateAudience = true,
+                    ValidAudience = jwtOptions.Audience,
+                    ValidateLifetime = true,
+                    ValidateIssuerSigningKey = true,
+                    IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtOptions.SigningKey)),
+                };
+            }
         }
 
         private IServiceCollection AddServices() =>

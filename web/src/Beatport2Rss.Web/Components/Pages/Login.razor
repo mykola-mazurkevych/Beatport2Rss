@@ -1,9 +1,84 @@
 @page "/login"
+@using System.Security.Claims
+@using Beatport2Rss.Web.Sessions
+@using Microsoft.AspNetCore.Authentication
+@using Microsoft.AspNetCore.Authentication.Cookies
+@using Microsoft.AspNetCore.Http.HttpResults
+@inject SessionClient Client
+@inject SessionTicketStore Store
+@inject NavigationManager Navigation
 @inject IStringLocalizer<PublicPages> Text
 
 <PageTitle>@Text["LoginTitle"]</PageTitle>
-<h1>@Text["LoginTitle"]</h1>
 
-<p>@Text["LoginMessage"]</p>
-<p><a href="/">@Text["BackToHome"]</a></p>
-<p><a href="/register">@Text["RegisterTitle"]</a></p>
+<section class="register-page login-page" aria-labelledby="login-title">
+    <p class="eyebrow">Beatport2Rss</p>
+    <h1 id="login-title">@Text["LoginTitle"]</h1>
+    <p class="register-description">@Text["LoginMessage"]</p>
+
+    @if (_feedback is not null)
+    {
+        <p class="register-feedback register-error" role="alert">@_feedback</p>
+    }
+
+    <form method="post" @formname="LoginForm" @onsubmit="SubmitAsync">
+        <AntiforgeryToken />
+        <div class="register-fields">
+            <div class="register-field">
+                <label for="login-email">@Text["RegisterEmailAddress"]</label>
+                <input id="login-email" name="EmailAddress" type="email" value="@EmailAddress"
+                       autocomplete="username" maxlength="100" required />
+            </div>
+            <div class="register-field">
+                <label for="login-password">@Text["RegisterPassword"]</label>
+                <input id="login-password" name="Password" type="password"
+                       autocomplete="current-password" maxlength="100" required />
+            </div>
+        </div>
+        <button class="register-submit" type="submit">@Text["LoginTitle"]</button>
+    </form>
+    <p class="register-alternate"><a href="/register">@Text["RegisterTitle"]</a></p>
+    <p class="register-home"><a href="/">@Text["BackToHome"]</a></p>
+</section>
+
+@code {
+    [CascadingParameter] private HttpContext Context { get; set; } = default!;
+    [SupplyParameterFromForm] private string? EmailAddress { get; set; }
+    [SupplyParameterFromForm] private string? Password { get; set; }
+    [SupplyParameterFromQuery] private string? ReturnUrl { get; set; }
+
+    private string? _feedback;
+
+    protected override void OnInitialized()
+    {
+        if (Context.User.Identity?.IsAuthenticated == true)
+        {
+            Navigation.NavigateTo("/app", forceLoad: true);
+        }
+    }
+
+    private async Task SubmitAsync()
+    {
+        var email = EmailAddress?.Trim();
+        if (string.IsNullOrEmpty(email) || email.Length > 100 || string.IsNullOrEmpty(Password) || Password.Length > 100)
+        {
+            _feedback = Text["LoginInvalid"];
+            return;
+        }
+
+        var result = await Client.CreateAsync(email, Password, Context.RequestAborted);
+        if (result.Tokens is null)
+        {
+            _feedback = Text[result.IsRejected ? "LoginInvalid" : "LoginUnavailable"];
+            return;
+        }
+
+        var identity = new ClaimsIdentity([new Claim(ClaimTypes.Name, email)], CookieAuthenticationDefaults.AuthenticationScheme);
+        var properties = new AuthenticationProperties();
+        Store.SetTokens(properties, result.Tokens);
+        await Context.SignInAsync(new ClaimsPrincipal(identity), properties);
+        var destination = ReturnUrl is not null && RedirectHttpResult.IsLocalUrl(ReturnUrl)
+            && ReturnUrl.StartsWith("/app/", StringComparison.Ordinal) ? ReturnUrl : "/app";
+        Navigation.NavigateTo(destination, forceLoad: true);
+    }
+}

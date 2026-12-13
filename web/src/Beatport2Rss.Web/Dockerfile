@@ -7,6 +7,10 @@ COPY ["Directory.Packages.props", "."]
 COPY ["nuget.config", "."]
 COPY ["web/src/Beatport2Rss.Web/Beatport2Rss.Web.csproj", "web/src/Beatport2Rss.Web/"]
 
+COPY ["common/src/Beatport2Rss.Common.Miscellaneous/", "common/src/Beatport2Rss.Common.Miscellaneous/"]
+COPY ["common/src/Beatport2Rss.Common.Options/", "common/src/Beatport2Rss.Common.Options/"]
+COPY ["common/src/Beatport2Rss.Common.Redis/", "common/src/Beatport2Rss.Common.Redis/"]
+
 RUN dotnet restore "web/src/Beatport2Rss.Web/Beatport2Rss.Web.csproj"
 
 COPY ["web/src/Beatport2Rss.Web/", "web/src/Beatport2Rss.Web/"]
@@ -30,6 +34,8 @@ COPY --from=build /app/publish .
 EXPOSE 8080
 
 ENV ASPNETCORE_HTTP_PORTS=8080
+
+RUN mkdir /keys && chown $APP_UID /keys
 
 USER $APP_UID
 

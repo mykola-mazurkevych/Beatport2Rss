@@ -11,8 +11,15 @@
             <h1 id="hero-title">@Text["HeroHeadline"]</h1>
             <p class="hero-description">@Text["HeroDescription"]</p>
             <div class="hero-actions">
-                <a class="button button-primary" href="/register">@Text["RegisterTitle"]</a>
-                <a class="button button-secondary" href="/login">@Text["LoginTitle"]</a>
+                <AuthorizeView>
+                    <Authorized>
+                        <a class="button button-primary" href="/app">@Text["Overview"]</a>
+                    </Authorized>
+                    <NotAuthorized>
+                        <a class="button button-primary" href="/register">@Text["RegisterTitle"]</a>
+                        <a class="button button-secondary" href="/login">@Text["LoginTitle"]</a>
+                    </NotAuthorized>
+                </AuthorizeView>
                 <a class="preview-link" href="#preview">@Text["PreviewAction"] <span aria-hidden="true">↓</span></a>
             </div>
         </div>

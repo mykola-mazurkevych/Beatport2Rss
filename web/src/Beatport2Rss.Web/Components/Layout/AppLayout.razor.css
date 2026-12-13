@@ -1,0 +1,46 @@
+.workspace {
+    display: grid;
+    grid-template-columns: 15rem minmax(0, 1fr);
+    gap: clamp(2rem, 6vw, 6rem);
+    margin-block: clamp(2rem, 8vh, 6rem);
+}
+
+.account {
+    color: var(--color-muted);
+    font-size: 0.875rem;
+    overflow-wrap: anywhere;
+    padding-inline: 0.9rem;
+}
+
+nav {
+    display: grid;
+    gap: 0.35rem;
+}
+
+nav ::deep a {
+    border-radius: 0.45rem;
+    padding: 0.65rem 0.9rem;
+    text-decoration: none;
+}
+
+nav ::deep a.active,
+nav ::deep a:hover {
+    background: var(--color-surface);
+    color: var(--color-accent);
+}
+
+section ::deep p {
+    color: var(--color-muted);
+    max-width: 40rem;
+}
+
+@media (max-width: 48rem) {
+    .workspace {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    nav {
+        display: flex;
+        flex-wrap: wrap;
+    }
+}

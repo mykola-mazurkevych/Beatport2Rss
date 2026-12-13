@@ -1,0 +1,20 @@
+@inherits LayoutComponentBase
+@layout MainLayout
+@inject IStringLocalizer<PublicPages> Text
+
+<div class="workspace">
+    <aside>
+        <AuthorizeView>
+            <p class="account">@context.User.Identity?.Name</p>
+        </AuthorizeView>
+        <nav aria-label="@Text["AccountNavigation"]">
+            <NavLink href="/app" Match="NavLinkMatch.All">@Text["Overview"]</NavLink>
+            <NavLink href="/app/feeds">@Text["Feeds"]</NavLink>
+            <NavLink href="/app/subscriptions">@Text["Subscriptions"]</NavLink>
+            <NavLink href="/app/tags">@Text["Tags"]</NavLink>
+            <NavLink href="/app/plan">@Text["MyPlan"]</NavLink>
+            <NavLink href="/app/settings">@Text["Settings"]</NavLink>
+        </nav>
+    </aside>
+    <section>@Body</section>
+</div>

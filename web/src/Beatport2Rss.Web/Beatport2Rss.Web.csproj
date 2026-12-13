@@ -5,11 +5,17 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <None Update="Components/Pages/Register.razor.css;Components/Pages/Login.razor.css" CssScope="account-form" />
     <InternalsVisibleTo Include="Beatport2Rss.Web.UnitTests" />
   </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.App.Internal.Assets" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\common\src\Beatport2Rss.Common.Miscellaneous\Beatport2Rss.Common.Miscellaneous.csproj" />
+    <ProjectReference Include="..\..\..\common\src\Beatport2Rss.Common.Redis\Beatport2Rss.Common.Redis.csproj" />
   </ItemGroup>
 
 </Project>
