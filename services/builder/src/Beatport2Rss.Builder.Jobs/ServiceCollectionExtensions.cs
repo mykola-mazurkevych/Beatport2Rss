@@ -1,6 +1,4 @@
-﻿#pragma warning disable CA1034 // Nested types should not be visible
-
-using Beatport2Rss.Builder.Jobs.Jobs;
+﻿using Beatport2Rss.Builder.Jobs.Jobs;
 using Beatport2Rss.Builder.Jobs.Options;
 using Beatport2Rss.Common.Options;
 
