@@ -159,13 +159,13 @@ public static class ServiceCollectionExtensions
             services
                 .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
                 .AddJwtBearer(ConfigureBearer)
-                .AddJwtBearer(JwtOptions.RefreshScheme, options =>
-                {
-                    ConfigureBearer(options);
-                    // Only refresh accepts an expired JWT. The command verifies the rotating refresh token.
-                    options.TokenValidationParameters.LifetimeValidator = (start, end, _, _) =>
-                        end.HasValue && start.HasValue && start <= end && start <= DateTime.UtcNow;
-                });
+                .AddJwtBearer(
+                    JwtOptions.RefreshScheme,
+                    options =>
+                    {
+                        ConfigureBearer(options);
+                        options.TokenValidationParameters.LifetimeValidator = (start, end, _, _) => start <= end && start <= DateTime.UtcNow;
+                    });
 
             services.AddAuthorization();
 
@@ -175,7 +175,6 @@ public static class ServiceCollectionExtensions
             {
                 options.Events.OnAuthenticationFailed = JwtEvents.OnAuthenticationFailed;
                 options.Events.OnTokenValidated = JwtEvents.OnTokenValidated;
-
                 options.TokenValidationParameters = new TokenValidationParameters
                 {
                     ValidateIssuer = true,
