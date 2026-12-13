@@ -19,6 +19,23 @@ namespace Beatport2Rss.Web.UnitTests;
 
 public sealed class SessionTicketStoreTests
 {
+    [Fact]
+    public async Task Retrieve_RejectsTicketWithoutRotationId()
+    {
+        var clock = new TestClock();
+        var cache = new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions()));
+        using var handler = new RefreshHandler(HttpStatusCode.OK);
+        using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.example.test") };
+        using var store = new SessionTicketStore(cache, new EphemeralDataProtectionProvider(), new SessionClient(http), clock);
+        var properties = new AuthenticationProperties { ExpiresUtc = clock.UtcNow.AddHours(2) };
+        store.SetTokens(properties, new SessionTokens("old-access", "old-refresh", 600));
+        properties.Items.Remove("rotation_id");
+        var key = await store.StoreAsync(new AuthenticationTicket(new ClaimsPrincipal(new ClaimsIdentity("Cookies")), properties, "Cookies"));
+
+        Assert.Null(await store.RetrieveAsync(key, TestContext.Current.CancellationToken));
+        Assert.Equal(0, handler.Count);
+    }
+
     [Theory]
     [InlineData(HttpStatusCode.OK)]
     [InlineData(HttpStatusCode.Unauthorized)]

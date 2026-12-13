@@ -211,8 +211,7 @@ app.MapPost("/logout", async (HttpContext context, IAntiforgery antiforgery, Ses
         if (deletion.IsRejected && authentication.Properties.Items["refresh_token"] is { } refreshToken)
         {
             // An expired access token may need renewal for remote revocation, after local sign-out.
-            authentication.Properties.Items.TryGetValue("rotation_id", out var rotationId);
-            var renewal = await client.RefreshAsync(token, refreshToken, rotationId ?? Guid.NewGuid().ToString("D"), CancellationToken.None);
+            var renewal = await client.RefreshAsync(token, refreshToken, authentication.Properties.Items["rotation_id"]!, CancellationToken.None);
             if (renewal.Tokens is { } tokens)
             {
                 await client.DeleteAsync(tokens.AccessToken, CancellationToken.None);

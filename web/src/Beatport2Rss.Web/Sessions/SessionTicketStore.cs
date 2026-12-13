@@ -60,17 +60,9 @@ internal sealed class SessionTicketStore(
             }
 
             var properties = ticket.Properties;
-            // Tickets issued before rotation IDs were introduced need one persisted before the first attempt.
-            if (!properties.Items.TryGetValue("rotation_id", out var rotationId) || rotationId is null)
-            {
-                rotationId = Guid.NewGuid().ToString("D");
-                properties.Items["rotation_id"] = rotationId;
-                await RenewAsync(key, ticket);
-            }
-
             // Finish the rotation even if the browser disconnects after the API issues a new token.
             var result = await client.RefreshAsync(
-                properties.Items["access_token"]!, properties.Items["refresh_token"]!, rotationId, CancellationToken.None);
+                properties.Items["access_token"]!, properties.Items["refresh_token"]!, properties.Items["rotation_id"]!, CancellationToken.None);
             if (result.IsRejected)
             {
                 await cache.RemoveAsync(key, CancellationToken.None);
@@ -139,7 +131,15 @@ internal sealed class SessionTicketStore(
         try
         {
             var ticket = TicketSerializer.Default.Deserialize(_protector.Unprotect(data));
-            return ticket?.Properties.ExpiresUtc > clock.UtcNow ? ticket : null;
+            if (ticket?.Properties.ExpiresUtc > clock.UtcNow
+                && ticket.Properties.Items.TryGetValue("rotation_id", out var value)
+                && Guid.TryParseExact(value, "D", out var rotationId)
+                && rotationId != Guid.Empty)
+            {
+                return ticket;
+            }
+
+            return null;
         }
         catch (CryptographicException)
         {

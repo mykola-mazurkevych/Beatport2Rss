@@ -19,7 +19,7 @@ namespace Beatport2Rss.Api.Application.UseCases.Sessions.Commands;
 public sealed record UpdateSessionCommand(
     SessionId SessionId,
     string? RefreshToken,
-    Guid? RotationId = null) :
+    Guid RotationId) :
     ICommand<Result<SessionDto>>, IRequireValidation;
 
 internal sealed class UpdateSessionCommandValidator :
@@ -28,6 +28,7 @@ internal sealed class UpdateSessionCommandValidator :
     public UpdateSessionCommandValidator()
     {
         RuleFor(c => c.RefreshToken).IsRefreshToken();
+        RuleFor(c => c.RotationId).NotEmpty();
     }
 }
 
@@ -50,11 +51,9 @@ internal sealed class UpdateSessionCommandHandler(
         var refreshToken = RefreshToken.Create(command.RefreshToken);
         var refreshTokenHash = refreshTokenService.Hash(refreshToken);
 
-        var (newRefreshToken, expiresAt) = command.RotationId is { } rotationId
-            ? refreshTokenService.Rotate(command.SessionId, refreshToken, rotationId)
-            : refreshTokenService.Generate();
+        var (newRefreshToken, expiresAt) = refreshTokenService.Rotate(command.SessionId, refreshToken, command.RotationId);
         var nextHash = refreshTokenService.Hash(newRefreshToken);
-        var retry = command.RotationId.HasValue && nextHash == session.RefreshTokenHash;
+        var retry = nextHash == session.RefreshTokenHash;
 
         if (session.RefreshTokenExpiresAt < clock.UtcNow || (!retry && refreshTokenHash != session.RefreshTokenHash))
         {

@@ -22,7 +22,7 @@ internal static class UpdateCurrentSessionEndpointHandler
         var command = new UpdateSessionCommand(
             context.User.SessionId,
             request.RefreshToken,
-            request.RotationId);
+            request.RotationId.GetValueOrDefault());
         var result = await mediator.Send(command, cancellationToken);
         return result.ToAspNetCoreResult(() => Results.Ok(SessionResponse.Create(result.Value)), context);
     }

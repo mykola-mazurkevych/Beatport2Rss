@@ -1,6 +1,7 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Security.Cryptography;
+using System.Text.Json;
 
 using Beatport2Rss.Api.Application;
 using Beatport2Rss.Api.Application.Interfaces.Persistence.Repositories;
@@ -9,6 +10,8 @@ using Beatport2Rss.Api.Application.ReadModels.Users;
 using Beatport2Rss.Api.Application.UseCases.Sessions.Commands;
 using Beatport2Rss.Api.Domain.Sessions;
 using Beatport2Rss.Api.Domain.Users;
+using Beatport2Rss.Api.Endpoints.Sessions.Handlers;
+using Beatport2Rss.Api.Endpoints.Sessions.Requests;
 using Beatport2Rss.Api.Infrastructure;
 using Beatport2Rss.Api.Infrastructure.Options;
 using Beatport2Rss.Common.Domain.Common;
@@ -32,6 +35,32 @@ namespace Beatport2Rss.Api.IntegrationTests.Endpoints.Sessions;
 
 public sealed class SessionAuthenticationTests
 {
+    [Theory]
+    [InlineData("{}")]
+    [InlineData("""{"rotationId":null}""")]
+    [InlineData("""{"rotationId":"00000000-0000-0000-0000-000000000000"}""")]
+    public async Task Refresh_RequiresRotationIdBeforeLoadingSession(string body)
+    {
+        var services = CreateServices();
+        var sessions = new Mock<ISessionCommandRepository>(MockBehavior.Strict);
+        services.AddSingleton(sessions.Object);
+        await using var provider = services.BuildServiceProvider();
+        await using var scope = provider.CreateAsyncScope();
+        var context = new DefaultHttpContext
+        {
+            RequestServices = scope.ServiceProvider,
+            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(JwtRegisteredClaimNames.Sid, Guid.NewGuid().ToString())], "test"))
+        };
+        var tokens = scope.ServiceProvider.GetRequiredService<IRefreshTokenService>();
+        var request = JsonSerializer.Deserialize<UpdateSessionRequest>(body, JsonSerializerOptions.Web)!;
+        var result = await UpdateCurrentSessionEndpointHandler.Handle(
+            request with { RefreshToken = tokens.Generate().RefreshToken.Value },
+            scope.ServiceProvider.GetRequiredService<IMediator>(), context, TestContext.Current.CancellationToken);
+
+        Assert.Equal(StatusCodes.Status400BadRequest, Assert.IsAssignableFrom<IStatusCodeHttpResult>(result).StatusCode);
+        sessions.VerifyNoOtherCalls();
+    }
+
     [Theory]
     [InlineData(true, true, true)]
     [InlineData(false, true, false)]
