@@ -80,6 +80,8 @@ Copy-Item .env.example .env
 
 Update `docker/.env` with your Beatport credentials and secure values for the database, RabbitMQ, JWT, and Resend settings. Do not commit this file; local `.env` files are ignored by Git.
 
+Set `REFRESH_TOKEN_ROTATION_KEY` to a separate secret from `JWT_SIGNING_KEY`. Generate 32 random bytes per environment and encode them as hex or Base64. All API instances must share the same rotation key across restarts so retries produce the same refresh token. Outside Compose, use `RefreshTokenOptions__RotationKey`.
+
 ### RSS generation
 
 Set `RSS_FEED_WEBSITE` to the public absolute HTTP(S) website URL used by the RSS channel link. The local default is `http://localhost:8081/`; update it when changing `WEB_PORT` or deploying publicly. Do not use the internal Compose service address.

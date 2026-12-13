@@ -137,7 +137,36 @@ public sealed class SessionAuthenticationTests
         sessions.Verify(value => value.Delete(session), Times.Once);
     }
 
-    private static ServiceCollection CreateServices()
+    [Fact]
+    public async Task Refresh_RotationDependsOnRotationKeyAndNotJwtSigningKey()
+    {
+        var rotationKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
+        var sessionId = SessionId.Create(Guid.NewGuid());
+        var rotationId = Guid.NewGuid();
+        await using var first = CreateServices(rotationKey).BuildServiceProvider();
+        await using var otherJwtKey = CreateServices(rotationKey).BuildServiceProvider();
+        await using var otherRotationKey = CreateServices().BuildServiceProvider();
+        var current = first.GetRequiredService<IRefreshTokenService>().Generate().RefreshToken;
+
+        RefreshToken Rotate(IServiceProvider provider) =>
+            provider.GetRequiredService<IRefreshTokenService>().Rotate(sessionId, current, rotationId).RefreshToken;
+
+        var expected = Rotate(first);
+        Assert.Equal(expected, Rotate(otherJwtKey));
+        Assert.NotEqual(expected, Rotate(otherRotationKey));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("too-short")]
+    public async Task Refresh_RejectsInvalidRotationKey(string key)
+    {
+        await using var provider = CreateServices(key).BuildServiceProvider();
+        var exception = Assert.Throws<OptionsValidationException>(() => provider.GetRequiredService<IRefreshTokenService>());
+        Assert.Contains(nameof(RefreshTokenOptions.RotationKey), exception.Message, StringComparison.Ordinal);
+    }
+
+    private static ServiceCollection CreateServices(string? rotationKey = null)
     {
         var configuration = new ConfigurationBuilder()
             .AddJsonFile("appsettings.json")
@@ -147,6 +176,7 @@ public sealed class SessionAuthenticationTests
                 ["RabbitMQOptions:HostName"] = "localhost",
                 ["ResendOptions:ApiToken"] = "test",
                 ["EmailConfirmationOptions:IsEnabled"] = "false",
+                ["RefreshTokenOptions:RotationKey"] = rotationKey ?? Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)),
                 ["RefreshTokenOptions:ExpiresIn"] = "3600",
                 ["JwtOptions:Audience"] = "test",
                 ["JwtOptions:Issuer"] = "test",

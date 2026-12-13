@@ -31,6 +31,7 @@
     <ProjectReference Include="..\..\..\common\src\Beatport2Rss.Common.Grpc\Beatport2Rss.Common.Grpc.csproj" />
     <ProjectReference Include="..\..\..\common\src\Beatport2Rss.Common.IntegrationEvents\Beatport2Rss.Common.IntegrationEvents.csproj" />
     <ProjectReference Include="..\..\..\common\src\Beatport2Rss.Common.Miscellaneous\Beatport2Rss.Common.Miscellaneous.csproj" />
+    <ProjectReference Include="..\..\..\common\src\Beatport2Rss.Common.Options\Beatport2Rss.Common.Options.csproj" />
     <ProjectReference Include="..\..\..\common\src\Beatport2Rss.Common.Wolverine\Beatport2Rss.Common.Wolverine.csproj" />
     <ProjectReference Include="..\Beatport2Rss.Api.Application\Beatport2Rss.Api.Application.csproj" />
     <ProjectReference Include="..\Beatport2Rss.Api.Domain\Beatport2Rss.Api.Domain.csproj" />
