@@ -31,14 +31,18 @@ internal sealed class RefreshTokenService(
 
     public (RefreshToken RefreshToken, DateTimeOffset ExpiresAt) Rotate(SessionId sessionId, RefreshToken current, Guid rotationId)
     {
-        // Bind the successor to this session, predecessor and attempt. The database keeps only its hash.
         var bytes = HKDF.DeriveKey(
             HashAlgorithmName.SHA256,
-            Encoding.UTF8.GetBytes(_options.RotationKey),
-            32,
+            ikm: Encoding.UTF8.GetBytes(_options.RotationKey),
+            outputLength: RefreshTokenOptions.RotationKeyMinLength,
             salt: Encoding.UTF8.GetBytes(current.Value),
-            info: Encoding.UTF8.GetBytes($"Beatport2Rss.RefreshToken.v1:{sessionId}:{rotationId:D}"));
-        return (RefreshToken.Create(WebEncoders.Base64UrlEncode(bytes)), clock.UtcNow.AddSeconds(_options.ExpiresIn));
+            info: Encoding.UTF8.GetBytes($"Beatport2Rss.RefreshToken:{sessionId}:{rotationId:D}"));
+        var encoded = WebEncoders.Base64UrlEncode(bytes);
+        var refreshToken = RefreshToken.Create(encoded);
+
+        var expiresAt = clock.UtcNow.AddSeconds(_options.ExpiresIn);
+
+        return (refreshToken, expiresAt);
     }
 
     public RefreshTokenHash Hash(RefreshToken refreshToken)

@@ -51,7 +51,7 @@ internal sealed class UpdateSessionCommandHandler(
         var refreshToken = RefreshToken.Create(command.RefreshToken);
         var refreshTokenHash = refreshTokenService.Hash(refreshToken);
 
-        var (newRefreshToken, expiresAt) = refreshTokenService.Rotate(command.SessionId, refreshToken, command.RotationId);
+        (RefreshToken newRefreshToken, DateTimeOffset expiresAt) = refreshTokenService.Rotate(command.SessionId, refreshToken, command.RotationId);
         var nextHash = refreshTokenService.Hash(newRefreshToken);
         var retry = nextHash == session.RefreshTokenHash;
 
@@ -64,7 +64,6 @@ internal sealed class UpdateSessionCommandHandler(
         }
 
         (AccessToken accessToken, int expiresIn) = accessTokenService.Generate(userAuthDetails, command.SessionId);
-        // A committed retry must not extend the refresh lifetime or rotate a second time.
         if (!retry)
         {
             session.Refresh(nextHash, expiresAt);
