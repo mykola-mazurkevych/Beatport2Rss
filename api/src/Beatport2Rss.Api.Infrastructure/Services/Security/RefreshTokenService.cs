@@ -13,6 +13,7 @@ namespace Beatport2Rss.Api.Infrastructure.Services.Security;
 
 internal sealed class RefreshTokenService(
     IClock clock,
+    IOptions<JwtOptions> jwtOptions,
     IOptions<RefreshTokenOptions> options) :
     IRefreshTokenService
 {
@@ -27,6 +28,18 @@ internal sealed class RefreshTokenService(
         var expiresAt = clock.UtcNow.AddSeconds(_options.ExpiresIn);
 
         return (refreshToken, expiresAt);
+    }
+
+    public (RefreshToken RefreshToken, DateTimeOffset ExpiresAt) Rotate(SessionId sessionId, RefreshToken current, Guid rotationId)
+    {
+        // Bind the successor to this session, predecessor and attempt. The database keeps only its hash.
+        var bytes = HKDF.DeriveKey(
+            HashAlgorithmName.SHA256,
+            Encoding.UTF8.GetBytes(jwtOptions.Value.SigningKey),
+            32,
+            salt: Encoding.UTF8.GetBytes(current.Value),
+            info: Encoding.UTF8.GetBytes($"Beatport2Rss.RefreshToken.v1:{sessionId}:{rotationId:D}"));
+        return (RefreshToken.Create(WebEncoders.Base64UrlEncode(bytes)), clock.UtcNow.AddSeconds(_options.ExpiresIn));
     }
 
     public RefreshTokenHash Hash(RefreshToken refreshToken)

@@ -18,7 +18,8 @@ namespace Beatport2Rss.Api.Application.UseCases.Sessions.Commands;
 
 public sealed record UpdateSessionCommand(
     SessionId SessionId,
-    string? RefreshToken) :
+    string? RefreshToken,
+    Guid? RotationId = null) :
     ICommand<Result<SessionDto>>, IRequireValidation;
 
 internal sealed class UpdateSessionCommandValidator :
@@ -49,7 +50,13 @@ internal sealed class UpdateSessionCommandHandler(
         var refreshToken = RefreshToken.Create(command.RefreshToken);
         var refreshTokenHash = refreshTokenService.Hash(refreshToken);
 
-        if (session.RefreshTokenExpiresAt < clock.UtcNow || refreshTokenHash != session.RefreshTokenHash)
+        var (newRefreshToken, expiresAt) = command.RotationId is { } rotationId
+            ? refreshTokenService.Rotate(command.SessionId, refreshToken, rotationId)
+            : refreshTokenService.Generate();
+        var nextHash = refreshTokenService.Hash(newRefreshToken);
+        var retry = command.RotationId.HasValue && nextHash == session.RefreshTokenHash;
+
+        if (session.RefreshTokenExpiresAt < clock.UtcNow || (!retry && refreshTokenHash != session.RefreshTokenHash))
         {
             sessionCommandRepository.Delete(session);
             await unitOfWork.SaveChangesAsync(cancellationToken);
@@ -58,12 +65,13 @@ internal sealed class UpdateSessionCommandHandler(
         }
 
         (AccessToken accessToken, int expiresIn) = accessTokenService.Generate(userAuthDetails, command.SessionId);
-        (RefreshToken newRefreshToken, DateTimeOffset expiresAt) = refreshTokenService.Generate();
-
-        session.Refresh(refreshTokenService.Hash(newRefreshToken), expiresAt);
-
-        sessionCommandRepository.Update(session);
-        await unitOfWork.SaveChangesAsync(cancellationToken);
+        // A committed retry must not extend the refresh lifetime or rotate a second time.
+        if (!retry)
+        {
+            session.Refresh(nextHash, expiresAt);
+            sessionCommandRepository.Update(session);
+            await unitOfWork.SaveChangesAsync(cancellationToken);
+        }
 
         return new SessionDto(
             accessToken,

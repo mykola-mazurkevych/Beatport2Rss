@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.RegularExpressions;
 
+using Beatport2Rss.Common.Miscellaneous.Interfaces;
 using Beatport2Rss.Web.Components;
 
 using DotNet.Testcontainers.Builders;
@@ -30,11 +31,15 @@ public sealed partial class LoginTests : IAsyncLifetime
 
     public async ValueTask DisposeAsync() => await _redis.DisposeAsync();
 
-    [Fact]
-    public async Task Login_ReturnsToProtectedPage_AndLogoutRevokesSession()
+    [Theory]
+    [InlineData(HttpStatusCode.NoContent)]
+    [InlineData(HttpStatusCode.ServiceUnavailable)]
+    [InlineData(HttpStatusCode.Unauthorized)]
+    public async Task Login_ReturnsToProtectedPage_AndLogoutEndsLocalSession(HttpStatusCode firstDeletion)
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         using var api = new SessionsHandler();
+        var clock = new TestClock();
         await using var factory = new WebApplicationFactory<App>();
         await using var host = factory.WithWebHostBuilder(builder =>
         {
@@ -42,7 +47,7 @@ public sealed partial class LoginTests : IAsyncLifetime
                 .UseSetting("RedisOptions:Port", _redis.GetMappedPublicPort(6379).ToString(System.Globalization.CultureInfo.InvariantCulture))
                 .UseSetting("RedisOptions:KeyPrefix", "test:web:")
                 .UseSetting("RedisOptions:Password", Password)
-                .ConfigureServices(services => services.PostConfigureAll<HttpClientFactoryOptions>(options =>
+                .ConfigureServices(services => services.AddSingleton<IClock>(clock).PostConfigureAll<HttpClientFactoryOptions>(options =>
                     options.HttpMessageHandlerBuilderActions.Add(handler => handler.PrimaryHandler = api)));
         });
         using var client = host.CreateClient(new WebApplicationFactoryClientOptions
@@ -99,11 +104,32 @@ public sealed partial class LoginTests : IAsyncLifetime
         {
             ["__RequestVerificationToken"] = GetToken(feeds)
         });
+        if (firstDeletion != HttpStatusCode.NoContent)
+        {
+            clock.UtcNow = clock.UtcNow.AddMinutes(15);
+            api.Unavailable = firstDeletion == HttpStatusCode.ServiceUnavailable;
+            api.Expired = firstDeletion == HttpStatusCode.Unauthorized;
+        }
+
         using var logout = await client.PostAsync(new Uri("/logout", UriKind.Relative), logoutForm, cancellationToken);
         Assert.Equal(HttpStatusCode.Redirect, logout.StatusCode);
-        Assert.True(api.Deleted);
+        Assert.Equal(firstDeletion != HttpStatusCode.ServiceUnavailable, api.Deleted);
+        Assert.Equal(firstDeletion == HttpStatusCode.Unauthorized, api.RefreshAttempted);
+        api.Unavailable = false;
         using var after = await client.GetAsync(new Uri("/app", UriKind.Relative), cancellationToken);
         Assert.Equal(HttpStatusCode.Redirect, after.StatusCode);
+
+        using var replay = new HttpRequestMessage(HttpMethod.Get, new Uri("/app", UriKind.Relative));
+        replay.Headers.Add("Cookie", cookie.Split(';')[0]);
+        using var replayResponse = await client.SendAsync(replay, cancellationToken);
+        Assert.Equal(HttpStatusCode.Redirect, replayResponse.StatusCode);
+        Assert.Equal(firstDeletion == HttpStatusCode.Unauthorized, api.RefreshAttempted);
+    }
+
+    private sealed class TestClock : IClock
+    {
+        public DateTimeOffset UtcNow { get; set; } = DateTimeOffset.UtcNow;
+        public DateOnly UtcToday => DateOnly.FromDateTime(UtcNow.DateTime);
     }
 
     private static string GetToken(string page)
@@ -120,6 +146,8 @@ public sealed partial class LoginTests : IAsyncLifetime
     {
         public bool Deleted { get; private set; }
         public bool Unavailable { get; set; }
+        public bool Expired { get; set; }
+        public bool RefreshAttempted { get; private set; }
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
@@ -141,10 +169,25 @@ public sealed partial class LoginTests : IAsyncLifetime
             }
 
             Assert.Equal("/sessions/current", request.RequestUri!.AbsolutePath);
-            Assert.Equal("Bearer test-access", request.Headers.Authorization?.ToString());
+            Assert.Equal(RefreshAttempted ? "Bearer renewed" : "Bearer test-access", request.Headers.Authorization?.ToString());
+            RefreshAttempted |= request.Method == HttpMethod.Put;
             if (Unavailable)
             {
                 return new HttpResponseMessage(HttpStatusCode.ServiceUnavailable);
+            }
+
+            if (request.Method == HttpMethod.Put)
+            {
+                Expired = false;
+                return new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = JsonContent.Create(new { accessToken = "renewed", refreshToken = "next", expiresIn = 600 })
+                };
+            }
+
+            if (Expired)
+            {
+                return new HttpResponseMessage(HttpStatusCode.Unauthorized);
             }
 
             Deleted = request.Method == HttpMethod.Delete;

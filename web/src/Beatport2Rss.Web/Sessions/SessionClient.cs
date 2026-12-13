@@ -9,8 +9,12 @@ internal sealed class SessionClient(HttpClient httpClient)
     public Task<SessionResult> CreateAsync(string emailAddress, string password, CancellationToken cancellationToken) =>
         SendAsync(HttpMethod.Post, "sessions", new { emailAddress, password }, null, cancellationToken);
 
-    public Task<SessionResult> RefreshAsync(string accessToken, string refreshToken, CancellationToken cancellationToken) =>
-        SendAsync(HttpMethod.Put, "sessions/current", new { refreshToken }, accessToken, cancellationToken);
+    public Task<SessionResult> RefreshAsync(
+        string accessToken,
+        string refreshToken,
+        string rotationId,
+        CancellationToken cancellationToken) =>
+        SendAsync(HttpMethod.Put, "sessions/current", new { refreshToken, rotationId }, accessToken, cancellationToken);
 
     public Task<SessionResult> DeleteAsync(string accessToken, CancellationToken cancellationToken) =>
         SendAsync(HttpMethod.Delete, "sessions/current", null, accessToken, cancellationToken);

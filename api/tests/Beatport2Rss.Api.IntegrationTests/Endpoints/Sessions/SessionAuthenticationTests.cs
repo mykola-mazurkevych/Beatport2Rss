@@ -2,11 +2,20 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Security.Cryptography;
 
+using Beatport2Rss.Api.Application;
 using Beatport2Rss.Api.Application.Interfaces.Persistence.Repositories;
+using Beatport2Rss.Api.Application.Interfaces.Services.Security;
+using Beatport2Rss.Api.Application.ReadModels.Users;
+using Beatport2Rss.Api.Application.UseCases.Sessions.Commands;
 using Beatport2Rss.Api.Domain.Sessions;
+using Beatport2Rss.Api.Domain.Users;
 using Beatport2Rss.Api.Infrastructure;
 using Beatport2Rss.Api.Infrastructure.Options;
+using Beatport2Rss.Common.Domain.Common;
 using Beatport2Rss.Common.Domain.Users;
+using Beatport2Rss.Common.EntityFrameworkCore.Persistence.Interfaces;
+
+using Mediator;
 
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http;
@@ -36,22 +45,7 @@ public sealed class SessionAuthenticationTests
         users.Setup(value => value.ExistsAsync(userId, It.IsAny<CancellationToken>())).ReturnsAsync(true);
         var sessions = new Mock<ISessionQueryRepository>();
         sessions.Setup(value => value.ExistsAsync(userId, sessionId, It.IsAny<CancellationToken>())).ReturnsAsync(active);
-        var configuration = new ConfigurationBuilder()
-            .AddJsonFile("appsettings.json")
-            .AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                ["ConnectionStrings:ApiDbContext"] = "Host=localhost;Database=test",
-                ["RabbitMQOptions:HostName"] = "localhost",
-                ["ResendOptions:ApiToken"] = "test",
-                ["JwtOptions:Audience"] = "test",
-                ["JwtOptions:Issuer"] = "test",
-                ["JwtOptions:SigningKey"] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)),
-                ["JwtOptions:ExpiresIn"] = "600"
-            })
-            .Build();
-        var services = new ServiceCollection();
-        services.AddLogging();
-        services.AddInfrastructure(configuration);
+        var services = CreateServices();
         services.AddSingleton(users.Object);
         services.AddSingleton(sessions.Object);
         await using var provider = services.BuildServiceProvider();
@@ -71,5 +65,70 @@ public sealed class SessionAuthenticationTests
 
         Assert.False((await context.AuthenticateAsync()).Succeeded);
         Assert.Equal(accepted, (await context.AuthenticateAsync(JwtOptions.RefreshScheme)).Succeeded);
+    }
+
+    [Fact]
+    public async Task Refresh_RetryAfterCommitRecoversCurrentToken_WithoutExtendingSession()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var userId = UserId.Create(Guid.NewGuid());
+        var sessionId = SessionId.Create(Guid.NewGuid());
+        var users = new Mock<IUserQueryRepository>();
+        users.Setup(value => value.LoadUserAuthDetailsAsync(userId, cancellationToken))
+            .ReturnsAsync(new UserAuthDetailsReadModel(userId, EmailAddress.Create("user@example.test"), PasswordHash.Create("hash"), null, null));
+        var sessions = new Mock<ISessionCommandRepository>();
+        var unitOfWork = new Mock<IUnitOfWork>();
+        var services = CreateServices();
+        services.AddSingleton(users.Object);
+        services.AddSingleton(sessions.Object);
+        services.AddSingleton(unitOfWork.Object);
+        await using var provider = services.BuildServiceProvider();
+        await using var scope = provider.CreateAsyncScope();
+        var tokens = scope.ServiceProvider.GetRequiredService<IRefreshTokenService>();
+        var mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
+        var (original, expiry) = tokens.Generate();
+        var session = Session.Create(sessionId, DateTimeOffset.UtcNow, userId, tokens.Hash(original), expiry, null, null);
+        sessions.Setup(value => value.LoadAsync(sessionId, cancellationToken)).ReturnsAsync(session);
+
+        var attempt = new UpdateSessionCommand(sessionId, original.Value, Guid.NewGuid());
+        var committed = await mediator.Send(attempt, cancellationToken);
+        Assert.True(committed.IsSuccess);
+        var committedExpiry = session.RefreshTokenExpiresAt;
+        var retry = await mediator.Send(attempt, cancellationToken);
+        Assert.True(retry.IsSuccess);
+        Assert.NotEqual(original, retry.Value.RefreshToken);
+        Assert.Equal(committed.Value.RefreshToken, retry.Value.RefreshToken);
+        Assert.Equal(tokens.Hash(retry.Value.RefreshToken), session.RefreshTokenHash);
+        Assert.Equal(committedExpiry, session.RefreshTokenExpiresAt);
+        unitOfWork.Verify(value => value.SaveChangesAsync(cancellationToken), Times.Once);
+        sessions.Verify(value => value.Delete(session), Times.Never);
+
+        var replay = await mediator.Send(attempt with { RotationId = Guid.NewGuid() }, cancellationToken);
+        Assert.True(replay.IsFailed);
+        sessions.Verify(value => value.Delete(session), Times.Once);
+    }
+
+    private static ServiceCollection CreateServices()
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddJsonFile("appsettings.json")
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["ConnectionStrings:ApiDbContext"] = "Host=localhost;Database=test",
+                ["RabbitMQOptions:HostName"] = "localhost",
+                ["ResendOptions:ApiToken"] = "test",
+                ["EmailConfirmationOptions:IsEnabled"] = "false",
+                ["RefreshTokenOptions:ExpiresIn"] = "3600",
+                ["JwtOptions:Audience"] = "test",
+                ["JwtOptions:Issuer"] = "test",
+                ["JwtOptions:SigningKey"] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)),
+                ["JwtOptions:ExpiresIn"] = "600"
+            })
+            .Build();
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddApplication(configuration);
+        services.AddInfrastructure(configuration);
+        return services;
     }
 }

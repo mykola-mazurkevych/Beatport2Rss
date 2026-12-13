@@ -35,6 +35,11 @@ internal sealed class SessionTicketStore(
 
     public Task<AuthenticationTicket?> RetrieveAsync(string key) => RetrieveAsync(key, CancellationToken.None);
 
+    public Task<AuthenticationTicket?> RetrieveAsync(string key, HttpContext context, CancellationToken cancellationToken) =>
+        HttpMethods.IsPost(context.Request.Method) && context.Request.Path.StartsWithSegments("/logout", StringComparison.OrdinalIgnoreCase)
+            ? ReadAsync(key, cancellationToken)
+            : RetrieveAsync(key, cancellationToken);
+
     public async Task<AuthenticationTicket?> RetrieveAsync(string key, CancellationToken cancellationToken)
     {
         var ticket = await ReadAsync(key, cancellationToken);
@@ -55,9 +60,17 @@ internal sealed class SessionTicketStore(
             }
 
             var properties = ticket.Properties;
+            // Tickets issued before rotation IDs were introduced need one persisted before the first attempt.
+            if (!properties.Items.TryGetValue("rotation_id", out var rotationId) || rotationId is null)
+            {
+                rotationId = Guid.NewGuid().ToString("D");
+                properties.Items["rotation_id"] = rotationId;
+                await RenewAsync(key, ticket);
+            }
+
             // Finish the rotation even if the browser disconnects after the API issues a new token.
             var result = await client.RefreshAsync(
-                properties.Items["access_token"]!, properties.Items["refresh_token"]!, CancellationToken.None);
+                properties.Items["access_token"]!, properties.Items["refresh_token"]!, rotationId, CancellationToken.None);
             if (result.IsRejected)
             {
                 await cache.RemoveAsync(key, CancellationToken.None);
@@ -97,6 +110,7 @@ internal sealed class SessionTicketStore(
     {
         properties.Items["access_token"] = tokens.AccessToken;
         properties.Items["refresh_token"] = tokens.RefreshToken;
+        properties.Items["rotation_id"] = Guid.NewGuid().ToString("D");
         var refreshAfter = clock.UtcNow.AddSeconds(tokens.ExpiresIn - Math.Min(60, tokens.ExpiresIn / 5));
         properties.Items["refresh_after"] = refreshAfter.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture);
     }
