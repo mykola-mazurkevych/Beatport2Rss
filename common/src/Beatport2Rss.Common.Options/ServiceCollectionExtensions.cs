@@ -15,11 +15,20 @@ public static class ServiceCollectionExtensions
             where TBeatport2RssOptions : class, IBeatport2RssOptions<TBeatport2RssOptions>
         {
             var optionsTypeName = typeof(TBeatport2RssOptions).Name;
-            services
+
+            var optionsBuilder = services
                 .AddOptions<TBeatport2RssOptions>()
-                .Configure(configuration.GetRequiredSection(key: optionsTypeName).Bind)
-                .Validate(TBeatport2RssOptions.Validate, failureMessage: $"{optionsTypeName} is not valid")
-                .ValidateOnStart();
+                .Configure(configuration.GetRequiredSection(key: optionsTypeName).Bind);
+
+            foreach ((Func<TBeatport2RssOptions, bool> validation, string reason) in TBeatport2RssOptions.Validations)
+            {
+                optionsBuilder = optionsBuilder.Validate(validation, failureMessage: $"{optionsTypeName} is not valid: {reason}");
+            }
+
+            if (TBeatport2RssOptions.ValidateOnStart)
+            {
+                optionsBuilder.ValidateOnStart();
+            }
 
             return services;
         }

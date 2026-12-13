@@ -5,8 +5,15 @@ namespace Beatport2Rss.Common.Email.Options;
 internal sealed record ResendOptions :
     IBeatport2RssOptions<ResendOptions>
 {
-    public required string ApiToken { get; init; }
+    public static bool ValidateOnStart => true;
 
-    public static bool Validate(ResendOptions options) =>
-        !string.IsNullOrWhiteSpace(options.ApiToken);
+    public static IEnumerable<(Func<ResendOptions, bool> validate, string failureMessage)> Validations =>
+    [
+        (
+            options => !string.IsNullOrWhiteSpace(options.ApiToken),
+            "API token should not be empty"
+        )
+    ];
+
+    public required string ApiToken { get; init; }
 }
