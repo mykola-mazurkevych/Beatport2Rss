@@ -2,45 +2,56 @@ using Beatport2Rss.Common.Options.Interfaces;
 
 namespace Beatport2Rss.Common.Redis;
 
-public sealed class RedisOptions : IBeatport2RssOptions<RedisOptions>
+public sealed record RedisOptions :
+    IBeatport2RssOptions<RedisOptions>
 {
+    private const int MinPort = 1;
+    private const int MaxPort = 65535;
+
     public static bool ValidateOnStart => true;
 
-    public static IEnumerable<(Func<RedisOptions, bool> validate, string failureMessage)> Validations =>
+    public static IEnumerable<(Func<RedisOptions, bool> validate, string reason)> Validations =>
     [
-        (options => Uri.CheckHostName(options.Host) != UriHostNameType.Unknown,
-            "RedisOptions:Host must be a DNS name or IP address."),
-        (options => options.Port is > 0 and <= 65535,
-            "RedisOptions:Port must be between 1 and 65535."),
-        (options => !string.IsNullOrWhiteSpace(options.Password),
-            "RedisOptions:Password must be supplied by a secret provider."),
-        (options => IsValidKeyPrefix(options.KeyPrefix),
+        (
+            options => Uri.CheckHostName(options.Host) != UriHostNameType.Unknown,
+            "host must be a DNS name or IP address"
+        ),
+        (
+            options => options.Port is >= MinPort and <= MaxPort,
+            $"port must be between {MinPort} and {MaxPort}"
+        ),
+        (
+            options => !string.IsNullOrWhiteSpace(options.Password),
+            "password should not be empty or whitespace"),
+        (
+            options =>
+            {
+                if (string.IsNullOrWhiteSpace(options.KeyPrefix))
+                {
+                    return false;
+                }
+
+                var parts = options.KeyPrefix.Split(':');
+                return parts is [_, _, { Length: 0 }] &&
+                       IsValidSegment(parts[0]) &&
+                       IsValidSegment(parts[1]);
+
+                static bool IsValidSegment(string segment) =>
+                    segment.Length > 0 &&
+                    segment.All(character => char.IsAsciiLetterOrDigit(character) || character is '-' or '_');
+            },
             "RedisOptions:KeyPrefix must use the format environment:service: with letters, digits, hyphens, or underscores.")
     ];
 
-    public string Host { get; set; } = string.Empty;
+    public required string Host { get; init; }
 
-    public int Port { get; set; } = 6379;
+    public required int Port { get; init; }
 
-    public string? User { get; set; }
+    public required string? User { get; init; }
 
-    public string Password { get; set; } = string.Empty;
+    public required string Password { get; init; }
 
-    public bool UseTls { get; set; }
+    public required bool UseTls { get; init; }
 
-    public string KeyPrefix { get; set; } = string.Empty;
-
-    private static bool IsValidKeyPrefix(string? prefix)
-    {
-        if (prefix is null)
-        {
-            return false;
-        }
-
-        var parts = prefix.Split(':');
-        return parts.Length == 3 && parts[2].Length == 0 && IsValidSegment(parts[0]) && IsValidSegment(parts[1]);
-    }
-
-    private static bool IsValidSegment(string segment)
-        => segment.Length > 0 && segment.All(character => char.IsAsciiLetterOrDigit(character) || character is '-' or '_');
+    public required string KeyPrefix { get; init; }
 }

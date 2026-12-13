@@ -12,42 +12,62 @@ namespace Beatport2Rss.Common.Redis;
 
 public static class ServiceCollectionExtensions
 {
-    public static IServiceCollection AddBeatport2RssRedis(this IServiceCollection services, IConfiguration configuration)
+    extension(IServiceCollection services)
     {
-        services.ConfigureBeatport2RssOptions<RedisOptions>(configuration);
+        public IServiceCollection AddBeatport2RssRedis(IConfiguration configuration) =>
+            services
+                .ConfigureOptions(configuration)
+                .AddRedisCache()
+                .WithHealthChecks();
 
-        services.TryAddSingleton<IConnectionMultiplexer>(provider =>
+        private IServiceCollection AddRedisCache()
         {
-            var options = provider.GetRequiredService<IOptions<RedisOptions>>().Value;
-            var connection = new ConfigurationOptions
-            {
-                EndPoints = { { options.Host, options.Port } },
-                User = options.User,
-                Password = options.Password,
-                Ssl = options.UseTls,
-                AbortOnConnectFail = false,
-                BacklogPolicy = BacklogPolicy.FailFast,
-                ConnectRetry = 0,
-                ConnectTimeout = 2000,
-                SyncTimeout = 2000,
-                AsyncTimeout = 2000
-            };
+            services
+                .AddStackExchangeRedisCache(_ => { })
+                .TryAddSingleton<IConnectionMultiplexer>(provider =>
+                {
+                    var options = provider.GetRequiredService<IOptions<RedisOptions>>().Value;
+                    var connection = new ConfigurationOptions
+                    {
+                        EndPoints = { { options.Host, options.Port } },
+                        User = options.User,
+                        Password = options.Password,
+                        Ssl = options.UseTls,
+                        AbortOnConnectFail = false,
+                        BacklogPolicy = BacklogPolicy.FailFast,
+                        ConnectRetry = 0,
+                        ConnectTimeout = 2000,
+                        SyncTimeout = 2000,
+                        AsyncTimeout = 2000
+                    };
 
-            return ConnectionMultiplexer.Connect(connection);
-        });
+                    return ConnectionMultiplexer.Connect(connection);
+                });
 
-        services.AddStackExchangeRedisCache(_ => { });
-        services.AddOptions<RedisCacheOptions>()
-            .Configure<IOptions<RedisOptions>, IServiceProvider>((cache, options, provider) =>
-            {
-                cache.InstanceName = options.Value.KeyPrefix;
-                cache.ConnectionMultiplexerFactory =
-                    () => Task.FromResult(provider.GetRequiredService<IConnectionMultiplexer>());
-            });
+            return services;
+        }
 
-        services.AddHealthChecks()
-            .AddCheck<RedisHealthCheck>("redis", tags: ["ready"], timeout: TimeSpan.FromSeconds(5));
+        private IServiceCollection ConfigureOptions(IConfiguration configuration)
+        {
+            services
+                .ConfigureBeatport2RssOptions<RedisOptions>(configuration)
+                .AddOptions<RedisCacheOptions>()
+                .Configure<IOptions<RedisOptions>, IServiceProvider>((redisCacheOptions, redisOptions, serviceProvider) =>
+                {
+                    redisCacheOptions.InstanceName = redisOptions.Value.KeyPrefix;
+                    redisCacheOptions.ConnectionMultiplexerFactory = () => Task.FromResult(serviceProvider.GetRequiredService<IConnectionMultiplexer>());
+                });
 
-        return services;
+            return services;
+        }
+
+        private IServiceCollection WithHealthChecks()
+        {
+            services
+                .AddHealthChecks()
+                .AddCheck<RedisHealthCheck>("redis", tags: ["ready"], timeout: TimeSpan.FromSeconds(5));
+
+            return services;
+        }
     }
 }

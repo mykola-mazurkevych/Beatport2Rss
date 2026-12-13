@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 
@@ -19,26 +20,42 @@ public sealed class RedisOptionsTests
     }
 
     [Theory]
-    [InlineData("Host", "https://redis")]
-    [InlineData("Port", "65536")]
-    [InlineData("Password", "")]
-    [InlineData("KeyPrefix", null)]
-    [InlineData("KeyPrefix", "web:")]
-    public async Task Invalid_configuration_fails_at_startup_with_field_name(string field, string? invalidValue)
+    [InlineData("Host", "https://redis", "host must be a DNS name or IP address")]
+    [InlineData("Port", null, "port must be between 1 and 65535")]
+    [InlineData("Port", "65536", "port must be between 1 and 65535")]
+    [InlineData("Password", "", "password should not be empty or whitespace")]
+    [InlineData("KeyPrefix", null, "KeyPrefix must use the format environment:service:")]
+    [InlineData("KeyPrefix", "web:", "KeyPrefix must use the format environment:service:")]
+    public async Task Invalid_configuration_fails_at_startup_with_reason(
+        string field, string? invalidValue, string expectedReason)
     {
         const string password = "test-credential-must-not-appear";
         var builder = Host.CreateEmptyApplicationBuilder(settings: null);
-        builder.Configuration["RedisOptions:Host"] = "localhost";
-        builder.Configuration["RedisOptions:Password"] = password;
-        builder.Configuration["RedisOptions:KeyPrefix"] = "test:web:";
-        builder.Configuration[$"RedisOptions:{field}"] = invalidValue;
+        var configuration = new Dictionary<string, string?>
+        {
+            ["RedisOptions:Host"] = "localhost",
+            ["RedisOptions:Port"] = "6379",
+            ["RedisOptions:Password"] = password,
+            ["RedisOptions:KeyPrefix"] = "test:web:"
+        };
+        var key = $"RedisOptions:{field}";
+        if (invalidValue is null)
+        {
+            configuration.Remove(key);
+        }
+        else
+        {
+            configuration[key] = invalidValue;
+        }
+
+        builder.Configuration.AddInMemoryCollection(configuration);
         builder.Services.AddBeatport2RssRedis(builder.Configuration);
         using var host = builder.Build();
 
         var exception = await Assert.ThrowsAsync<OptionsValidationException>(
             () => host.StartAsync(TestContext.Current.CancellationToken));
 
-        Assert.Contains($"RedisOptions:{field}", exception.Message, StringComparison.Ordinal);
+        Assert.Contains(expectedReason, Assert.Single(exception.Failures), StringComparison.Ordinal);
         Assert.DoesNotContain(password, exception.ToString(), StringComparison.Ordinal);
     }
 }

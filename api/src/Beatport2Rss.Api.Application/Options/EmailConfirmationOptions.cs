@@ -10,7 +10,7 @@ public sealed record EmailConfirmationOptions :
 
     public static bool ValidateOnStart => true;
 
-    public static IEnumerable<(Func<EmailConfirmationOptions, bool> validate, string failureMessage)> Validations =>
+    public static IEnumerable<(Func<EmailConfirmationOptions, bool> validate, string reason)> Validations =>
     [
         (
             options => options.LifetimeInHours is >= MinLifetimeInHours and <= MaxLifetimeInHours,

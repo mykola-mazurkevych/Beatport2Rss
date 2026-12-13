@@ -9,7 +9,7 @@ internal sealed record BuilderJobOptions :
 {
     public static bool ValidateOnStart => true;
 
-    public static IEnumerable<(Func<BuilderJobOptions, bool> validate, string failureMessage)> Validations =>
+    public static IEnumerable<(Func<BuilderJobOptions, bool> validate, string reason)> Validations =>
     [
         (
             options => options.ReleasesRetentionInDays > 0,
