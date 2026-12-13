@@ -1,7 +1,15 @@
+using Beatport2Rss.Common.Miscellaneous;
+using Beatport2Rss.Common.Redis;
 using Beatport2Rss.Web.Components;
 using Beatport2Rss.Web.EmailConfirmations;
 using Beatport2Rss.Web.Registration;
+using Beatport2Rss.Web.Sessions;
 using Beatport2Rss.Web.UserPlans;
+
+using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Localization;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -9,7 +17,31 @@ var builder = WebApplication.CreateBuilder(args);
 // Suppress only routine request diagnostics, which include confirmation URL paths.
 builder.Logging.AddFilter("Microsoft.AspNetCore.Hosting.Diagnostics", LogLevel.Warning);
 
-builder.Services.AddHealthChecks();
+builder.Configuration.AddKeyPerFile("/run/secrets", optional: true);
+builder.Services.AddBeatport2RssRedis(builder.Configuration);
+var protection = builder.Services.AddDataProtection().SetApplicationName("Beatport2Rss.Web");
+if (builder.Configuration["DataProtectionKeyPath"] is { Length: > 0 } keyPath)
+{
+    protection.PersistKeysToFileSystem(new DirectoryInfo(keyPath));
+}
+
+builder.Services.AddMiscellaneous();
+builder.Services.AddSingleton<SessionTicketStore>();
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(options =>
+    {
+        options.LoginPath = "/login";
+        options.Cookie.HttpOnly = true;
+        options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+        options.Cookie.SameSite = SameSiteMode.Lax;
+        options.SlidingExpiration = false;
+        options.Events.OnRedirectToLogin = SessionCookieEvents.OnRedirectToLogin;
+        options.Events.OnValidatePrincipal = SessionCookieEvents.OnValidatePrincipal;
+    });
+builder.Services.AddOptions<CookieAuthenticationOptions>(CookieAuthenticationDefaults.AuthenticationScheme)
+    .Configure<SessionTicketStore>((options, store) => options.SessionStore = store);
+builder.Services.AddAuthorization();
+builder.Services.AddCascadingAuthenticationState();
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents(options => options.DetailedErrors = false);
 builder.Services.AddLocalization();
@@ -31,6 +63,18 @@ if (!Uri.TryCreate(apiBaseUrl, UriKind.Absolute, out var apiAddress)
 {
     throw new InvalidOperationException("ApiBaseUrl must be an absolute HTTP or HTTPS base URL without credentials, a query, or a fragment.");
 }
+
+builder.Services.AddHttpClient<SessionClient>(client =>
+    {
+        client.BaseAddress = new Uri($"{apiAddress.AbsoluteUri.TrimEnd('/')}/");
+        client.Timeout = TimeSpan.FromSeconds(10);
+    })
+    .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+    {
+        AllowAutoRedirect = false,
+        UseCookies = false
+    })
+    .RemoveAllLoggers();
 
 builder.Services.AddHttpClient<EmailConfirmationClient>(client =>
     {
@@ -79,13 +123,16 @@ if (!app.Environment.IsDevelopment())
 
 app.Use(async (context, next) =>
 {
-    var sensitive = context.Request.Path.StartsWithSegments("/confirm-email", StringComparison.OrdinalIgnoreCase)
+    var sensitive = context.Request.Path.StartsWithSegments("/login", StringComparison.OrdinalIgnoreCase)
+        || context.Request.Path.StartsWithSegments("/logout", StringComparison.OrdinalIgnoreCase)
+        || context.Request.Path.StartsWithSegments("/app", StringComparison.OrdinalIgnoreCase)
+        || context.Request.Path.StartsWithSegments("/confirm-email", StringComparison.OrdinalIgnoreCase)
         || context.Request.Path.StartsWithSegments("/_blazor", StringComparison.OrdinalIgnoreCase);
 
     context.Response.OnStarting(() =>
     {
         context.Response.Headers["Referrer-Policy"] = "no-referrer";
-        if (sensitive)
+        if (sensitive || context.User.Identity?.IsAuthenticated == true)
         {
             context.Response.Headers.CacheControl = "no-store";
         }
@@ -105,7 +152,7 @@ app.Use(async (context, next) =>
     catch (Exception exception) when (sensitive)
 #pragma warning restore CA1031
     {
-        ProgramLoggerMessages.ConfirmationRequestFailed(
+        ProgramLoggerMessages.SensitiveRequestFailed(
             app.Logger,
             exception.GetType().Name,
             context.TraceIdentifier);
@@ -145,7 +192,35 @@ app.Use(async (context, next) =>
     await next(context);
 });
 
+app.UseAuthentication();
+app.UseAuthorization();
 app.UseAntiforgery();
+
+app.MapPost("/logout", async (HttpContext context, IAntiforgery antiforgery, SessionClient client) =>
+{
+    if (!await antiforgery.IsRequestValidAsync(context))
+    {
+        return Results.BadRequest();
+    }
+
+    var authentication = await context.AuthenticateAsync();
+    await context.SignOutAsync();
+    if (authentication.Properties?.Items["access_token"] is { } token)
+    {
+        var deletion = await client.DeleteAsync(token, CancellationToken.None);
+        if (deletion.IsRejected && authentication.Properties.Items["refresh_token"] is { } refreshToken)
+        {
+            // An expired access token may need renewal for remote revocation, after local sign-out.
+            var renewal = await client.RefreshAsync(token, refreshToken, authentication.Properties.Items["rotation_id"]!, CancellationToken.None);
+            if (renewal.Tokens is { } tokens)
+            {
+                await client.DeleteAsync(tokens.AccessToken, CancellationToken.None);
+            }
+        }
+    }
+
+    return Results.LocalRedirect("/");
+});
 
 app.MapHealthChecks("/health");
 app.MapStaticAssets();
@@ -156,7 +231,6 @@ app.Run();
 
 internal static partial class ProgramLoggerMessages
 {
-    [LoggerMessage(Level = LogLevel.Error, Message = "Confirmation web request failed ({ExceptionType}); trace {TraceId}.")]
-    public static partial void ConfirmationRequestFailed(ILogger logger, string exceptionType, string traceId);
+    [LoggerMessage(Level = LogLevel.Error, Message = "Sensitive web request failed ({ExceptionType}); trace {TraceId}.")]
+    public static partial void SensitiveRequestFailed(ILogger logger, string exceptionType, string traceId);
 }
-

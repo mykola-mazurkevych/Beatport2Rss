@@ -29,7 +29,18 @@
   <data name="RegisterLoginPrompt" xml:space="preserve"><value>Already have an account?</value></data>
   <data name="RegisterNoScript" xml:space="preserve"><value>JavaScript is required to submit this form.</value></data>
   <data name="LoginTitle" xml:space="preserve"><value>Sign in</value></data>
-  <data name="LoginMessage" xml:space="preserve"><value>Sign-in is coming soon.</value></data>
+  <data name="LoginMessage" xml:space="preserve"><value>Sign in to manage your RSS feeds.</value></data>
+  <data name="LoginInvalid" xml:space="preserve"><value>Incorrect email address or password.</value></data>
+  <data name="LoginUnavailable" xml:space="preserve"><value>Sign-in is unavailable. Please try again later.</value></data>
+  <data name="LogoutTitle" xml:space="preserve"><value>Sign out</value></data>
+  <data name="AccountNavigation" xml:space="preserve"><value>Account navigation</value></data>
+  <data name="Overview" xml:space="preserve"><value>Overview</value></data>
+  <data name="Feeds" xml:space="preserve"><value>RSS feeds</value></data>
+  <data name="Subscriptions" xml:space="preserve"><value>Subscriptions</value></data>
+  <data name="Tags" xml:space="preserve"><value>Tags</value></data>
+  <data name="MyPlan" xml:space="preserve"><value>My plan</value></data>
+  <data name="Settings" xml:space="preserve"><value>Settings</value></data>
+  <data name="OverviewMessage" xml:space="preserve"><value>Subscribe to artists and labels on Beatport, organize subscriptions with tags and build your own RSS feeds.</value></data>
   <data name="BackToHome" xml:space="preserve"><value>Back to home</value></data>
   <data name="NotFoundTitle" xml:space="preserve"><value>Page not found</value></data>
   <data name="NotFoundMessage" xml:space="preserve"><value>The page you are looking for may have moved or no longer exists.</value></data>

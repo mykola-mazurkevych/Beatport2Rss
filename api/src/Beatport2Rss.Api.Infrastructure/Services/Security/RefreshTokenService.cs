@@ -29,6 +29,22 @@ internal sealed class RefreshTokenService(
         return (refreshToken, expiresAt);
     }
 
+    public (RefreshToken RefreshToken, DateTimeOffset ExpiresAt) Rotate(SessionId sessionId, RefreshToken current, Guid rotationId)
+    {
+        var bytes = HKDF.DeriveKey(
+            HashAlgorithmName.SHA256,
+            ikm: Encoding.UTF8.GetBytes(_options.RotationKey),
+            outputLength: RefreshTokenOptions.RotationKeyMinLength,
+            salt: Encoding.UTF8.GetBytes(current.Value),
+            info: Encoding.UTF8.GetBytes($"Beatport2Rss.RefreshToken:{sessionId}:{rotationId:D}"));
+        var encoded = WebEncoders.Base64UrlEncode(bytes);
+        var refreshToken = RefreshToken.Create(encoded);
+
+        var expiresAt = clock.UtcNow.AddSeconds(_options.ExpiresIn);
+
+        return (refreshToken, expiresAt);
+    }
+
     public RefreshTokenHash Hash(RefreshToken refreshToken)
     {
         var bytes = Encoding.UTF8.GetBytes(refreshToken.Value);

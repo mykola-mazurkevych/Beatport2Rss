@@ -26,7 +26,7 @@ public sealed class UpdateSessionCommandValidationTests
     [MemberData(nameof(RefreshTokenCases))]
     public async Task UpdateSession_ValidatesRefreshToken(string? refreshToken, bool valid)
     {
-        var command = new UpdateSessionCommand(SessionId.Create(Guid.NewGuid()), refreshToken);
+        var command = new UpdateSessionCommand(SessionId.Create(Guid.NewGuid()), refreshToken, Guid.NewGuid());
         var result = await ValidationTestServices.SendCommand(command, Result.Ok(new SessionDto(default, default, 0, default)));
 
         Assert.Equal(valid, result.IsSuccess);
@@ -35,5 +35,16 @@ public sealed class UpdateSessionCommandValidationTests
             var error = Assert.IsType<ValidationError>(Assert.Single(result.Errors));
             Assert.NotEmpty(Assert.IsType<string[]>(error.Metadata["RefreshToken"]));
         }
+    }
+
+    [Fact]
+    public async Task UpdateSession_RejectsEmptyRotationId()
+    {
+        var command = new UpdateSessionCommand(
+            SessionId.Create(Guid.NewGuid()), new string('t', ExactLengthConstants.RefreshToken), Guid.Empty);
+        var result = await ValidationTestServices.SendCommand(command, Result.Ok(new SessionDto(default, default, 0, default)));
+
+        var error = Assert.IsType<ValidationError>(Assert.Single(result.Errors));
+        Assert.NotEmpty(Assert.IsType<string[]>(error.Metadata["RotationId"]));
     }
 }

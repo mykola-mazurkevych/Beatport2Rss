@@ -80,6 +80,8 @@ Copy-Item .env.example .env
 
 Update `docker/.env` with your Beatport credentials and secure values for the database, RabbitMQ, JWT, and Resend settings. Do not commit this file; local `.env` files are ignored by Git.
 
+Set `REFRESH_TOKEN_ROTATION_KEY` to a separate secret from `JWT_SIGNING_KEY`. Generate 32 random bytes per environment and encode them as hex or Base64. All API instances must share the same rotation key across restarts so retries produce the same refresh token. Outside Compose, use `RefreshTokenOptions__RotationKey`.
+
 ### RSS generation
 
 Set `RSS_FEED_WEBSITE` to the public absolute HTTP(S) website URL used by the RSS channel link. The local default is `http://localhost:8081/`; update it when changing `WEB_PORT` or deploying publicly. Do not use the internal Compose service address.
@@ -193,7 +195,7 @@ docker compose logs web
 
 Browse to `http://localhost:8081` by default. Set `WEB_PORT` in `docker/.env` to use a different host port; the container continues to listen on port 8080. If you need a local Compose environment file, create one from the template with `Copy-Item .env.example .env`.
 
-Starting only `web` does not start or require the API, database, messaging services, or valid Beatport credentials. Rebuild the frontend after making changes with:
+Set `REDIS_PASSWORD` as described in [Redis and distributed caching](#redis-and-distributed-caching). Starting `web` also starts Redis. The API, database and messaging services start separately. Rebuild the frontend after making changes with:
 
 ```powershell
 docker compose up -d --build web
@@ -205,14 +207,19 @@ Stop only the frontend with:
 docker compose stop web
 ```
 
-For local development without Docker, run the web project from the repository root:
+For local development without Docker, configure a reachable Redis instance using the `RedisOptions` settings below. Run the HTTPS profile from the repository root:
 
 ```powershell
-dotnet run --project .\web\src\Beatport2Rss.Web\Beatport2Rss.Web.csproj
+dotnet run --project .\web\src\Beatport2Rss.Web\Beatport2Rss.Web.csproj --launch-profile https
 ```
 
-The frontend can start independently of the API, but confirmation link checks require it. Compose configures the web container's `ApiBaseUrl` as `http://api:8080`; outside Compose, configure `ApiBaseUrl` for your API (the default is `http://localhost:5162`). This internal API address is separate from the public `EMAIL_CONFIRMATION_URI`.
-The `/register` and `/login` pages are informational placeholders. Use the shared language switch to choose English or Ukrainian; the choice is remembered in the browser.
+Registration, email confirmation and sign-in require the API. Compose sets `ApiBaseUrl` to `http://api:8080`. Outside Compose it defaults to `http://localhost:5162`. This address is separate from the public `EMAIL_CONFIRMATION_URI`.
+
+### Web sessions
+
+Serve Web over HTTPS for the Secure, HttpOnly browser-session cookie. Sign in at `/login` to access `/app`. Web stores protected authentication tickets and API tokens in Redis. Compose persists the Data Protection key ring in the `web-keys` volume mounted at `/keys`. Restrict access to this volume and use encrypted storage in production. Losing the keys invalidates existing tickets.
+
+Run one Web instance at a time. Each request checks whether the access token needs renewal. Web serializes refreshes locally and re-reads the ticket before rotating tokens. Multiple instances require distributed coordination (#155). Logout removes the local ticket and requests revocation of the current API session.
 
 ## Build and tests
 
@@ -225,7 +232,6 @@ dotnet test --solution Beatport2Rss.slnx --configuration Debug --no-build
 ```
 
 GitHub Actions runs all three commands for pull requests targeting `main`. Pushes to `main` restore dependencies and build in Release without running tests.
-
 
 ## Redis and distributed caching
 

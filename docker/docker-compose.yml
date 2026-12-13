@@ -1,7 +1,7 @@
 name: beatport2rss
 
 x-redis-client: &redis-client
-  environment:
+  environment: &redis-environment
     RedisOptions__Host: ${REDIS_HOST:-redis}
     RedisOptions__Port: ${REDIS_PORT:-6379}
     RedisOptions__User: ${REDIS_USER:-default}
@@ -248,6 +248,7 @@ services:
       - JwtOptions__Audience=${JWT_AUDIENCE}
       - JwtOptions__SigningKey=${JWT_SIGNING_KEY}
       - JwtOptions__ExpiresIn=${JWT_EXPIRES_IN}
+      - RefreshTokenOptions__RotationKey=${REFRESH_TOKEN_ROTATION_KEY}
       - RefreshTokenOptions__ExpiresIn=${REFRESH_TOKEN_EXPIRES_IN}
       - ResendOptions__ApiToken=${RESEND_API_TOKEN}
       - EmailConfirmationOptions__IsEnabled=${EMAIL_CONFIRMATION_IS_ENABLED}
@@ -273,13 +274,21 @@ services:
       start_period: 10s
 
   web:
+    <<: *redis-client
     container_name: web
     build:
       context: ..
       dockerfile: web/src/Beatport2Rss.Web/Dockerfile
     environment:
-      - ASPNETCORE_ENVIRONMENT=Production
-      - ApiBaseUrl=http://api:8080
+      <<: *redis-environment
+      ASPNETCORE_ENVIRONMENT: Production
+      ApiBaseUrl: http://api:8080
+      DataProtectionKeyPath: /keys
+    depends_on:
+      redis:
+        condition: service_healthy
+    volumes:
+      - web-keys:/keys
     ports:
       - "${WEB_PORT:-8081}:8080"
     restart: unless-stopped
@@ -291,6 +300,7 @@ services:
       start_period: 10s
 
 volumes:
+  web-keys:
   postgresql-data:
     name: ${POSTGRES_19_VOLUME:-beatport2rss_postgresql-19-data}
   rabbitmq-data:

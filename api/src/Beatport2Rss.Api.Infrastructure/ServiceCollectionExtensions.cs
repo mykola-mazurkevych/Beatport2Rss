@@ -31,6 +31,7 @@ using Beatport2Rss.Common.IntegrationEvents.Subscriptions;
 using Beatport2Rss.Common.IntegrationEvents.Tags;
 using Beatport2Rss.Common.IntegrationEvents.Users;
 using Beatport2Rss.Common.Miscellaneous;
+using Beatport2Rss.Common.Options;
 using Beatport2Rss.Common.Wolverine;
 using Beatport2Rss.Common.Wolverine.Extensions;
 
@@ -158,26 +159,34 @@ public static class ServiceCollectionExtensions
         {
             services
                 .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-                .AddJwtBearer(options =>
-                {
-                    options.Events.OnAuthenticationFailed = JwtEvents.OnAuthenticationFailed;
-                    options.Events.OnTokenValidated = JwtEvents.OnTokenValidated;
-
-                    options.TokenValidationParameters = new TokenValidationParameters
+                .AddJwtBearer(ConfigureBearer)
+                .AddJwtBearer(
+                    JwtOptions.RefreshScheme,
+                    options =>
                     {
-                        ValidateIssuer = true,
-                        ValidIssuer = jwtOptions.Issuer,
-                        ValidateAudience = true,
-                        ValidAudience = jwtOptions.Audience,
-                        ValidateLifetime = true,
-                        ValidateIssuerSigningKey = true,
-                        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtOptions.SigningKey)),
-                    };
-                });
+                        ConfigureBearer(options);
+                        options.TokenValidationParameters.LifetimeValidator = (start, end, _, _) => start <= end && start <= DateTime.UtcNow;
+                    });
 
             services.AddAuthorization();
 
             return services;
+
+            void ConfigureBearer(JwtBearerOptions options)
+            {
+                options.Events.OnAuthenticationFailed = JwtEvents.OnAuthenticationFailed;
+                options.Events.OnTokenValidated = JwtEvents.OnTokenValidated;
+                options.TokenValidationParameters = new TokenValidationParameters
+                {
+                    ValidateIssuer = true,
+                    ValidIssuer = jwtOptions.Issuer,
+                    ValidateAudience = true,
+                    ValidAudience = jwtOptions.Audience,
+                    ValidateLifetime = true,
+                    ValidateIssuerSigningKey = true,
+                    IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtOptions.SigningKey)),
+                };
+            }
         }
 
         private IServiceCollection AddServices() =>
@@ -231,6 +240,6 @@ public static class ServiceCollectionExtensions
             services
                 .Configure<JsonSerializerOptions>(static options => options.Configure())
                 .Configure<JwtOptions>(options => configuration.GetSection(nameof(JwtOptions)).Bind(options))
-                .Configure<RefreshTokenOptions>(options => configuration.GetSection(nameof(RefreshTokenOptions)).Bind(options));
+                .ConfigureBeatport2RssOptions<RefreshTokenOptions>(configuration);
     }
 }

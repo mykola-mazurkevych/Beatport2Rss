@@ -1,0 +1,26 @@
+@page "/app"
+@page "/app/feeds"
+@page "/app/subscriptions"
+@page "/app/tags"
+@page "/app/plan"
+@page "/app/settings"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@layout AppLayout
+@inject NavigationManager Navigation
+@inject IStringLocalizer<PublicPages> Text
+
+<PageTitle>@Text[Title]</PageTitle>
+<h1>@Text[Title]</h1>
+<p>@Text[Title == "Overview" ? "OverviewMessage" : "ComingSoon"]</p>
+
+@code {
+    private string Title => Navigation.ToAbsoluteUri(Navigation.Uri).AbsolutePath.TrimEnd('/').ToUpperInvariant() switch
+    {
+        "/APP/FEEDS" => "Feeds",
+        "/APP/SUBSCRIPTIONS" => "Subscriptions",
+        "/APP/TAGS" => "Tags",
+        "/APP/PLAN" => "MyPlan",
+        "/APP/SETTINGS" => "Settings",
+        _ => "Overview"
+    };
+}

@@ -6,6 +6,7 @@ using Beatport2Rss.Api.Application.UseCases.Sessions.Queries;
 using Beatport2Rss.Api.Endpoints.Sessions.Handlers;
 using Beatport2Rss.Api.Endpoints.Sessions.Requests;
 using Beatport2Rss.Api.Endpoints.Sessions.Responses;
+using Beatport2Rss.Api.Infrastructure.Options;
 using Beatport2Rss.Api.Transformers;
 
 using Microsoft.AspNetCore.Mvc;
@@ -53,6 +54,7 @@ internal static class SessionEndpoints
 
             groupBuilder
                 .MapPut("/current", UpdateCurrentSessionEndpointHandler.Handle)
+                .RequireAuthorization(policy => policy.AddAuthenticationSchemes(JwtOptions.RefreshScheme).RequireAuthenticatedUser())
                 .WithName(SessionEndpointNames.UpdateCurrent)
                 .WithDescription("Update current user session")
                 .WithSummary("Refresh Access Token")
