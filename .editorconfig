@@ -400,3 +400,4 @@ dotnet_diagnostic.SA1633.severity = none
 resharper_check_namespace_highlighting = error
 resharper_use_await_using_highlighting = error
 resharper_using_statement_resource_initialization_highlighting = error
+resharper_not_accessed_positional_property_global_highlighting = none

@@ -24,7 +24,8 @@ public sealed class SessionTicketStoreTests
         var clock = new TestClock();
         var cache = new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions()));
         using var handler = new RefreshHandler(HttpStatusCode.OK);
-        using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.example.test") };
+        using var http = new HttpClient(handler);
+        http.BaseAddress = new Uri("https://api.example.test");
         using var store = new SessionTicketStore(cache, new EphemeralDataProtectionProvider(), new SessionClient(http), clock);
         var properties = new AuthenticationProperties { ExpiresUtc = clock.UtcNow.AddHours(2) };
         store.SetTokens(properties, new SessionTokens("old-access", "old-refresh", 600));
@@ -44,7 +45,8 @@ public sealed class SessionTicketStoreTests
         var clock = new TestClock();
         var cache = new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions()));
         using var handler = new RefreshHandler(status);
-        using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.example.test") };
+        using var http = new HttpClient(handler);
+        http.BaseAddress = new Uri("https://api.example.test");
         using var store = new SessionTicketStore(cache, new EphemeralDataProtectionProvider(), new SessionClient(http), clock);
         var properties = new AuthenticationProperties { ExpiresUtc = clock.UtcNow.AddHours(2) };
         store.SetTokens(properties, new SessionTokens("old-access", "old-refresh", 600));
@@ -86,7 +88,8 @@ public sealed class SessionTicketStoreTests
         var cache = new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions()));
         using var handler = new RefreshHandler(HttpStatusCode.OK) { LoseFirstResponse = loseResponse };
         handler.Release.SetResult();
-        using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.example.test") };
+        using var http = new HttpClient(handler);
+        http.BaseAddress = new Uri("https://api.example.test");
         using var store = new SessionTicketStore(cache, new EphemeralDataProtectionProvider(), new SessionClient(http), clock);
         var properties = new AuthenticationProperties { ExpiresUtc = clock.UtcNow.AddHours(2) };
         store.SetTokens(properties, new SessionTokens("old-access", "old-refresh", 600));

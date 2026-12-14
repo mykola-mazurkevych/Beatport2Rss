@@ -14,5 +14,4 @@ public interface ISubscriptionCommandRepository
     Task<IReadOnlyCollection<SubscriptionId>> FindAllToRefreshAsync(CancellationToken cancellationToken = default);
 
     Task<Subscription> AddAsync(Subscription subscription, CancellationToken cancellationToken = default);
-    void Update(Subscription subscription);
 }

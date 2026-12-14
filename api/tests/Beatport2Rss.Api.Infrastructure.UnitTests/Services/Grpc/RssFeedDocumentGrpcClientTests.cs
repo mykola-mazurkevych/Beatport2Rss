@@ -95,8 +95,8 @@ public sealed class RssFeedDocumentGrpcClientTests
         {
             ["GrpcOptions:RssFeedDocumentGrpcClient:Address"] = "http://localhost:5002",
             ["GrpcOptions:RssFeedDocumentGrpcClient:DefaultTimeout"] = "00:00:10",
+            [$"GrpcOptions:RssFeedDocumentGrpcClient:{setting}"] = value,
         };
-        settings[$"GrpcOptions:RssFeedDocumentGrpcClient:{setting}"] = value;
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(settings)
             .Build();

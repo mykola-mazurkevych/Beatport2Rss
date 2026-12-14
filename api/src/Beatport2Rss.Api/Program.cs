@@ -23,7 +23,7 @@ builder.Services
     .AddApplication(builder.Configuration)
     .AddInfrastructure(builder.Configuration)
     .ConfigureHttpJsonOptions(JsonOptionsConfiguration.Configure)
-    .AddJobs(builder.Configuration)
+    .AddJobs()
     .AddProblemDetails(options => options.CustomizeProblemDetails = context => context.ProblemDetails.Extensions[ResponseExtensionNames.TraceId] = context.HttpContext.TraceIdentifier)
     .AddApiVersioning(ApiVersioningConfiguration.Configure)
     .AddApiExplorer(options =>

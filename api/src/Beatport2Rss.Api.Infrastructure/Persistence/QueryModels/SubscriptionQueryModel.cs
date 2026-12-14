@@ -19,5 +19,5 @@ internal sealed record SubscriptionQueryModel(
     int SubscribersCount) :
     IQueryModel<SubscriptionId>
 {
-    public HashSet<SubscriptionTagQueryModel> Tags { get; set; } = [];
+    public HashSet<SubscriptionTagQueryModel> Tags { get; init; } = [];
 }

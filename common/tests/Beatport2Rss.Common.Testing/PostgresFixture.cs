@@ -1,3 +1,5 @@
+// ReSharper disable once ClassNeverInstantiated.Global
+
 using Testcontainers.PostgreSql;
 
 using Xunit;

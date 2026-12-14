@@ -166,7 +166,7 @@ public sealed class SessionAuthenticationTests
     public async Task Refresh_RejectsInvalidRotationKey(string key)
     {
         await using var provider = CreateServices(key).BuildServiceProvider();
-        var exception = Assert.Throws<OptionsValidationException>(() => provider.GetRequiredService<IRefreshTokenService>());
+        var exception = Assert.Throws<OptionsValidationException>(provider.GetRequiredService<IRefreshTokenService>);
         Assert.Contains("rotation key must", exception.Message, StringComparison.Ordinal);
     }
 
