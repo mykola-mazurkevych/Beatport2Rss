@@ -35,10 +35,10 @@ public static class ServiceCollectionExtensions
                         Ssl = options.UseTls,
                         AbortOnConnectFail = false,
                         BacklogPolicy = BacklogPolicy.FailFast,
-                        ConnectRetry = 0,
-                        ConnectTimeout = 2000,
-                        SyncTimeout = 2000,
-                        AsyncTimeout = 2000,
+                        ConnectRetry = options.ConnectRetry,
+                        ConnectTimeout = options.ConnectTimeoutMilliseconds,
+                        SyncTimeout = options.SyncTimeoutMilliseconds,
+                        AsyncTimeout = options.AsyncTimeoutMilliseconds,
                     };
 
                     return ConnectionMultiplexer.Connect(connection);
