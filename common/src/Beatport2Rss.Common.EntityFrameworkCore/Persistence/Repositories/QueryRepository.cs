@@ -9,7 +9,7 @@ namespace Beatport2Rss.Common.EntityFrameworkCore.Persistence.Repositories;
 
 public abstract class QueryRepository<TEntity>(IQueryable<TEntity> entities)
 {
-    public Task<bool> ExistsAsync(
+    protected Task<bool> ExistsAsync(
         Expression<Func<TEntity, bool>> predicate,
         CancellationToken cancellationToken = default) =>
         entities.AnyAsync(predicate, cancellationToken);
@@ -35,5 +35,5 @@ public abstract class QueryRepository<TQueryModel, TId>(IQueryable<TQueryModel> 
     public Task<bool> ExistsAsync(
         TId id,
         CancellationToken cancellationToken = default) =>
-        base.ExistsAsync(e => e.Id.Equals(id), cancellationToken);
+        ExistsAsync(e => e.Id.Equals(id), cancellationToken);
 }

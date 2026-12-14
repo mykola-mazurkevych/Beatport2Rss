@@ -12,12 +12,12 @@ public sealed class DomainTests : Base.Tests
     public void Entity_ShouldNotHave_PublicConstructor() =>
         GetEntityTypes()
             .ForEach(t => Assert.DoesNotContain(t.GetConstructors(), c => c.IsPublic));
-    
+
     [Fact]
     public void Entity_Property_ShouldNotHave_PublicSetter() =>
         GetEntityTypes()
             .ForEach(t => Assert.DoesNotContain(t.GetProperties(), p => p.SetMethod is not null && p.SetMethod.IsPublic));
-    
+
     [Fact]
     public void Entity_ShouldHave_PublicStaticCreateMethod() =>
         GetEntityTypes()

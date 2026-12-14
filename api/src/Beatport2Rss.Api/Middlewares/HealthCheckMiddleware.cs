@@ -9,18 +9,6 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 namespace Beatport2Rss.Api.Middlewares;
 
-file sealed record HealthResponse
-{
-    public required HealthStatus Status { get; init; }
-
-    public required HealthDetailsResponse Details { get; init; }
-}
-
-file sealed record HealthDetailsResponse
-{
-    public required HealthStatus DatabaseStatus { get; init; }
-}
-
 internal static class HealthCheckMiddleware
 {
     extension(IApplicationBuilder app)
@@ -39,8 +27,8 @@ internal static class HealthCheckMiddleware
                 Status = report.Status,
                 Details = new HealthDetailsResponse
                 {
-                    DatabaseStatus = report.Entries[HealthCheckNames.Database].Status
-                }
+                    DatabaseStatus = report.Entries[HealthCheckNames.Database].Status,
+                },
             };
 
             await context.Response.WriteAsJsonAsync(response);
@@ -54,4 +42,16 @@ internal static class HealthCheckMiddleware
             { HealthStatus.Degraded, StatusCodes.Status503ServiceUnavailable },
             { HealthStatus.Healthy, StatusCodes.Status200OK },
         };
+}
+
+file sealed record HealthResponse
+{
+    public required HealthStatus Status { get; init; }
+
+    public required HealthDetailsResponse Details { get; init; }
+}
+
+file sealed record HealthDetailsResponse
+{
+    public required HealthStatus DatabaseStatus { get; init; }
 }

@@ -19,6 +19,11 @@ internal sealed class SessionTicketStore(
     private const string IdleExpirationKey = "idle_expiration";
     private const string IdleTimeoutInDaysKey = "idle_timeout_days";
 
+    private readonly IDataProtector _protector = protectionProvider.CreateProtector(nameof(SessionTicketStore));
+
+    // Bound memory while serializing refresh and removal for each session in this Web instance.
+    private readonly SemaphoreSlim[] _locks = [.. Enumerable.Range(0, 128).Select(_ => new SemaphoreSlim(1))];
+
     public AuthenticationProperties? CreateProperties(PersistentSessionPolicy? policy)
     {
         var properties = new AuthenticationProperties { IsPersistent = policy is not null };
@@ -39,6 +44,60 @@ internal sealed class SessionTicketStore(
         return properties;
     }
 
+    public async Task<string> StoreAsync(AuthenticationTicket ticket)
+    {
+        var key = $"session:{Guid.NewGuid():N}";
+        await RenewAsync(key, ticket);
+        return key;
+    }
+
+    public Task RenewAsync(string key, AuthenticationTicket ticket) =>
+        cache.SetAsync(
+            key,
+            _protector.Protect(TicketSerializer.Default.Serialize(ticket)),
+            new DistributedCacheEntryOptions { AbsoluteExpiration = GetExpiration(ticket.Properties) });
+
+    public Task<AuthenticationTicket?> RetrieveAsync(string key) => RetrieveAsync(key, CancellationToken.None);
+
+    public Task<AuthenticationTicket?> RetrieveAsync(string key, HttpContext httpContext, CancellationToken cancellationToken) =>
+        HttpMethods.IsPost(httpContext.Request.Method) && httpContext.Request.Path.StartsWithSegments("/logout", StringComparison.OrdinalIgnoreCase)
+            ? ReadAsync(key, cancellationToken)
+            : RetrieveCoreAsync(key, httpContext, cancellationToken);
+
+    public Task<AuthenticationTicket?> RetrieveAsync(string key, CancellationToken cancellationToken) =>
+        RetrieveCoreAsync(key, null, cancellationToken);
+
+    public async Task RemoveAsync(string key)
+    {
+        var gate = GetLock(key);
+        await gate.WaitAsync();
+        try
+        {
+            await cache.RemoveAsync(key);
+        }
+        finally
+        {
+            gate.Release();
+        }
+    }
+
+    public void SetTokens(AuthenticationProperties properties, SessionTokens tokens)
+    {
+        properties.Items["access_token"] = tokens.AccessToken;
+        properties.Items["refresh_token"] = tokens.RefreshToken;
+        properties.Items["rotation_id"] = Guid.NewGuid().ToString("D");
+        var refreshAfter = clock.UtcNow.AddSeconds(tokens.ExpiresIn - Math.Min(60, tokens.ExpiresIn / 5));
+        properties.Items["refresh_after"] = refreshAfter.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture);
+    }
+
+    public void Dispose()
+    {
+        foreach (var gate in _locks)
+        {
+            gate.Dispose();
+        }
+    }
+
     private static void SetIdleExpiration(AuthenticationProperties properties, DateTimeOffset now)
     {
         var deadline = properties.ExpiresUtc!.Value;
@@ -55,40 +114,16 @@ internal sealed class SessionTicketStore(
             return absolute;
         }
 
-        return absolute is { } deadline
-            && int.TryParse(properties.GetString(IdleTimeoutInDaysKey), CultureInfo.InvariantCulture, out var idleDays)
-            && idleDays > 0 && DateTimeOffset.TryParseExact(
-            properties.GetString(IdleExpirationKey), "O", CultureInfo.InvariantCulture, DateTimeStyles.None, out var idle)
-            ? (idle < deadline ? idle : deadline)
-            : null;
+        if (absolute is not { } deadline
+            || !int.TryParse(properties.GetString(IdleTimeoutInDaysKey), CultureInfo.InvariantCulture, out var idleDays)
+            || idleDays <= 0
+            || !DateTimeOffset.TryParseExact(properties.GetString(IdleExpirationKey), "O", CultureInfo.InvariantCulture, DateTimeStyles.None, out var idle))
+        {
+            return null;
+        }
+
+        return idle < deadline ? idle : deadline;
     }
-
-    private readonly IDataProtector _protector = protectionProvider.CreateProtector(nameof(SessionTicketStore));
-    // Bound memory while serializing refresh and removal for each session in this Web instance.
-    private readonly SemaphoreSlim[] _locks = Enumerable.Range(0, 128).Select(_ => new SemaphoreSlim(1)).ToArray();
-
-    public async Task<string> StoreAsync(AuthenticationTicket ticket)
-    {
-        var key = $"session:{Guid.NewGuid():N}";
-        await RenewAsync(key, ticket);
-        return key;
-    }
-
-    public Task RenewAsync(string key, AuthenticationTicket ticket) =>
-        cache.SetAsync(
-            key,
-            _protector.Protect(TicketSerializer.Default.Serialize(ticket)),
-            new DistributedCacheEntryOptions { AbsoluteExpiration = GetExpiration(ticket.Properties) });
-
-    public Task<AuthenticationTicket?> RetrieveAsync(string key) => RetrieveAsync(key, CancellationToken.None);
-
-    public Task<AuthenticationTicket?> RetrieveAsync(string key, HttpContext context, CancellationToken cancellationToken) =>
-        HttpMethods.IsPost(context.Request.Method) && context.Request.Path.StartsWithSegments("/logout", StringComparison.OrdinalIgnoreCase)
-            ? ReadAsync(key, cancellationToken)
-            : RetrieveCoreAsync(key, context, cancellationToken);
-
-    public Task<AuthenticationTicket?> RetrieveAsync(string key, CancellationToken cancellationToken) =>
-        RetrieveCoreAsync(key, null, cancellationToken);
 
     private async Task<AuthenticationTicket?> RetrieveCoreAsync(string key, HttpContext? context, CancellationToken cancellationToken)
     {
@@ -177,37 +212,6 @@ internal sealed class SessionTicketStore(
         finally
         {
             gate.Release();
-        }
-    }
-
-    public async Task RemoveAsync(string key)
-    {
-        var gate = GetLock(key);
-        await gate.WaitAsync();
-        try
-        {
-            await cache.RemoveAsync(key);
-        }
-        finally
-        {
-            gate.Release();
-        }
-    }
-
-    public void SetTokens(AuthenticationProperties properties, SessionTokens tokens)
-    {
-        properties.Items["access_token"] = tokens.AccessToken;
-        properties.Items["refresh_token"] = tokens.RefreshToken;
-        properties.Items["rotation_id"] = Guid.NewGuid().ToString("D");
-        var refreshAfter = clock.UtcNow.AddSeconds(tokens.ExpiresIn - Math.Min(60, tokens.ExpiresIn / 5));
-        properties.Items["refresh_after"] = refreshAfter.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture);
-    }
-
-    public void Dispose()
-    {
-        foreach (var gate in _locks)
-        {
-            gate.Dispose();
         }
     }
 

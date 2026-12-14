@@ -20,8 +20,8 @@ public readonly record struct AccessToken :
     public AccessTokenType Type { get; }
 
     public static AccessToken Create([NotNull] string? value, AccessTokenType type) =>
-        new(value.MustNotBeNullOrWhiteSpace(_ => new InvalidValueObjectValueException("")),
-            type.MustBeValidEnumValue(_ => new InvalidValueObjectValueException("")));
+        new(value.MustNotBeNullOrWhiteSpace(_ => new InvalidValueObjectValueException(string.Empty)),
+            type.MustBeValidEnumValue(_ => new InvalidValueObjectValueException(string.Empty)));
 
     public static AccessToken Bearer([NotNull] string? value) =>
         Create(value, AccessTokenType.Bearer);

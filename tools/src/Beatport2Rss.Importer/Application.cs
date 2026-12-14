@@ -10,7 +10,7 @@ namespace Beatport2Rss.Importer;
 
 internal interface IApplication
 {
-    Task RunAsync(string[] args, CancellationToken cancellationToken = default);
+    Task RunAsync(CancellationToken cancellationToken = default);
 }
 
 internal sealed class Application(
@@ -18,7 +18,7 @@ internal sealed class Application(
     IEnumerable<IImporter> importers) :
     IApplication
 {
-    public async Task RunAsync(string[] args, CancellationToken cancellationToken = default)
+    public async Task RunAsync(CancellationToken cancellationToken = default)
     {
         var context = ReadInput();
 

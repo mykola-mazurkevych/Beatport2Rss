@@ -42,7 +42,7 @@ public sealed class PersistentSessionOptionsTests
             ["EmailConfirmationOptions:IsEnabled"] = "true",
             ["EmailConfirmationOptions:LifetimeInHours"] = "24",
             ["EmailConfirmationOptions:From"] = "no-reply@example.test",
-            ["EmailConfirmationOptions:Uri"] = "https://example.test/confirm-email"
+            ["EmailConfirmationOptions:Uri"] = "https://example.test/confirm-email",
         };
         if (idleTimeout is not null)
         {

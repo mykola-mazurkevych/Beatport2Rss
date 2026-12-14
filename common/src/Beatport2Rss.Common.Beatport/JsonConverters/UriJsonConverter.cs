@@ -25,7 +25,7 @@ public sealed class UriJsonConverter :
             not null when Uri.TryCreate(value, UriKind.Absolute, out uri) => uri,
             not null when value.Contains("://", StringComparison.Ordinal) => null,
             not null when Uri.TryCreate($"https://{value}", UriKind.Absolute, out uri) => uri,
-            _ => null
+            _ => null,
         };
     }
 

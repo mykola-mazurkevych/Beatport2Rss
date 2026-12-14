@@ -1,4 +1,4 @@
-using Beatport2Rss.Collector.Application.Interfaces.Persistence.Repositories;
+﻿using Beatport2Rss.Collector.Application.Interfaces.Persistence.Repositories;
 using Beatport2Rss.Collector.Application.UseCases.Feeds.Commands;
 using Beatport2Rss.Collector.Domain.Feeds;
 using Beatport2Rss.Collector.Domain.Subscriptions;
@@ -22,8 +22,11 @@ public sealed class FeedSubscriptionCommandHandlerTests
     {
         var token = TestContext.Current.CancellationToken;
         var feed = Feed.Create(FeedId.Create(Guid.NewGuid()), DateTimeOffset.UtcNow, UserId.Create(Guid.NewGuid()));
-        var subscription = Subscription.Create(SubscriptionId.Create(Guid.NewGuid()), DateTimeOffset.UtcNow,
-            SubscriptionType.Artist, BeatportId.Create(42));
+        var subscription = Subscription.Create(
+            SubscriptionId.Create(Guid.NewGuid()),
+            DateTimeOffset.UtcNow,
+            SubscriptionType.Artist,
+            BeatportId.Create(42));
         var feeds = new Mock<IFeedCommandRepository>(MockBehavior.Strict);
         feeds.Setup(value => value.FindAsync(feed.Id, token)).ReturnsAsync(feed);
         var subscriptions = new Mock<ISubscriptionCommandRepository>(MockBehavior.Strict);

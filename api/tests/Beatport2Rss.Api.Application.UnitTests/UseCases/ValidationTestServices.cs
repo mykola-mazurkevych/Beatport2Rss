@@ -24,7 +24,7 @@ internal static class ValidationTestServices
         var handler = new Mock<ICommandHandler<TCommand, TResult>>(MockBehavior.Strict);
         handler.Setup(value => value.Handle(command, cancellationToken))
             .Returns(new ValueTask<TResult>(handlerResult));
-        using var provider = Create(handler.Object);
+        await using var provider = Create(handler.Object);
 
         return await provider.GetRequiredService<IMediator>().Send(command, cancellationToken);
     }
@@ -36,7 +36,7 @@ internal static class ValidationTestServices
         var handler = new Mock<IQueryHandler<TQuery, TResult>>(MockBehavior.Strict);
         handler.Setup(value => value.Handle(query, cancellationToken))
             .Returns(new ValueTask<TResult>(handlerResult));
-        using var provider = Create(handler.Object);
+        await using var provider = Create(handler.Object);
 
         return await provider.GetRequiredService<IMediator>().Send(query, cancellationToken);
     }

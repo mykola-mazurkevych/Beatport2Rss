@@ -49,7 +49,7 @@ internal static class EmailConfirmationEndpoints
                 .Produces<ProblemDetails>(StatusCodes.Status500InternalServerError, MediaTypeNames.Application.ProblemJson);
 
             groupBuilder
-                .MapPost("", CreateEmailConfirmationEndpointHandler.Handle)
+                .MapPost(string.Empty, CreateEmailConfirmationEndpointHandler.Handle)
                 .RequireAuthorization()
                 .WithName(EmailConfirmationEndpointNames.Create)
                 .WithDescription("Request an email confirmation for the current user")

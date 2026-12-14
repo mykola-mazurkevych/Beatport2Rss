@@ -22,7 +22,7 @@ internal sealed class ChromiumDownloader(
         var path = Path.Combine(Path.GetTempPath(), folderName);
         var executablePath = Path.Combine(path, executableName);
 
-        ChromiumDownloaderLogMessages.ExecutablePath(logger, executablePath);
+        ChromiumDownloaderLoggerMessages.ExecutablePath(logger, executablePath);
 
         if (File.Exists(executablePath))
         {
@@ -38,7 +38,7 @@ internal sealed class ChromiumDownloader(
 
         var downloadUri = new Uri(_options.BaseAddress, $"dl/{uriSegment}");
 
-        ChromiumDownloaderLogMessages.Downloading(logger, downloadUri);
+        ChromiumDownloaderLoggerMessages.Downloading(logger, downloadUri);
 
         await using var zipArchiveStream = await httpClient.GetStreamAsync(downloadUri, cancellationToken);
         await using var zipArchive = new ZipArchive(zipArchiveStream);
@@ -55,7 +55,9 @@ internal sealed class ChromiumDownloader(
         throw new PlatformNotSupportedException();
 }
 
-internal static partial class ChromiumDownloaderLogMessages
+#pragma warning disable SA1204 // Static elements should appear before instance elements
+
+internal static partial class ChromiumDownloaderLoggerMessages
 {
     [LoggerMessage(Level = LogLevel.Information, Message = "Chromium executable path: {ExecutablePath}")]
     public static partial void ExecutablePath(ILogger logger, string executablePath);

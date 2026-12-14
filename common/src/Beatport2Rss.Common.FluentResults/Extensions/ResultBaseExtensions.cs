@@ -14,7 +14,7 @@ public static class ResultBaseExtensions
             {
                 0 => throw new InvalidOperationException(),
                 1 => result.Errors.Single(),
-                _ => new AggregateError(result.Errors)
+                _ => new AggregateError(result.Errors),
             };
 
         public bool HasRetryableError =>

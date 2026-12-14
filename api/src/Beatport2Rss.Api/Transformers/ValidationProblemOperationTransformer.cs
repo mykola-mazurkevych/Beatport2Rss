@@ -39,10 +39,10 @@ internal sealed class ValidationProblemOperationTransformer :
                                 Type = JsonSchemaType.Array,
                                 Items = new OpenApiSchema { Type = JsonSchemaType.String },
                             },
-                        }
+                        },
                     },
                 },
-            ]
+            ],
         };
 
         return Task.CompletedTask;

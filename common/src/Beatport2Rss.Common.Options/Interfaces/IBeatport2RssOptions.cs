@@ -5,5 +5,5 @@ public interface IBeatport2RssOptions<TSelf>
 {
     static abstract bool ValidateOnStart { get; }
 
-    static abstract IEnumerable<(Func<TSelf, bool> validate, string reason)> Validations { get; }
+    static abstract IEnumerable<(Func<TSelf, bool> Validate, string Reason)> Validations { get; }
 }

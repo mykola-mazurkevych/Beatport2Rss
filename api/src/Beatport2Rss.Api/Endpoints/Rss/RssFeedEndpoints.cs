@@ -20,7 +20,7 @@ internal static class RssFeedEndpoints
                 .WithTags("RSS")
                 .WithDescription("Get the RSS document for a feed")
                 .WithSummary("Get RSS Feed")
-                .Produces<string>(StatusCodes.Status200OK, contentType: MediaTypes.Rss)
+                .Produces<string>(contentType: MediaTypes.Rss)
                 .Produces(StatusCodes.Status304NotModified)
                 .Produces<ProblemDetails>(StatusCodes.Status404NotFound, MediaTypeNames.Application.ProblemJson)
                 .Produces<ProblemDetails>(StatusCodes.Status500InternalServerError, MediaTypeNames.Application.ProblemJson);

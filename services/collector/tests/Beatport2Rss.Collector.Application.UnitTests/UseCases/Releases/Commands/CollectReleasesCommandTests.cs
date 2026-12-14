@@ -52,15 +52,30 @@ public sealed class CollectReleasesCommandTests
             .Callback<Genre, CancellationToken>((genre, _) => addedGenre = genre)
             .ReturnsAsync((Genre genre, CancellationToken _) => genre);
         var release = new BeatportReleaseDto(
-            1, "release", [], [], new BeatportReleaseLabelDto(10, "label"),
-            "catalog", "Release", null, new DateOnly(2026, 11, 12), new DateOnly(2026, 11, 12),
-            new BeatportImageDto(new Uri("https://example.com/image")), 1,
+            1,
+            "release",
+            [],
+            [],
+            new BeatportReleaseLabelDto(10, "label"),
+            "catalog",
+            "Release",
+            null,
+            new DateOnly(2026, 11, 12),
+            new DateOnly(2026, 11, 12),
+            new BeatportImageDto(new Uri("https://example.com/image")),
+            1,
             [new Uri("https://api.beatport.com/v4/catalog/tracks/101/")]);
         var track = new BeatportTrackDto(
-            101, "track", 1, "Track", "Original Mix", 120_000,
+            101,
+            "track",
+            1,
+            "Track",
+            "Original Mix",
+            120_000,
             new Uri("https://example.com/sample"),
             new BeatportGenreDto(5, "house", "House"),
-            [], []);
+            [],
+            []);
         var client = new Mock<IBeatportClient>();
         client.Setup(value => value.SearchForIdsAsync<BeatportReleaseDto>(
                 It.IsAny<IReadOnlyDictionary<string, string?>>(), cancellationToken))
@@ -121,15 +136,31 @@ public sealed class CollectReleasesCommandTests
         client.Setup(value => value.SearchForIdsAsync<BeatportReleaseDto>(
             It.IsAny<IReadOnlyDictionary<string, string?>>(), cancellationToken))
             .ReturnsAsync(Result.Ok<IReadOnlyCollection<int>>([1, 2]));
-        var release = new BeatportReleaseDto(1, "release", [], [], new BeatportReleaseLabelDto(10, "label"),
-            "catalog", "Release", null, new DateOnly(2026, 11, 12), new DateOnly(2026, 11, 12),
-            new BeatportImageDto(new Uri("https://example.com/image")), 1,
+        var release = new BeatportReleaseDto(
+            1,
+            "release",
+            [],
+            [],
+            new BeatportReleaseLabelDto(10, "label"),
+            "catalog",
+            "Release",
+            null,
+            new DateOnly(2026, 11, 12),
+            new DateOnly(2026, 11, 12),
+            new BeatportImageDto(new Uri("https://example.com/image")),
+            1,
             stageReleaseBeforeFailure ? [new Uri("https://api.beatport.com/v4/catalog/tracks/101/")] : []);
         var track = new BeatportTrackDto(
-            101, "track", 1, "Track", "Original Mix", 120_000,
+            101,
+            "track",
+            1,
+            "Track",
+            "Original Mix",
+            120_000,
             new Uri("https://example.com/sample"),
             new BeatportGenreDto(5, "house", "House"),
-            [], []);
+            [],
+            []);
         client.Setup(value => value.GetAsync<BeatportTrackDto>(101, cancellationToken))
             .ReturnsAsync(Result.Ok<BeatportTrackDto?>(track));
         var genres = new Mock<IGenreCommandRepository>();
@@ -144,9 +175,14 @@ public sealed class CollectReleasesCommandTests
         var outbox = new Mock<IIntegrationEventOutbox>();
         var unitOfWork = new Mock<IUnitOfWork>();
         var handler = new CollectReleasesCommandHandler(
-            Mock.Of<IClock>(value => value.UtcToday == new DateOnly(2026, 11, 12)), client.Object,
-            releases.Object, genres.Object, subscriptions.Object, outbox.Object,
-            unitOfWork.Object, subscriptionService.Object,
+            Mock.Of<IClock>(value => value.UtcToday == new DateOnly(2026, 11, 12)),
+            client.Object,
+            releases.Object,
+            genres.Object,
+            subscriptions.Object,
+            outbox.Object,
+            unitOfWork.Object,
+            subscriptionService.Object,
             NullLogger<CollectReleasesCommand>.Instance);
 
         var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
@@ -174,7 +210,7 @@ public sealed class CollectReleasesCommandTests
             Result.Transient("Unavailable", HttpStatusCode.ServiceUnavailable),
             Result.RequestTimeout("Timeout"),
             Result.Transient("Network error"),
-            Result.NotFound("Missing")
+            Result.NotFound("Missing"),
         };
         var cancellationToken = TestContext.Current.CancellationToken;
         var subscription = CreateSubscription();
@@ -227,6 +263,7 @@ public sealed class CollectReleasesCommandTests
         {
             await Assert.ThrowsAsync<HttpRequestException>(() => handler.HandleAsync(command, cancellationToken));
         }
+
         Assert.Null(subscription.RefreshedAt);
         unitOfWork.Verify(value => value.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
     }
@@ -302,6 +339,7 @@ public sealed class CollectReleasesCommandTests
         {
             subscription.MarkRefreshed(new DateOnly(2026, 11, 5));
         }
+
         var clock = new Mock<IClock>();
         clock.SetupSequence(value => value.UtcToday)
             .Returns(new DateOnly(2026, 11, 12))
@@ -337,8 +375,11 @@ public sealed class CollectReleasesCommandTests
 
     private static Subscription CreateSubscription()
     {
-        var subscription = Subscription.Create(SubscriptionId.Create(Guid.NewGuid()), DateTimeOffset.UtcNow,
-            SubscriptionType.Artist, BeatportId.Create(42));
+        var subscription = Subscription.Create(
+            SubscriptionId.Create(Guid.NewGuid()),
+            DateTimeOffset.UtcNow,
+            SubscriptionType.Artist,
+            BeatportId.Create(42));
         return subscription;
     }
 

@@ -67,22 +67,6 @@ public sealed class CursorEncoderTests
         public int CompareTo(IntId other) => Value.CompareTo(other.Value);
     }
 
-    private sealed class IntIdJsonConverter :
-        JsonConverter<IntId>
-    {
-        public override IntId Read(
-            ref Utf8JsonReader reader,
-            Type typeToConvert,
-            JsonSerializerOptions options) =>
-            IntId.Create(reader.GetInt32());
-
-        public override void Write(
-            Utf8JsonWriter writer,
-            IntId value,
-            JsonSerializerOptions options) =>
-            writer.WriteNumberValue(value.Value);
-    }
-
     private readonly record struct GuidId :
         IId<GuidId>
     {
@@ -100,6 +84,22 @@ public sealed class CursorEncoderTests
             new(value);
 
         public int CompareTo(GuidId other) => Value.CompareTo(other.Value);
+    }
+
+    private sealed class IntIdJsonConverter :
+        JsonConverter<IntId>
+    {
+        public override IntId Read(
+            ref Utf8JsonReader reader,
+            Type typeToConvert,
+            JsonSerializerOptions options) =>
+            IntId.Create(reader.GetInt32());
+
+        public override void Write(
+            Utf8JsonWriter writer,
+            IntId value,
+            JsonSerializerOptions options) =>
+            writer.WriteNumberValue(value.Value);
     }
 
     private sealed class GuidIdJsonConverter :

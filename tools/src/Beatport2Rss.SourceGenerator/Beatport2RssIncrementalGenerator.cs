@@ -103,9 +103,9 @@ public sealed class Beatport2RssIncrementalGenerator :
                         builders.Add(new ServiceCollectionExtensionValidatorsBuilder(target.Namespace, target.TypeName, target.Modifiers));
                     }
 
-                    foreach (var info in infos.OrderBy(i => i.Name))
+                    foreach (var info in infos.OrderBy(i => i.Name, StringComparer.OrdinalIgnoreCase))
                     {
-                        foreach (var interfaceTypeSymbol in info.Interfaces.OrderBy(i => i.Name))
+                        foreach (var interfaceTypeSymbol in info.Interfaces.OrderBy(i => i.Name, StringComparer.OrdinalIgnoreCase))
                         {
                             var supportedBuilders = builders.Where(b => b.CanHandle(interfaceTypeSymbol)).ToList();
 

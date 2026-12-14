@@ -65,7 +65,7 @@ internal sealed class SessionClient(HttpClient httpClient)
                 {
                     true => SessionResult.Rejected,
                     false => SessionResult.Success,
-                    null => SessionResult.Unavailable
+                    null => SessionResult.Unavailable,
                 };
             }
 

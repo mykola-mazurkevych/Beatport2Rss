@@ -264,6 +264,8 @@ The `redis-data` volume persists AOF data across container restarts and replacem
 
 Reference `Beatport2Rss.Common.Redis` and configure `RedisOptions:Host`, `RedisOptions:Port`, `RedisOptions:KeyPrefix`, and the password. The Compose `x-redis-client` template maps `REDIS_HOST`, `REDIS_PORT`, `REDIS_USER`, `REDIS_USE_TLS`, and `REDIS_KEY_PREFIX` to .NET configuration and mounts the password at `/run/secrets/RedisOptions__Password`. A consuming host can load that secret with `builder.Configuration.AddKeyPerFile("/run/secrets", optional: false)`. The bundled server uses the Redis `default` user and listens without TLS on `REDIS_PORT`. Use a prefix such as `production:web:`. Replicas share the same prefix and database, while other environments and services use distinct prefixes. Prefixes separate keys by convention. Use separate Redis deployments or ACLs where access must be isolated.
 
+Set `RedisOptions:ConnectTimeoutMilliseconds`, `RedisOptions:SyncTimeoutMilliseconds`, and `RedisOptions:AsyncTimeoutMilliseconds` to tune connection, synchronous command, and asynchronous command timeouts. Each defaults to 2000 milliseconds and must be positive. `RedisOptions:ConnectRetry` controls retries during the initial connection and defaults to 0. For environment variables, use `__` in place of `:`, for example `RedisOptions__ConnectTimeoutMilliseconds=3000`.
+
 ```csharp
 using Beatport2Rss.Common.Redis;
 using Microsoft.Extensions.Caching.Distributed;

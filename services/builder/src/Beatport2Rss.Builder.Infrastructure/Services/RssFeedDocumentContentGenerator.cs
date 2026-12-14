@@ -57,30 +57,6 @@ internal sealed class RssFeedDocumentContentGenerator(
         return Encoding.UTF8.GetString(memoryStream.ToArray());
     }
 
-    private async Task<ReadOnlyCollection<SyndicationItem>> GenerateItemsAsync(
-        Feed feed,
-        IEnumerable<Release> releases,
-        IEnumerable<Subscription> subscriptions,
-        IEnumerable<Tag> tags,
-        CancellationToken cancellationToken)
-    {
-        var subscriptionsMap = subscriptions.ToDictionary(subscription => subscription.Id).AsReadOnly();
-        var tagsMap = tags.Where(tag => tag.UserId == feed.UserId).ToDictionary(tag => tag.Id).AsReadOnly();
-
-        var template = await templateLoader.LoadAsync<EncodedRelease>(HtmlTemplateResourceName, cancellationToken);
-
-        List<SyndicationItem> syndicationItems = [];
-
-        foreach (var release in releases)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            var syndicationItem = BuildSyndicationItem(template, feed, subscriptionsMap, tagsMap, release);
-            syndicationItems.Add(syndicationItem);
-        }
-
-        return syndicationItems.AsReadOnly();
-    }
-
     private static SyndicationItem BuildSyndicationItem(
         RenderableTemplate template,
         Feed feed,
@@ -105,5 +81,29 @@ internal sealed class RssFeedDocumentContentGenerator(
         }
 
         return item;
+    }
+
+    private async Task<ReadOnlyCollection<SyndicationItem>> GenerateItemsAsync(
+        Feed feed,
+        IEnumerable<Release> releases,
+        IEnumerable<Subscription> subscriptions,
+        IEnumerable<Tag> tags,
+        CancellationToken cancellationToken)
+    {
+        var subscriptionsMap = subscriptions.ToDictionary(subscription => subscription.Id).AsReadOnly();
+        var tagsMap = tags.Where(tag => tag.UserId == feed.UserId).ToDictionary(tag => tag.Id).AsReadOnly();
+
+        var template = await templateLoader.LoadAsync<EncodedRelease>(HtmlTemplateResourceName, cancellationToken);
+
+        List<SyndicationItem> syndicationItems = [];
+
+        foreach (var release in releases)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var syndicationItem = BuildSyndicationItem(template, feed, subscriptionsMap, tagsMap, release);
+            syndicationItems.Add(syndicationItem);
+        }
+
+        return syndicationItems.AsReadOnly();
     }
 }

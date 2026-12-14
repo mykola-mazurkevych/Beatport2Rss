@@ -28,8 +28,12 @@ public sealed class EmailConfirmationQueryTests
         context.EmailConfirmationQueryModels.AddRange(
             new EmailConfirmationQueryModel(id, "Jane", "Doe", emailAddress, expiresAt, confirmedAt),
             new EmailConfirmationQueryModel(
-                EmailConfirmationId.Create(Guid.NewGuid()), null, null,
-                EmailAddress.Create("other@example.test"), expiresAt.AddDays(1), null));
+                EmailConfirmationId.Create(Guid.NewGuid()),
+                null,
+                null,
+                EmailAddress.Create("other@example.test"),
+                expiresAt.AddDays(1),
+                null));
         await context.SaveChangesAsync(TestContext.Current.CancellationToken);
         var repository = new EmailConfirmationQueryRepository(context.EmailConfirmationQueryModels.AsNoTracking());
 

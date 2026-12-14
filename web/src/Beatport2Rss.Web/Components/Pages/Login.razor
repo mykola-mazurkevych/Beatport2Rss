@@ -46,7 +46,7 @@
 </section>
 
 @code {
-    [CascadingParameter] private HttpContext Context { get; set; } = default!;
+    [CascadingParameter] private HttpContext Context { get; set; } = null!;
     [SupplyParameterFromForm] private string? EmailAddress { get; set; }
     [SupplyParameterFromForm] private string? Password { get; set; }
     [SupplyParameterFromForm] private bool RememberMe { get; set; }

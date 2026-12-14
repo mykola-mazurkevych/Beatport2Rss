@@ -143,8 +143,16 @@ public sealed class EmailConfirmedActivationTests(PostgresFixture postgres)
     {
         await UserPlansSeeder.SeedAsync(context.UserPlans, cancellationToken);
         var id = UserId.Create(Guid.NewGuid());
-        context.Users.Add(User.Create(id, DateTimeOffset.UtcNow, EmailAddress.Create(emailAddress),
-            PasswordHash.Create("hash"), null, null, status, null, UserPlanIds.Demo));
+        context.Users.Add(User.Create(
+            id,
+            DateTimeOffset.UtcNow,
+            EmailAddress.Create(emailAddress),
+            PasswordHash.Create("hash"),
+            null,
+            null,
+            status,
+            null,
+            UserPlanIds.Demo));
         await context.SaveChangesAsync(cancellationToken);
         context.ChangeTracker.Clear();
         return id;

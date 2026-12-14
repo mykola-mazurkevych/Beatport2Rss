@@ -30,7 +30,7 @@ internal static class SessionEndpoints
             //// groupBuilder.MapGet("", ...); // Get sessions for curent user. Think if it's needed to see all sessions (for admin?) (should be moved to user/current/sessions maybe?)
 
             groupBuilder
-                .MapPost("", CreateSessionEndpointHandler.Handle)
+                .MapPost(string.Empty, CreateSessionEndpointHandler.Handle)
                 .AllowAnonymous()
                 .WithName(SessionEndpointNames.Create)
                 .WithDescription("Create a new user session")
@@ -86,7 +86,7 @@ internal static class SessionEndpoints
                 .Produces<ProblemDetails>(StatusCodes.Status500InternalServerError, MediaTypeNames.Application.ProblemJson);
 
             groupBuilder
-                .MapDelete("", DeleteAllSessionsEndpointHandler.Handle)
+                .MapDelete(string.Empty, DeleteAllSessionsEndpointHandler.Handle)
                 .WithName(SessionEndpointNames.DeleteAll)
                 .WithDescription("Delete all user sessions (log out from all sessions)")
                 .WithSummary("Delete All")

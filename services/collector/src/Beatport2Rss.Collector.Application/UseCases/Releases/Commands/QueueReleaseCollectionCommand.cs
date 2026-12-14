@@ -1,3 +1,5 @@
+#pragma warning disable IDE0060 // Remove unused parameter
+
 using Beatport2Rss.Collector.Application.Interfaces.Persistence.Repositories;
 
 namespace Beatport2Rss.Collector.Application.UseCases.Releases.Commands;

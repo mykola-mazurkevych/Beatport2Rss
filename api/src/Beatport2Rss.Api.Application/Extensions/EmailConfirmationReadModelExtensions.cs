@@ -13,8 +13,8 @@ internal static class EmailConfirmationReadModelExtensions
                 List<string?> names = [emailConfirmationReadModel.FirstName?.Trim(), emailConfirmationReadModel.LastName?.Trim()];
                 var displayName = string.Join(", ", names.Where(name => !string.IsNullOrEmpty(name)));
 
-                return string.IsNullOrEmpty(displayName) 
-                    ? null 
+                return string.IsNullOrEmpty(displayName)
+                    ? null
                     : displayName;
             }
         }

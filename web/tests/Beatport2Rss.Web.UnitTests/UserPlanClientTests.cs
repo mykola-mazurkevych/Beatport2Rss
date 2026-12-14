@@ -37,10 +37,12 @@ public sealed class UserPlanClientTests
             Assert.Equal("1.0", request.Headers.GetValues("Api-Version").Single());
             var response = new HttpResponseMessage(HttpStatusCode.OK)
             {
-                Content = new StringContent(index == 0
-                    ? """[{"id":"11111111-2222-3333-4444-555555555555","name":"First","maxFeedsPerUser":1,"maxSubscriptionsPerFeed":null}]"""
-                    : """[{"id":"22222222-2222-3333-4444-555555555555","name":"Second","maxFeedsPerUser":null,"maxSubscriptionsPerFeed":5}]""",
-                    Encoding.UTF8, "application/json")
+                Content = new StringContent(
+                    index == 0
+                        ? """[{"id":"11111111-2222-3333-4444-555555555555","name":"First","maxFeedsPerUser":1,"maxSubscriptionsPerFeed":null}]"""
+                        : """[{"id":"22222222-2222-3333-4444-555555555555","name":"Second","maxFeedsPerUser":null,"maxSubscriptionsPerFeed":5}]""",
+                    Encoding.UTF8,
+                    "application/json"),
             };
             if (index == 0)
             {
@@ -65,7 +67,7 @@ public sealed class UserPlanClientTests
         {
             var response = new HttpResponseMessage(HttpStatusCode.OK)
             {
-                Content = new StringContent("""[{"id":"11111111-2222-3333-4444-555555555555","name":"Demo","maxFeedsPerUser":1,"maxSubscriptionsPerFeed":null}]""", Encoding.UTF8, "application/json")
+                Content = new StringContent("""[{"id":"11111111-2222-3333-4444-555555555555","name":"Demo","maxFeedsPerUser":1,"maxSubscriptionsPerFeed":null}]""", Encoding.UTF8, "application/json"),
             };
             response.Headers.Add("X-Page-Next", "same");
             return response;
@@ -83,7 +85,7 @@ public sealed class UserPlanClientTests
         {
             var response = new HttpResponseMessage(index == 0 ? HttpStatusCode.OK : HttpStatusCode.ServiceUnavailable)
             {
-                Content = new StringContent("""[{"id":"11111111-2222-3333-4444-555555555555","name":"Demo","maxFeedsPerUser":1,"maxSubscriptionsPerFeed":null}]""", Encoding.UTF8, "application/json")
+                Content = new StringContent("""[{"id":"11111111-2222-3333-4444-555555555555","name":"Demo","maxFeedsPerUser":1,"maxSubscriptionsPerFeed":null}]""", Encoding.UTF8, "application/json"),
             };
             if (index == 0)
             {
@@ -133,10 +135,9 @@ public sealed class UserPlanClientTests
             ApiVersion = request.Headers.GetValues("Api-Version").Single();
             return Task.FromResult(new HttpResponseMessage(status)
             {
-                Content = new StringContent(body, Encoding.UTF8, "application/json")
+                Content = new StringContent(body, Encoding.UTF8, "application/json"),
             });
         }
-
     }
 
     private sealed class PagingHandler(Func<HttpRequestMessage, int, HttpResponseMessage> respond) : HttpMessageHandler

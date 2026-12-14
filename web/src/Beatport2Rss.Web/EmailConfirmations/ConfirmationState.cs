@@ -8,5 +8,5 @@ internal enum ConfirmationState
     Submitting,
     Confirmed,
     Unavailable,
-    CheckAfterSubmit
+    CheckAfterSubmit,
 }

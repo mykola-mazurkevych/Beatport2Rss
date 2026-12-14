@@ -14,7 +14,7 @@ public sealed class UserRegistrationClientTests
     [Fact]
     public async Task Register_SendsRequestAndMapsCreated()
     {
-        using var handler = new StubHandler(HttpStatusCode.Created);
+        using var handler = new StubHandler();
         using var httpClient = CreateHttpClient(handler);
         var client = new UserRegistrationClient(httpClient, NullLogger<UserRegistrationClient>.Instance);
 
@@ -46,7 +46,7 @@ public sealed class UserRegistrationClientTests
         var client = new UserRegistrationClient(httpClient, NullLogger<UserRegistrationClient>.Instance);
 
         var result = await client.RegisterAsync(
-            new UserRegistrationRequest("user@example.test", "password123", "", "", null),
+            new UserRegistrationRequest("user@example.test", "password123", string.Empty, string.Empty, null),
             TestContext.Current.CancellationToken);
 
         Assert.Equal(Enum.Parse<RegistrationResult>(expected), result);
@@ -60,7 +60,7 @@ public sealed class UserRegistrationClientTests
         var client = new UserRegistrationClient(httpClient, NullLogger<UserRegistrationClient>.Instance);
 
         var result = await client.RegisterAsync(
-            new UserRegistrationRequest("user@example.test", "password123", "", "", null),
+            new UserRegistrationRequest("user@example.test", "password123", string.Empty, string.Empty, null),
             TestContext.Current.CancellationToken);
 
         Assert.Equal(RegistrationResult.Unavailable, result);

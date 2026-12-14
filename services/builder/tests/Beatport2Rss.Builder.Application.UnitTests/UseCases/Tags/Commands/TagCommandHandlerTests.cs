@@ -59,7 +59,7 @@ public sealed class TagCommandHandlerTests
         repository
             .Setup(value => value.ExistsAsync(It.IsAny<TagId>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
-        
+
         var handler = new CreateTagCommandHandler(
             repository.Object,
             Mock.Of<IUserCommandRepository>(),
@@ -82,7 +82,7 @@ public sealed class TagCommandHandlerTests
         repository
             .Setup(value => value.FindAsync(tag.Id, It.IsAny<CancellationToken>()))
             .ReturnsAsync(tag);
-        
+
         var handler = new UpdateTagCommandHandler(
             repository.Object,
             unitOfWork.Object);
@@ -121,7 +121,7 @@ public sealed class TagCommandHandlerTests
         repository
             .Setup(value => value.FindAsync(tag.Id, It.IsAny<CancellationToken>()))
             .ReturnsAsync(tag);
-        
+
         var handler = new DeleteTagCommandHandler(
             repository.Object,
             unitOfWork.Object);

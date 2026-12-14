@@ -37,8 +37,16 @@ public sealed class EmailConfirmationCreationTests
         var userId = UserId.Create(Guid.NewGuid());
         var email = EmailAddress.Create("user@example.test");
         var now = DateTimeOffset.UtcNow;
-        context.Users.Add(User.Create(userId, now, email, PasswordHash.Create("hash"),
-            null, null, UserStatus.Pending, null, UserPlanIds.Demo));
+        context.Users.Add(User.Create(
+            userId,
+            now,
+            email,
+            PasswordHash.Create("hash"),
+            null,
+            null,
+            UserStatus.Pending,
+            null,
+            UserPlanIds.Demo));
         context.EmailConfirmations.Add(EmailConfirmation.Create(
             EmailConfirmationId.Create(Guid.NewGuid()), now, userId, email, now.AddHours(24)));
         await context.SaveChangesAsync(cancellationToken);
@@ -77,8 +85,16 @@ public sealed class EmailConfirmationCreationTests
         var email = EmailAddress.Create("user@example.test");
         var previousId = EmailConfirmationId.Create(Guid.NewGuid());
         await using var context = new ApiDbContext(options);
-        context.Users.Add(User.Create(userId, now, email, PasswordHash.Create("hash"),
-            null, null, UserStatus.Pending, null, UserPlanIds.Demo));
+        context.Users.Add(User.Create(
+            userId,
+            now,
+            email,
+            PasswordHash.Create("hash"),
+            null,
+            null,
+            UserStatus.Pending,
+            null,
+            UserPlanIds.Demo));
         context.EmailConfirmations.Add(EmailConfirmation.Create(previousId, now.AddHours(-1), userId, email, now.AddHours(23)));
         await context.SaveChangesAsync(cancellationToken);
 

@@ -35,8 +35,16 @@ public sealed class UpdateCurrentUserStatusEndpointTests
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         var userId = UserId.Create(Guid.NewGuid());
-        var user = User.Create(userId, DateTimeOffset.UtcNow, EmailAddress.Create("user@example.test"),
-            PasswordHash.Create("hash"), null, null, UserStatus.Pending, null, UserPlanIds.Demo);
+        var user = User.Create(
+            userId,
+            DateTimeOffset.UtcNow,
+            EmailAddress.Create("user@example.test"),
+            PasswordHash.Create("hash"),
+            null,
+            null,
+            UserStatus.Pending,
+            null,
+            UserPlanIds.Demo);
         var repository = new Mock<IUserCommandRepository>(MockBehavior.Strict);
         var unitOfWork = new Mock<IUnitOfWork>(MockBehavior.Strict);
         var succeeds = expectedStatusCode == StatusCodes.Status204NoContent;
@@ -45,6 +53,7 @@ public sealed class UpdateCurrentUserStatusEndpointTests
             repository.Setup(value => value.FindAsync(userId, cancellationToken)).ReturnsAsync(user);
             unitOfWork.Setup(value => value.SaveChangesAsync(cancellationToken)).Returns(Task.CompletedTask);
         }
+
         var builder = WebApplication.CreateBuilder();
         builder.Services.AddAuthorization();
         builder.Services.AddApiVersioning();

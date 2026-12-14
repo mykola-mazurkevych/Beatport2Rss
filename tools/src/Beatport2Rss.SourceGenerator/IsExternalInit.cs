@@ -1,5 +1,6 @@
-// ReSharper disable once CheckNamespace
+// ReSharper disable CheckNamespace
+// ReSharper disable UnusedType.Global
+
 namespace System.Runtime.CompilerServices;
 
-// ReSharper disable once UnusedMember.Global
 internal static class IsExternalInit;

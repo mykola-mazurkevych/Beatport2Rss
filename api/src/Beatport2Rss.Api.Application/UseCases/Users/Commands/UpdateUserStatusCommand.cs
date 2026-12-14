@@ -65,7 +65,7 @@ internal sealed class UpdateUserStatusCommandHandler(
             await userCommandRepository.SaveDeactivationAsync(user.Id, cancellationToken);
         }
 
-        // TODO: send integration event about user status change?
+        //// TODO: send integration event about user status change?
 
         return Result.Ok();
     }

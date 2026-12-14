@@ -37,12 +37,26 @@ public sealed class SessionDeactivationTests(PostgresFixture postgres)
             await context.Database.MigrateAsync(cancellationToken);
             await UserPlansSeeder.SeedAsync(context.UserPlans, cancellationToken);
             var now = DateTimeOffset.UtcNow;
-            var user = User.Create(UserId.Create(Guid.NewGuid()), now, EmailAddress.Create("listener@example.test"),
-                PasswordHash.Create("hash"), null, null, UserStatus.Active, null, UserPlanIds.Demo);
-            var session = Session.Create(SessionId.Create(Guid.NewGuid()), now, user.Id,
-                RefreshTokenHash.Create(new byte[32]), now.AddDays(30), null, null, absoluteExpiration: now.AddDays(90));
-            var regularSession = Session.Create(SessionId.Create(Guid.NewGuid()), now, user.Id,
-                RefreshTokenHash.Create(new byte[32]), now.AddDays(30), null, null);
+            var user = User.Create(
+                UserId.Create(Guid.NewGuid()),
+                now,
+                EmailAddress.Create("listener@example.test"),
+                PasswordHash.Create("hash"),
+                null,
+                null,
+                UserStatus.Active,
+                null,
+                UserPlanIds.Demo);
+            var session = Session.Create(
+                SessionId.Create(Guid.NewGuid()),
+                now,
+                user.Id,
+                RefreshTokenHash.Create(new byte[32]),
+                now.AddDays(30),
+                null,
+                null,
+                absoluteExpiration: now.AddDays(90));
+            var regularSession = Session.Create(SessionId.Create(Guid.NewGuid()), now, user.Id, RefreshTokenHash.Create(new byte[32]), now.AddDays(30), null, null);
             context.Users.Add(user);
             context.Sessions.AddRange(session, regularSession);
             await context.SaveChangesAsync(cancellationToken);
@@ -81,8 +95,15 @@ public sealed class SessionDeactivationTests(PostgresFixture postgres)
         await using var loginContext = new ApiDbContext(options);
         await using var loginTransaction = await loginContext.Database.BeginTransactionAsync(cancellationToken);
         var now = DateTimeOffset.UtcNow;
-        loginContext.Sessions.Add(Session.Create(SessionId.Create(Guid.NewGuid()), now, userId,
-            RefreshTokenHash.Create(new byte[32]), now.AddDays(30), null, null, absoluteExpiration: now.AddDays(90)));
+        loginContext.Sessions.Add(Session.Create(
+            SessionId.Create(Guid.NewGuid()),
+            now,
+            userId,
+            RefreshTokenHash.Create(new byte[32]),
+            now.AddDays(30),
+            null,
+            null,
+            absoluteExpiration: now.AddDays(90)));
         await loginContext.SaveChangesAsync(cancellationToken);
 
         await deactivationContext.Database.OpenConnectionAsync(cancellationToken);

@@ -19,6 +19,7 @@ internal static class ApiVersionVaryMiddleware
             {
                 var endpoint = context.GetEndpoint();
                 var metadata = endpoint?.Metadata.GetMetadata<ApiVersionMetadata>();
+
                 // Routing and versioning rejection endpoints can lack the original endpoint metadata.
                 if ((metadata is { IsApiVersionNeutral: false } ||
                      endpoint is not RouteEndpoint ||

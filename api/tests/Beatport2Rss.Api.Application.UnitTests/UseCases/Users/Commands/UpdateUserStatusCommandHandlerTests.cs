@@ -30,8 +30,16 @@ public sealed class UpdateUserStatusCommandHandlerTests
         var cancellationToken = TestContext.Current.CancellationToken;
         var userId = UserId.Create(Guid.NewGuid());
         const string email = "User@example.test";
-        var user = User.Create(userId, DateTimeOffset.UtcNow, EmailAddress.Create(currentEmail),
-            PasswordHash.Create("hash"), null, null, initialStatus, null, UserPlanIds.Demo);
+        var user = User.Create(
+            userId,
+            DateTimeOffset.UtcNow,
+            EmailAddress.Create(currentEmail),
+            PasswordHash.Create("hash"),
+            null,
+            null,
+            initialStatus,
+            null,
+            UserPlanIds.Demo);
         var repository = new Mock<IUserCommandRepository>(MockBehavior.Strict);
         repository.Setup(value => value.FindAsync(userId, cancellationToken)).ReturnsAsync(user);
         var unitOfWork = new Mock<IUnitOfWork>(MockBehavior.Strict);
@@ -39,6 +47,7 @@ public sealed class UpdateUserStatusCommandHandlerTests
         {
             unitOfWork.Setup(value => value.SaveChangesAsync(cancellationToken)).Returns(Task.CompletedTask);
         }
+
         var handler = new UpdateUserStatusCommandHandler(repository.Object, unitOfWork.Object);
 
         var result = await handler.Handle(new UpdateUserStatusCommand(userId, true, email), cancellationToken);
@@ -82,8 +91,16 @@ public sealed class UpdateUserStatusCommandHandlerTests
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         var userId = UserId.Create(Guid.NewGuid());
-        var user = User.Create(userId, DateTimeOffset.UtcNow, EmailAddress.Create(currentEmail),
-            PasswordHash.Create("hash"), null, null, initialStatus, null, UserPlanIds.Demo);
+        var user = User.Create(
+            userId,
+            DateTimeOffset.UtcNow,
+            EmailAddress.Create(currentEmail),
+            PasswordHash.Create("hash"),
+            null,
+            null,
+            initialStatus,
+            null,
+            UserPlanIds.Demo);
         var repository = new Mock<IUserCommandRepository>(MockBehavior.Strict);
         repository.Setup(value => value.FindAsync(userId, cancellationToken)).ReturnsAsync(user);
         var unitOfWork = new Mock<IUnitOfWork>(MockBehavior.Strict);
@@ -91,6 +108,7 @@ public sealed class UpdateUserStatusCommandHandlerTests
         {
             repository.Setup(value => value.SaveDeactivationAsync(userId, cancellationToken)).Returns(Task.CompletedTask);
         }
+
         var handler = new UpdateUserStatusCommandHandler(repository.Object, unitOfWork.Object);
 
         var result = await handler.Handle(
@@ -111,8 +129,16 @@ public sealed class UpdateUserStatusCommandHandlerTests
         var userId = UserId.Create(Guid.NewGuid());
         var email = EmailAddress.Create("user@example.test");
         var failure = new InvalidOperationException("Persistence failed.");
-        var user = User.Create(userId, DateTimeOffset.UtcNow, email, PasswordHash.Create("hash"),
-            null, null, UserStatus.Pending, null, UserPlanIds.Demo);
+        var user = User.Create(
+            userId,
+            DateTimeOffset.UtcNow,
+            email,
+            PasswordHash.Create("hash"),
+            null,
+            null,
+            UserStatus.Pending,
+            null,
+            UserPlanIds.Demo);
         var repository = new Mock<IUserCommandRepository>(MockBehavior.Strict);
         repository.Setup(value => value.FindAsync(userId, cancellationToken)).ReturnsAsync(user);
         var unitOfWork = new Mock<IUnitOfWork>(MockBehavior.Strict);

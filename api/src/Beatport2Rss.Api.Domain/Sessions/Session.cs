@@ -17,7 +17,7 @@ public sealed class Session :
     public SessionId Id { get; private set; }
 
     public DateTimeOffset CreatedAt { get; private set; }
-    
+
     public UserId UserId { get; private set; }
 
     public RefreshTokenHash RefreshTokenHash { get; private set; }
@@ -51,6 +51,7 @@ public sealed class Session :
     public void Refresh(RefreshTokenHash refreshTokenHash, DateTimeOffset refreshTokenExpiresAt)
     {
         RefreshTokenHash = refreshTokenHash;
+
         // Web enforces inactivity independently of refresh token rotation.
         RefreshTokenExpiresAt = AbsoluteExpiresAt ?? refreshTokenExpiresAt;
     }

@@ -33,7 +33,7 @@ public sealed class ResultMappingTests
             "forbidden" => Result.Forbidden("message"),
             "unauthorized" => Result.Unauthorized("message"),
             "unprocessable" => Result.Unprocessable("message"),
-            _ => throw new ArgumentOutOfRangeException(nameof(errorType))
+            _ => throw new ArgumentOutOfRangeException(nameof(errorType)),
         };
         var context = new DefaultHttpContext { TraceIdentifier = "trace-id" };
 
@@ -52,7 +52,7 @@ public sealed class ResultMappingTests
         var result = Result.Validation("Invalid", new Dictionary<string, object>
         {
             ["Email"] = (string[])["Required", "Invalid"],
-            ["Name"] = (string[])["Required"]
+            ["Name"] = (string[])["Required"],
         });
 
         var mapped = result.ToAspNetCoreResult(Results.NoContent, new DefaultHttpContext());

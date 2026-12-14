@@ -41,8 +41,16 @@ public sealed class CreateEmailConfirmationCommandTests
     public async Task Resend_CreatesFreshConfirmationsAndEvents(UserStatus status)
     {
         var cancellationToken = TestContext.Current.CancellationToken;
-        var user = User.Create(UserId, Now, EmailAddress.Create("user@example.test"),
-            PasswordHash.Create("hash"), null, null, status, null, UserPlanIds.Demo);
+        var user = User.Create(
+            UserId,
+            Now,
+            EmailAddress.Create("user@example.test"),
+            PasswordHash.Create("hash"),
+            null,
+            null,
+            status,
+            null,
+            UserPlanIds.Demo);
         var confirmations = new List<EmailConfirmation>();
         var events = new List<EmailConfirmationCreated>();
         var users = new Mock<IUserCommandRepository>(MockBehavior.Strict);
@@ -140,17 +148,28 @@ public sealed class CreateEmailConfirmationCommandTests
     public async Task Resend_WhenCommitFails_DoesNotReturnSuccess()
     {
         var cancellationToken = TestContext.Current.CancellationToken;
-        var user = User.Create(UserId, Now, EmailAddress.Create("user@example.test"),
-            PasswordHash.Create("hash"), null, null, UserStatus.Pending, null, UserPlanIds.Demo);
+        var user = User.Create(
+            UserId,
+            Now,
+            EmailAddress.Create("user@example.test"),
+            PasswordHash.Create("hash"),
+            null,
+            null,
+            UserStatus.Pending,
+            null,
+            UserPlanIds.Demo);
         var users = new Mock<IUserCommandRepository>();
         users.Setup(value => value.FindAsync(UserId, cancellationToken)).ReturnsAsync(user);
         var unitOfWork = new Mock<IUnitOfWork>();
         unitOfWork.Setup(value => value.SaveChangesAsync(cancellationToken))
             .ThrowsAsync(new InvalidOperationException("commit failed"));
         var handler = new CreateEmailConfirmationCommandHandler(
-            new Mock<IEmailConfirmationCommandRepository>().Object, users.Object,
-            new Mock<IIntegrationEventOutbox>().Object, unitOfWork.Object,
-            new Mock<IClock>().Object, Options(enabled: true));
+            new Mock<IEmailConfirmationCommandRepository>().Object,
+            users.Object,
+            new Mock<IIntegrationEventOutbox>().Object,
+            unitOfWork.Object,
+            new Mock<IClock>().Object,
+            Options(enabled: true));
 
         await Assert.ThrowsAsync<InvalidOperationException>(
             () => handler.Handle(new CreateEmailConfirmationCommand(UserId), cancellationToken).AsTask());
@@ -160,8 +179,16 @@ public sealed class CreateEmailConfirmationCommandTests
     public async Task Resend_WhenEnqueueFails_DoesNotCommitOrReturnSuccess()
     {
         var cancellationToken = TestContext.Current.CancellationToken;
-        var user = User.Create(UserId, Now, EmailAddress.Create("user@example.test"),
-            PasswordHash.Create("hash"), null, null, UserStatus.Pending, null, UserPlanIds.Demo);
+        var user = User.Create(
+            UserId,
+            Now,
+            EmailAddress.Create("user@example.test"),
+            PasswordHash.Create("hash"),
+            null,
+            null,
+            UserStatus.Pending,
+            null,
+            UserPlanIds.Demo);
         var users = new Mock<IUserCommandRepository>();
         users.Setup(value => value.FindAsync(UserId, cancellationToken)).ReturnsAsync(user);
         var outbox = new Mock<IIntegrationEventOutbox>();
@@ -169,8 +196,12 @@ public sealed class CreateEmailConfirmationCommandTests
             .ThrowsAsync(new InvalidOperationException("enqueue failed"));
         var unitOfWork = new Mock<IUnitOfWork>(MockBehavior.Strict);
         var handler = new CreateEmailConfirmationCommandHandler(
-            new Mock<IEmailConfirmationCommandRepository>().Object, users.Object,
-            outbox.Object, unitOfWork.Object, new Mock<IClock>().Object, Options(enabled: true));
+            new Mock<IEmailConfirmationCommandRepository>().Object,
+            users.Object,
+            outbox.Object,
+            unitOfWork.Object,
+            new Mock<IClock>().Object,
+            Options(enabled: true));
 
         await Assert.ThrowsAsync<InvalidOperationException>(
             () => handler.Handle(new CreateEmailConfirmationCommand(UserId), cancellationToken).AsTask());
@@ -181,8 +212,16 @@ public sealed class CreateEmailConfirmationCommandTests
     public async Task Resend_IsRegisteredWithMediator()
     {
         var cancellationToken = TestContext.Current.CancellationToken;
-        var user = User.Create(UserId, Now, EmailAddress.Create("user@example.test"),
-            PasswordHash.Create("hash"), null, null, UserStatus.Pending, null, UserPlanIds.Demo);
+        var user = User.Create(
+            UserId,
+            Now,
+            EmailAddress.Create("user@example.test"),
+            PasswordHash.Create("hash"),
+            null,
+            null,
+            UserStatus.Pending,
+            null,
+            UserPlanIds.Demo);
         var users = new Mock<IUserCommandRepository>();
         users.Setup(value => value.FindAsync(UserId, cancellationToken)).ReturnsAsync(user);
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>

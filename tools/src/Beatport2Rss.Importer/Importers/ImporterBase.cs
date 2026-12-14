@@ -2,8 +2,8 @@
 
 using System.Data;
 
-using Beatport2Rss.Importer.Extensions;
 using Beatport2Rss.Common.FluentResults.Extensions;
+using Beatport2Rss.Importer.Extensions;
 
 using FluentResults;
 
@@ -23,15 +23,6 @@ internal abstract class ImporterBase(IServiceScopeFactory scopeFactory)
     private static readonly Style ErrorStyle = new(foreground: Color.Red);
     private static readonly Style WarningStyle = new(foreground: Color.Yellow);
 
-    protected async Task<TResponse> SendAsync<TResponse>(
-        ICommand<TResponse> command,
-        CancellationToken cancellationToken)
-    {
-        await using var scope = scopeFactory.CreateAsyncScope();
-        var mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
-        return await mediator.Send(command, cancellationToken);
-    }
-
     protected static void LogResult(IResultBase result)
     {
         switch (result)
@@ -41,7 +32,7 @@ internal abstract class ImporterBase(IServiceScopeFactory scopeFactory)
             case { IsConflict: true }:
                 AnsiConsole.Console.WriteLine(result.Error.Message, WarningStyle);
                 break;
-            case {IsFailed: true}:
+            case { IsFailed: true }:
                 AnsiConsole.Console.WriteLine(result.Error.Message, ErrorStyle);
                 break;
         }
@@ -67,5 +58,14 @@ internal abstract class ImporterBase(IServiceScopeFactory scopeFactory)
         var models = dataTable.ToModels<TModel>().AsReadOnlyList();
 
         return models;
+    }
+
+    protected async Task<TResponse> SendAsync<TResponse>(
+        ICommand<TResponse> command,
+        CancellationToken cancellationToken)
+    {
+        await using var scope = scopeFactory.CreateAsyncScope();
+        var mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
+        return await mediator.Send(command, cancellationToken);
     }
 }

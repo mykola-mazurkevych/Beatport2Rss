@@ -41,7 +41,7 @@ public sealed class ReleaseCollectedHandlerTests
                     [601],
                     TimeSpan.FromMinutes(5),
                     sampleUri,
-                    701)
+                    701),
             ]);
 
         var command = ReleaseCollectedHandler.Handle(integrationEvent);
