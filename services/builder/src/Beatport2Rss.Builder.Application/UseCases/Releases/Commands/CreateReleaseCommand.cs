@@ -53,6 +53,7 @@ public sealed class CreateReleaseCommandHandler(
         HashSet<BeatportId> subscriptionBeatportIds = [createReleaseCommand.LabelBeatportId];
         subscriptionBeatportIds.UnionWith(createReleaseCommand.ArtistBeatportIds);
         subscriptionBeatportIds.UnionWith(createReleaseCommand.RemixerBeatportIds);
+
         // Technically, artists/remixers from tracks should alredy be included in release's artists/tracks
         subscriptionBeatportIds.UnionWith(createReleaseCommand.Tracks.SelectMany(track => track.ArtistBeatportIds));
         subscriptionBeatportIds.UnionWith(createReleaseCommand.Tracks.SelectMany(track => track.RemixerBeatportIds));
@@ -167,6 +168,6 @@ public sealed class CreateReleaseCommandHandler(
     [
         .. artistBeatportIds
             .Select(beatportId => create(ownerId, GetSubscription(subscriptionsMap, SubscriptionType.Artist, beatportId).Id, ArtistType.Artist))
-            .Union(remixerBeatportIds.Select(beatportId => create(ownerId, GetSubscription(subscriptionsMap, SubscriptionType.Artist, beatportId).Id, ArtistType.Remixer)))
+            .Union(remixerBeatportIds.Select(beatportId => create(ownerId, GetSubscription(subscriptionsMap, SubscriptionType.Artist, beatportId).Id, ArtistType.Remixer))),
     ];
 }

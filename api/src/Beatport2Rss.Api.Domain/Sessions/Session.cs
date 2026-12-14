@@ -17,7 +17,7 @@ public sealed class Session :
     public SessionId Id { get; private set; }
 
     public DateTimeOffset CreatedAt { get; private set; }
-    
+
     public UserId UserId { get; private set; }
 
     public RefreshTokenHash RefreshTokenHash { get; private set; }

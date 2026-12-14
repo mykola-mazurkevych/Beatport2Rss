@@ -54,7 +54,7 @@ public sealed partial class LoginTests : IAsyncLifetime
         using var client = host.CreateClient(new WebApplicationFactoryClientOptions
         {
             BaseAddress = new Uri("https://localhost"),
-            AllowAutoRedirect = false
+            AllowAutoRedirect = false,
         });
 
         using var challenge = await client.GetAsync(new Uri("/app/feeds", UriKind.Relative), cancellationToken);
@@ -67,7 +67,7 @@ public sealed partial class LoginTests : IAsyncLifetime
             ["_handler"] = "LoginForm",
             ["__RequestVerificationToken"] = token,
             ["EmailAddress"] = "listener@example.test",
-            ["Password"] = "invalid-password"
+            ["Password"] = "invalid-password",
         });
         using var rejected = await client.PostAsync(login, rejectedForm, cancellationToken);
         var error = await rejected.Content.ReadAsStringAsync(cancellationToken);
@@ -79,7 +79,7 @@ public sealed partial class LoginTests : IAsyncLifetime
             ["_handler"] = "LoginForm",
             ["__RequestVerificationToken"] = token,
             ["EmailAddress"] = "listener@example.test",
-            ["Password"] = "password123"
+            ["Password"] = "password123",
         });
         using var response = await client.PostAsync(login, form, cancellationToken);
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
@@ -111,7 +111,7 @@ public sealed partial class LoginTests : IAsyncLifetime
 
         using var logoutForm = new FormUrlEncodedContent(new Dictionary<string, string>
         {
-            ["__RequestVerificationToken"] = GetToken(feeds)
+            ["__RequestVerificationToken"] = GetToken(feeds),
         });
         if (firstDeletion != HttpStatusCode.NoContent)
         {
@@ -136,12 +136,6 @@ public sealed partial class LoginTests : IAsyncLifetime
         Assert.Equal(expectedAttempts, api.RefreshAttempts);
     }
 
-    private sealed class TestClock : IClock
-    {
-        public DateTimeOffset UtcNow { get; set; } = DateTimeOffset.UtcNow;
-        public DateOnly UtcToday => DateOnly.FromDateTime(UtcNow.DateTime);
-    }
-
     private static string GetToken(string page)
     {
         var match = TokenPattern().Match(page);
@@ -152,13 +146,20 @@ public sealed partial class LoginTests : IAsyncLifetime
     [GeneratedRegex("name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"")]
     private static partial Regex TokenPattern();
 
+    private sealed class TestClock : IClock
+    {
+        public DateTimeOffset UtcNow { get; set; } = DateTimeOffset.UtcNow;
+        public DateOnly UtcToday => DateOnly.FromDateTime(UtcNow.DateTime);
+    }
+
     private sealed class SessionsHandler : HttpMessageHandler
     {
+        private string _accessToken = "test-access";
+
         public bool Deleted { get; private set; }
         public bool Unavailable { get; set; }
         public bool Expired { get; set; }
         public int RefreshAttempts { get; private set; }
-        private string _accessToken = "test-access";
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
@@ -175,7 +176,7 @@ public sealed partial class LoginTests : IAsyncLifetime
 
                 return new HttpResponseMessage(HttpStatusCode.Created)
                 {
-                    Content = JsonContent.Create(new { accessToken = "test-access", refreshToken = "test-refresh", expiresIn = 600 })
+                    Content = JsonContent.Create(new { accessToken = "test-access", refreshToken = "test-refresh", expiresIn = 600 }),
                 };
             }
 
@@ -197,7 +198,7 @@ public sealed partial class LoginTests : IAsyncLifetime
                 _accessToken = "renewed";
                 return new HttpResponseMessage(HttpStatusCode.OK)
                 {
-                    Content = JsonContent.Create(new { accessToken = _accessToken, refreshToken = "next", expiresIn = 600 })
+                    Content = JsonContent.Create(new { accessToken = _accessToken, refreshToken = "next", expiresIn = 600 }),
                 };
             }
 
@@ -209,7 +210,7 @@ public sealed partial class LoginTests : IAsyncLifetime
             Deleted = request.Method == HttpMethod.Delete;
             return new HttpResponseMessage(Deleted ? HttpStatusCode.NoContent : HttpStatusCode.OK)
             {
-                Content = JsonContent.Create(new { isExpired = false })
+                Content = JsonContent.Create(new { isExpired = false }),
             };
         }
     }

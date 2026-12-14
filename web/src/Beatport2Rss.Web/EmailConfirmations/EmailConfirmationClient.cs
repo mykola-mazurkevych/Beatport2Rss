@@ -41,7 +41,7 @@ internal sealed class EmailConfirmationClient(HttpClient httpClient)
                     (true, _) => ConfirmationState.Confirmed,
                     (false, true) => ConfirmationState.Invalid,
                     (false, false) => ConfirmationState.Ready,
-                    _ => ConfirmationState.Unavailable
+                    _ => ConfirmationState.Unavailable,
                 };
             }
         }
@@ -55,4 +55,3 @@ internal sealed class EmailConfirmationClient(HttpClient httpClient)
 
     private sealed record ConfirmationResource(bool? IsConfirmed, bool? IsExpired);
 }
-

@@ -21,6 +21,6 @@ internal sealed class UserPlanQueryRepository(IQueryable<UserPlanQueryModel> pla
                 Name = plan.Name,
                 MaxFeedsPerUser = plan.MaxFeedsPerUser,
                 MaxSubscriptionsPerFeed = plan.MaxSubscriptionsPerFeed,
-                CreatedAt = plan.CreatedAt
+                CreatedAt = plan.CreatedAt,
             });
 }

@@ -1,3 +1,5 @@
+// ReSharper disable ClassNeverInstantiated.Local
+
 using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
@@ -23,11 +25,11 @@ internal sealed class BeatportV4Client(
     private readonly JsonSerializerOptions _jsonSerializerOptions = jsonSerializerOptions.Value;
 
     public async Task<Result<TBeatportDto?>> GetAsync<TBeatportDto>(
-        int id,
+        int beatportId,
         CancellationToken cancellationToken = default)
         where TBeatportDto : BeatportDto
     {
-        var httpRequestMessageResult = await InitializeHttpRequestMessageAsync($"{GetSegment<TBeatportDto>()}/{id}/", cancellationToken);
+        var httpRequestMessageResult = await InitializeHttpRequestMessageAsync($"{GetSegment<TBeatportDto>()}/{beatportId}/", cancellationToken);
         if (httpRequestMessageResult.IsFailed)
         {
             return Result.Fail(httpRequestMessageResult);
@@ -83,7 +85,8 @@ internal sealed class BeatportV4Client(
             }
 
             page++;
-        } while (true);
+        }
+        while (true);
 
         return ids.AsReadOnly();
     }
@@ -95,7 +98,7 @@ internal sealed class BeatportV4Client(
             nameof(BeatportLabelDto) => "labels",
             nameof(BeatportReleaseDto) => "releases",
             nameof(BeatportTrackDto) => "tracks",
-            _ => throw new InvalidOperationException($"Beatport dto type '{nameof(TBeatportDto)}' is not supported")
+            _ => throw new InvalidOperationException($"Beatport dto type '{nameof(TBeatportDto)}' is not supported"),
         };
 
     private async Task<Result<HttpRequestMessage>> InitializeHttpRequestMessageAsync(
@@ -164,8 +167,6 @@ internal sealed class BeatportV4Client(
 
         return errorMessage;
     }
-
-    // ReSharper disable ClassNeverInstantiated.Local
 
     private sealed record BeatportDetailedResponse(
         [property: JsonPropertyName("detail")] string? Detail);

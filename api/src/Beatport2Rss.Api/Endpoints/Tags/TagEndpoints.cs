@@ -26,7 +26,7 @@ internal static class TagEndpoints
                 .WithTags("Tags");
 
             groupBuilder
-                .MapGet("", ListTagsEndpointHandler.Handle)
+                .MapGet(string.Empty, ListTagsEndpointHandler.Handle)
                 .WithName(TagEndpointNames.List)
                 .WithDescription("List tags")
                 .WithSummary("List")
@@ -37,7 +37,7 @@ internal static class TagEndpoints
                 .Produces<ProblemDetails>(StatusCodes.Status500InternalServerError, MediaTypeNames.Application.ProblemJson);
 
             groupBuilder
-                .MapPost("", CreateTagEndpointHandler.Handle)
+                .MapPost(string.Empty, CreateTagEndpointHandler.Handle)
                 .WithName(TagEndpointNames.Create)
                 .WithDescription("Create a new tag")
                 .WithSummary("Create")
@@ -61,7 +61,7 @@ internal static class TagEndpoints
                 .Produces<ProblemDetails>(StatusCodes.Status404NotFound, MediaTypeNames.Application.ProblemJson)
                 .Produces<ProblemDetails>(StatusCodes.Status500InternalServerError, MediaTypeNames.Application.ProblemJson);
 
-        groupBuilder
+            groupBuilder
                 .MapPut("/{slug}/name", UpdateTagNameEndpointHandler.Handle)
                 .WithName(TagEndpointNames.UpdateName)
                 .WithDescription("Update tag's name by its slug")

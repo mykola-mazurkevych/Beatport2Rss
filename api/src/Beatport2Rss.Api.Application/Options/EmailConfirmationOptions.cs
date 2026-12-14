@@ -10,7 +10,7 @@ public sealed record EmailConfirmationOptions :
 
     public static bool ValidateOnStart => true;
 
-    public static IEnumerable<(Func<EmailConfirmationOptions, bool> validate, string reason)> Validations =>
+    public static IEnumerable<(Func<EmailConfirmationOptions, bool> Validate, string Reason)> Validations =>
     [
         (
             options => options.LifetimeInHours is >= MinLifetimeInHours and <= MaxLifetimeInHours,
@@ -28,7 +28,7 @@ public sealed record EmailConfirmationOptions :
                 string.IsNullOrEmpty(uri.Fragment) &&
                 string.IsNullOrEmpty(uri.UserInfo),
             "uri should be valid"
-        )
+        ),
     ];
 
     public required bool IsEnabled { get; init; }

@@ -12,27 +12,25 @@ using Beatport2Rss.Common.Domain.Releases;
 using Beatport2Rss.Common.Domain.Subscriptions;
 using Beatport2Rss.Common.EntityFrameworkCore.Persistence.Interfaces;
 using Beatport2Rss.Common.IntegrationEvents.Releases;
-using Beatport2Rss.Common.Miscellaneous.Exceptions;
 using Beatport2Rss.Common.Miscellaneous;
+using Beatport2Rss.Common.Miscellaneous.Exceptions;
 using Beatport2Rss.Common.Miscellaneous.Interfaces;
-
 using JasperFx.CodeGeneration.Model;
-
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-
 using Moq;
-
 using Wolverine;
 using Wolverine.ErrorHandling;
-
 using Xunit;
 
 namespace Beatport2Rss.Builder.Application.UnitTests.UseCases.Releases.Commands;
 
 public sealed class CreateReleaseCommandTests
 {
+    private static GenreId KnownGenreId => GenreId.Create(Guid.Parse("00000000-0000-0000-0000-000000000015"));
+
+    private static BeatportId KnownGenreBeatportId => BeatportId.Create(15);
     [Theory]
     [InlineData(10, SubscriptionType.Label)]
     [InlineData(11, SubscriptionType.Artist)]
@@ -176,6 +174,7 @@ public sealed class CreateReleaseCommandTests
                 {
                     lastAttempt.TrySetResult();
                 }
+
                 return alwaysMissing || attempt < expectedAttempts ? [] : AllSubscriptions();
             });
         var releases = new Mock<IReleaseCommandRepository>();
@@ -190,7 +189,7 @@ public sealed class CreateReleaseCommandTests
                 new Dictionary<string, string?>
                 {
                     ["BeatportOptions:ApiV4BaseUri"] = "https://api.beatport.com/v4/catalog",
-                    ["BeatportOptions:WebBaseUri"] = "https://www.beatport.com"
+                    ["BeatportOptions:WebBaseUri"] = "https://www.beatport.com",
                 }))
             .ConfigureServices((context, services) =>
             {
@@ -205,8 +204,11 @@ public sealed class CreateReleaseCommandTests
                     options.ServiceLocationPolicy = ServiceLocationPolicy.AllowedButWarn;
                     options.Discovery.IncludeAssembly(typeof(CreateReleaseCommand).Assembly);
                     options.OnException<RetryableException>().RetryWithCooldown(
-                        TimeSpan.FromMilliseconds(10), TimeSpan.FromMilliseconds(10), TimeSpan.FromMilliseconds(10),
-                        TimeSpan.FromMilliseconds(10), TimeSpan.FromMilliseconds(10));
+                        TimeSpan.FromMilliseconds(10),
+                        TimeSpan.FromMilliseconds(10),
+                        TimeSpan.FromMilliseconds(10),
+                        TimeSpan.FromMilliseconds(10),
+                        TimeSpan.FromMilliseconds(10));
                 });
             })
             .Build();
@@ -218,6 +220,7 @@ public sealed class CreateReleaseCommandTests
         {
             await saved.Task.WaitAsync(TimeSpan.FromSeconds(30), cancellationToken);
         }
+
         await host.StopAsync(cancellationToken);
 
         Assert.Equal(expectedAttempts, attempts);
@@ -225,24 +228,45 @@ public sealed class CreateReleaseCommandTests
             alwaysMissing ? Times.Never : Times.Once);
         if (!alwaysMissing)
         {
-            releases.Verify(value => value.AddAsync(
-                It.Is<Release>(release => release.BeatportUri == new Uri("https://www.beatport.com/release/100")),
-                It.IsAny<CancellationToken>()), Times.Once);
+            releases.Verify(
+                value => value.AddAsync(
+                    It.Is<Release>(release => release.BeatportUri == new Uri("https://www.beatport.com/release/100")),
+                    It.IsAny<CancellationToken>()),
+                Times.Once);
         }
+
         unitOfWork.Verify(value => value.SaveChangesAsync(It.IsAny<CancellationToken>()),
             alwaysMissing ? Times.Never : Times.Once);
     }
 
     private static ReleaseCollected CreateEvent(bool includeArtists) =>
-        new(Guid.NewGuid(), DateTimeOffset.UtcNow, Guid.NewGuid(), 100, "release",
-            includeArtists ? [11] : [], includeArtists ? [12] : [], 10, "catalog", "Release", null,
-            new DateOnly(2026, 11, 12), new Uri("https://example.com/image"), 1,
-            [new ReleaseCollectedTrack(101, 1, "Track", "Original Mix",
-                includeArtists ? [13] : [], includeArtists ? [14] : [],
-                TimeSpan.FromSeconds(30), new Uri("https://example.com/sample"), KnownGenreBeatportId.Value)]);
-
-    private static GenreId KnownGenreId => GenreId.Create(Guid.Parse("00000000-0000-0000-0000-000000000015"));
-    private static BeatportId KnownGenreBeatportId => BeatportId.Create(15);
+        new(
+            Guid.NewGuid(),
+            DateTimeOffset.UtcNow,
+            Guid.NewGuid(),
+            100,
+            "release",
+            includeArtists ? [11] : [],
+            includeArtists ? [12] : [],
+            10,
+            "catalog",
+            "Release",
+            null,
+            new DateOnly(2026, 11, 12),
+            new Uri("https://example.com/image"),
+            1,
+            [
+                new ReleaseCollectedTrack(
+                    101,
+                    1,
+                    "Track",
+                    "Original Mix",
+                    includeArtists ? [13] : [],
+                    includeArtists ? [14] : [],
+                    TimeSpan.FromSeconds(30),
+                    new Uri("https://example.com/sample"),
+                    KnownGenreBeatportId.Value),
+            ]);
 
     private static Mock<IGenreCommandRepository> CreateGenreRepository()
     {
@@ -263,10 +287,14 @@ public sealed class CreateReleaseCommandTests
         CreateSubscription(11, SubscriptionType.Artist),
         CreateSubscription(12, SubscriptionType.Artist),
         CreateSubscription(13, SubscriptionType.Artist),
-        CreateSubscription(14, SubscriptionType.Artist)
+        CreateSubscription(14, SubscriptionType.Artist),
     ];
 
     private static Subscription CreateSubscription(int beatportId, SubscriptionType type) =>
-        Subscription.Create(SubscriptionId.Create(Guid.NewGuid()), DateTimeOffset.UtcNow, type,
-            SubscriptionName.Create("Subscription"), BeatportId.Create(beatportId));
+        Subscription.Create(
+            SubscriptionId.Create(Guid.NewGuid()),
+            DateTimeOffset.UtcNow,
+            type,
+            SubscriptionName.Create("Subscription"),
+            BeatportId.Create(beatportId));
 }

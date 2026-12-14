@@ -60,16 +60,18 @@ internal sealed class PageBuilder(
 
         context.EnsureCorrectOrder(pagePaginables);
 
+        var next = await context.HasNextAsync(pagePaginables)
+            ? cursorEncoder.Encode(new Cursor<TId>(pagePaginables[^1].CreatedAt, pagePaginables[^1].Id))
+            : null;
+        var previous = await context.HasPreviousAsync(pagePaginables)
+            ? cursorEncoder.Encode(new Cursor<TId>(pagePaginables[0].CreatedAt, pagePaginables[0].Id))
+            : null;
         var pageInfo = new PageInfo(
             pageSize,
             pagePaginables.Count,
             totalCount,
-            await context.HasNextAsync(pagePaginables)
-                ? cursorEncoder.Encode(new Cursor<TId>(pagePaginables[^1].CreatedAt, pagePaginables[^1].Id))
-                : null,
-            await context.HasPreviousAsync(pagePaginables)
-                ? cursorEncoder.Encode(new Cursor<TId>(pagePaginables[0].CreatedAt, pagePaginables[0].Id))
-                : null);
+            next,
+            previous);
 
         return new Page<TPaginable>(pagePaginables.AsReadOnly(), pageInfo);
     }

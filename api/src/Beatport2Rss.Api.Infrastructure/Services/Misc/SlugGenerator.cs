@@ -12,9 +12,9 @@ internal sealed class SlugGenerator(ISlugHelper slugHelper) :
 {
     private const string AlphaNumericChars = "abcdefghijklmnopqrstuvwxyz0123456789";
 
-    public Slug Generate(string inputString)
+    public Slug Generate(string name)
     {
-        var prefix = slugHelper.GenerateSlug(inputString);
+        var prefix = slugHelper.GenerateSlug(name);
         var suffix = GenerateSuffix();
 
         var slug = Slug.Create($"{prefix}{Slug.Delimiter}{suffix}");

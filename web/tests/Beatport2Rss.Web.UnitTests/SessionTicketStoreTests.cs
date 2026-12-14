@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using System.Security.Claims;
 using System.Text;
 using System.Text.Json;
@@ -122,10 +121,11 @@ public sealed class SessionTicketStoreTests
 
     private sealed class RefreshHandler(HttpStatusCode status) : HttpMessageHandler
     {
+        private Guid? _rotationId;
+
         public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public int Count { get; private set; }
         public bool LoseFirstResponse { get; init; }
-        private Guid? _rotationId;
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
@@ -146,7 +146,7 @@ public sealed class SessionTicketStoreTests
             await Release.Task.WaitAsync(cancellationToken);
             return new HttpResponseMessage(status)
             {
-                Content = JsonContent.Create(new { accessToken = "new-access", refreshToken = "new-refresh", expiresIn = 600 })
+                Content = JsonContent.Create(new { accessToken = "new-access", refreshToken = "new-refresh", expiresIn = 600 }),
             };
         }
     }

@@ -62,6 +62,7 @@ public sealed class FeedCommandHandlerTests
         {
             Assert.Equal(AuthorName.Create(authorName), addedFeed.AuthorName);
         }
+
         Assert.Equal(description, addedFeed.Description);
         Assert.Equal(FeedStatus.Active, addedFeed.Status);
         unitOfWork.Verify(value => value.SaveChangesAsync(cancellationToken), Times.Once);

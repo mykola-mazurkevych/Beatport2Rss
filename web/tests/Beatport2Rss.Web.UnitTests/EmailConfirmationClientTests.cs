@@ -121,10 +121,8 @@ public sealed class EmailConfirmationClientTests
 
             return new HttpResponseMessage(status)
             {
-                Content = new StringContent(body, System.Text.Encoding.UTF8, "application/json")
+                Content = new StringContent(body, System.Text.Encoding.UTF8, "application/json"),
             };
         }
     }
 }
-
-

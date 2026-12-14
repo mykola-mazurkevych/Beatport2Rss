@@ -19,8 +19,15 @@ public sealed class GetSubscriptionQueryValidationTests
     {
         var slug = valid ? Slug.Create("subscription") : default;
         var query = new GetSubscriptionQuery(UserId.Create(Guid.NewGuid()), slug);
-        var response = new SubscriptionDto(default, default, default, Slug.Create("subscription"),
-            new Uri("https://example.test/beatport"), new Uri("https://example.test/image"), null, []);
+        var response = new SubscriptionDto(
+            default,
+            default,
+            default,
+            Slug.Create("subscription"),
+            new Uri("https://example.test/beatport"),
+            new Uri("https://example.test/image"),
+            null,
+            []);
         var result = await ValidationTestServices.SendQuery(query, Result.Ok(response));
 
         Assert.Equal(valid, result.IsSuccess);

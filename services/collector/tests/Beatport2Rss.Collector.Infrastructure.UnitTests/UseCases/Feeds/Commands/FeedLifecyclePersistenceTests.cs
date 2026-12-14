@@ -1,4 +1,4 @@
-using Beatport2Rss.Collector.Application.UseCases.Feeds.Commands;
+﻿using Beatport2Rss.Collector.Application.UseCases.Feeds.Commands;
 using Beatport2Rss.Collector.Application.UseCases.Feeds.IntegrationEvents;
 using Beatport2Rss.Collector.Application.UseCases.Users.Commands;
 using Beatport2Rss.Collector.Application.UseCases.Users.IntegrationEvents;
@@ -42,8 +42,15 @@ public sealed class FeedLifecyclePersistenceTests
         var userId = Guid.NewGuid();
         var createdAt = DateTimeOffset.UtcNow;
         var command = FeedCreatedHandler.Handle(new FeedCreated(
-            Guid.NewGuid(), createdAt, Guid.NewGuid(), userId, "Feed", "feed", null,
-            null, FeedStatus.Active));
+            Guid.NewGuid(),
+            createdAt,
+            Guid.NewGuid(),
+            userId,
+            "Feed",
+            "feed",
+            null,
+            null,
+            FeedStatus.Active));
         var createFeed = new CreateFeedCommandHandler(feeds, users, unitOfWork.Object);
 
         await Assert.ThrowsAsync<RetryableException>(() => createFeed.HandleAsync(command, token));
@@ -60,11 +67,15 @@ public sealed class FeedLifecyclePersistenceTests
         Assert.Equal(createdAt, savedFeed.CreatedAt);
         Assert.Equal(createdAt, (await context.Users.SingleAsync(token)).CreatedAt);
         var deleteFeed = new DeleteFeedCommandHandler(feeds, unitOfWork.Object);
-        await deleteFeed.HandleAsync(FeedDeletedHandler.Handle(
-            new FeedDeleted(Guid.NewGuid(), DateTimeOffset.UtcNow, command.FeedId)), token);
+        await deleteFeed.HandleAsync(
+            FeedDeletedHandler.Handle(
+            new FeedDeleted(Guid.NewGuid(), DateTimeOffset.UtcNow, command.FeedId)),
+            token);
         var deleteUser = new DeleteUserCommandHandler(users, unitOfWork.Object);
-        await deleteUser.HandleAsync(UserDeletedHandler.Handle(
-            new UserDeleted(Guid.NewGuid(), DateTimeOffset.UtcNow, userId)), token);
+        await deleteUser.HandleAsync(
+            UserDeletedHandler.Handle(
+            new UserDeleted(Guid.NewGuid(), DateTimeOffset.UtcNow, userId)),
+            token);
         Assert.Empty(await context.Feeds.ToListAsync(token));
         Assert.Empty(await context.Users.ToListAsync(token));
         unitOfWork.Verify(value => value.SaveChangesAsync(token), Times.Exactly(4));
@@ -84,10 +95,16 @@ public sealed class FeedLifecyclePersistenceTests
         var otherUser = User.Create(UserId.Create(Guid.NewGuid()), DateTimeOffset.UtcNow);
         var feed = Feed.Create(FeedId.Create(Guid.NewGuid()), DateTimeOffset.UtcNow, user.Id);
         var otherFeed = Feed.Create(FeedId.Create(Guid.NewGuid()), DateTimeOffset.UtcNow, otherUser.Id);
-        var shared = Subscription.Create(SubscriptionId.Create(Guid.NewGuid()), DateTimeOffset.UtcNow,
-            SubscriptionType.Artist, BeatportId.Create(42));
-        var orphaned = Subscription.Create(SubscriptionId.Create(Guid.NewGuid()), DateTimeOffset.UtcNow,
-            SubscriptionType.Artist, BeatportId.Create(43));
+        var shared = Subscription.Create(
+            SubscriptionId.Create(Guid.NewGuid()),
+            DateTimeOffset.UtcNow,
+            SubscriptionType.Artist,
+            BeatportId.Create(42));
+        var orphaned = Subscription.Create(
+            SubscriptionId.Create(Guid.NewGuid()),
+            DateTimeOffset.UtcNow,
+            SubscriptionType.Artist,
+            BeatportId.Create(43));
         feed.AddSubscription(shared.Id);
         feed.AddSubscription(orphaned.Id);
         otherFeed.AddSubscription(shared.Id);
@@ -115,8 +132,7 @@ public sealed class FeedLifecyclePersistenceTests
         Assert.Equal([shared.Id], await repository.FindAllToRefreshAsync(token));
         Assert.Equal(2, await context.Subscriptions.CountAsync(token));
         Assert.Equal(otherFeed.Id, (await context.Feeds.SingleAsync(token)).Id);
-        Assert.Equal(shared.Id, await context.Feeds.SelectMany(value => value.Subscriptions)
-            .Select(link => link.SubscriptionId).SingleAsync(token));
+        Assert.Equal(shared.Id, await context.Feeds.SelectMany(value => value.Subscriptions).Select(link => link.SubscriptionId).SingleAsync(token));
         unitOfWork.Verify(value => value.SaveChangesAsync(token), Times.Once);
     }
 

@@ -2,19 +2,15 @@ using System.Security.Claims;
 using System.Text;
 
 using Asp.Versioning;
-
 using Beatport2Rss.Api.Application.UseCases.EmailConfirmations.Commands;
+using Beatport2Rss.Api.Domain.EmailConfirmations;
 using Beatport2Rss.Api.Endpoints.EmailConfirmations;
 using Beatport2Rss.Api.Endpoints.EmailConfirmations.Handlers;
 using Beatport2Rss.Api.Endpoints.EmailConfirmations.Requests;
-using Beatport2Rss.Api.Domain.EmailConfirmations;
 using Beatport2Rss.Common.Domain.Users;
 using Beatport2Rss.Common.FluentResults.Extensions;
-
 using FluentResults;
-
 using Mediator;
-
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
@@ -22,9 +18,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
-
 using Moq;
-
 using Xunit;
 
 namespace Beatport2Rss.Api.IntegrationTests.Endpoints.EmailConfirmations;
@@ -61,11 +55,13 @@ public sealed class EmailConfirmationEndpointTests
         Assert.NotNull(put.Metadata.GetMetadata<IAllowAnonymous>());
 
         var reachedHandler = false;
-        var middleware = new AuthorizationMiddleware(_ =>
-        {
-            reachedHandler = true;
-            return Task.CompletedTask;
-        }, app.Services.GetRequiredService<IAuthorizationPolicyProvider>());
+        var middleware = new AuthorizationMiddleware(
+            _ =>
+            {
+                reachedHandler = true;
+                return Task.CompletedTask;
+            },
+            app.Services.GetRequiredService<IAuthorizationPolicyProvider>());
         var context = new DefaultHttpContext { RequestServices = app.Services };
         context.SetEndpoint(post);
         await middleware.Invoke(context);
@@ -84,8 +80,12 @@ public sealed class EmailConfirmationEndpointTests
         mediator.Setup(value => value.Send(new ConfirmEmailConfirmationCommand(id, confirmed), It.IsAny<CancellationToken>()))
             .ReturnsAsync(confirmed ? Result.Ok() : Result.Unprocessable("Email confirmation was not confirmed"));
 
-        var result = await ConfirmEmailEndpointHandler.Handle(id, new ConfirmEmailRequest(confirmed),
-            mediator.Object, new DefaultHttpContext(), TestContext.Current.CancellationToken);
+        var result = await ConfirmEmailEndpointHandler.Handle(
+            id,
+            new ConfirmEmailRequest(confirmed),
+            mediator.Object,
+            new DefaultHttpContext(),
+            TestContext.Current.CancellationToken);
 
         Assert.Equal(statusCode, Assert.IsType<IStatusCodeHttpResult>(result, exactMatch: false).StatusCode);
     }
@@ -195,11 +195,6 @@ public sealed class EmailConfirmationEndpointTests
         mediator.Verify(value => value.Send(new ConfirmEmailConfirmationCommand(id, false), It.IsAny<CancellationToken>()), Times.Once);
     }
 
-    private sealed class RequestBodyDetectionFeature : IHttpRequestBodyDetectionFeature
-    {
-        public bool CanHaveBody => true;
-    }
-
     [Fact]
     public async Task Post_UsesAuthenticatedCaller_NotRequestBody()
     {
@@ -234,9 +229,11 @@ public sealed class EmailConfirmationEndpointTests
         await middleware.Invoke(context);
 
         Assert.Equal(StatusCodes.Status202Accepted, context.Response.StatusCode);
-        mediator.Verify(value => value.Send(
-            It.Is<CreateEmailConfirmationCommand>(command => command.UserId == UserId.Create(callerId)),
-            It.IsAny<CancellationToken>()), Times.Once);
+        mediator.Verify(
+            value => value.Send(
+                It.Is<CreateEmailConfirmationCommand>(command => command.UserId == UserId.Create(callerId)),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
     }
 
     [Theory]
@@ -260,5 +257,10 @@ public sealed class EmailConfirmationEndpointTests
 
         Assert.Equal(statusCode, Assert.IsType<IStatusCodeHttpResult>(result, exactMatch: false).StatusCode);
         Assert.IsType<Microsoft.AspNetCore.Mvc.ProblemDetails>(Assert.IsType<IValueHttpResult>(result, exactMatch: false).Value);
+    }
+
+    private sealed class RequestBodyDetectionFeature : IHttpRequestBodyDetectionFeature
+    {
+        public bool CanHaveBody => true;
     }
 }

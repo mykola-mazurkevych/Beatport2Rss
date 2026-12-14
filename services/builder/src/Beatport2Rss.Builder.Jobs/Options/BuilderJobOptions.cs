@@ -9,7 +9,7 @@ internal sealed record BuilderJobOptions :
 {
     public static bool ValidateOnStart => true;
 
-    public static IEnumerable<(Func<BuilderJobOptions, bool> validate, string reason)> Validations =>
+    public static IEnumerable<(Func<BuilderJobOptions, bool> Validate, string Reason)> Validations =>
     [
         (
             options => options.ReleasesRetentionInDays > 0,
@@ -22,7 +22,7 @@ internal sealed record BuilderJobOptions :
         (
             options => CronExpression.TryParse(options.DeleteStaleReleasesCronSchedule, out _),
             "delete stale releases job cron schedule is not valid"
-        )
+        ),
     ];
 
     public required int ReleasesRetentionInDays { get; init; }

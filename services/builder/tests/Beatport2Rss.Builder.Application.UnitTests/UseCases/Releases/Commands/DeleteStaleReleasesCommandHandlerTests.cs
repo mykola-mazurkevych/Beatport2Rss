@@ -37,9 +37,11 @@ public sealed class DeleteStaleReleasesCommandHandlerTests
 
         await handler.Handle(new DeleteStaleReleasesCommand(10), cancellationToken);
 
-        repository.Verify(value => value.DeleteAsync(
-            It.IsAny<Expression<Func<Release, bool>>>(),
-            cancellationToken), Times.Once);
+        repository.Verify(
+            value => value.DeleteAsync(
+                It.IsAny<Expression<Func<Release, bool>>>(),
+                cancellationToken),
+            Times.Once);
         Assert.NotNull(deletionPredicate);
         var isStale = deletionPredicate.Compile();
         Assert.True(isStale(CreateRelease(now.AddDays(-11))));
@@ -60,6 +62,25 @@ public sealed class DeleteStaleReleasesCommandHandlerTests
     private static Release CreateRelease(DateTimeOffset createdAt, bool includeTrack = true)
     {
         var releaseId = ReleaseId.Create(Guid.NewGuid());
+        Track[] tracks = [];
+        if (includeTrack)
+        {
+            tracks =
+            [
+                Track.Create(
+                    TrackId.Create(Guid.NewGuid()),
+                    createdAt,
+                    releaseId,
+                    1,
+                    TrackName.Create("Track"),
+                    MixName.Create("Original Mix"),
+                    TimeSpan.FromMinutes(2),
+                    new Uri("https://example.com/sample"),
+                    GenreId.Create(Guid.NewGuid()),
+                    []),
+            ];
+        }
+
         return Release.Create(
             releaseId,
             createdAt,
@@ -74,18 +95,6 @@ public sealed class DeleteStaleReleasesCommandHandlerTests
             1,
             null,
             [],
-            includeTrack
-                ? [Track.Create(
-                    TrackId.Create(Guid.NewGuid()),
-                    createdAt,
-                    releaseId,
-                    1,
-                    TrackName.Create("Track"),
-                    MixName.Create("Original Mix"),
-                    TimeSpan.FromMinutes(2),
-                    new Uri("https://example.com/sample"),
-                    GenreId.Create(Guid.NewGuid()),
-                    [])]
-                : []);
+            tracks);
     }
 }

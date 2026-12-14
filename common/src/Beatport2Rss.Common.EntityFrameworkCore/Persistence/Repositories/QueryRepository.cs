@@ -35,5 +35,5 @@ public abstract class QueryRepository<TQueryModel, TId>(IQueryable<TQueryModel> 
     public Task<bool> ExistsAsync(
         TId id,
         CancellationToken cancellationToken = default) =>
-        base.ExistsAsync(e => e.Id.Equals(id), cancellationToken);
+        ExistsAsync(e => e.Id.Equals(id), cancellationToken);
 }

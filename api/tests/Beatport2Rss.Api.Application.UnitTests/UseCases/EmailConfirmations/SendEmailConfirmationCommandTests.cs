@@ -11,16 +11,13 @@ using Beatport2Rss.Common.Domain.Common;
 using Beatport2Rss.Common.Email;
 using Beatport2Rss.Common.Email.Interfaces;
 using Beatport2Rss.Common.Miscellaneous.Interfaces;
-
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-
 using Moq;
+using Xunit;
 
 using IResend = Resend.IResend;
 using ResendClient = Resend.ResendClient;
-
-using Xunit;
 
 namespace Beatport2Rss.Api.Application.UnitTests.UseCases.EmailConfirmations;
 

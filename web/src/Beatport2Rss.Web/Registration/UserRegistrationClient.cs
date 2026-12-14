@@ -2,6 +2,14 @@ using System.Net;
 
 namespace Beatport2Rss.Web.Registration;
 
+internal enum RegistrationResult
+{
+    Created,
+    EmailAlreadyExists,
+    InvalidInput,
+    Unavailable,
+}
+
 internal sealed class UserRegistrationClient(
     HttpClient httpClient,
     ILogger<UserRegistrationClient> logger)
@@ -22,7 +30,7 @@ internal sealed class UserRegistrationClient(
                 HttpStatusCode.Created => RegistrationResult.Created,
                 HttpStatusCode.Conflict => RegistrationResult.EmailAlreadyExists,
                 HttpStatusCode.BadRequest => RegistrationResult.InvalidInput,
-                _ => LogUnavailableResponse(response.StatusCode)
+                _ => LogUnavailableResponse(response.StatusCode),
             };
         }
         catch (HttpRequestException exception)
@@ -50,14 +58,6 @@ internal sealed record UserRegistrationRequest(
     string FirstName,
     string LastName,
     string? CountryCode);
-
-internal enum RegistrationResult
-{
-    Created,
-    EmailAlreadyExists,
-    InvalidInput,
-    Unavailable
-}
 
 internal static partial class RegistrationLog
 {

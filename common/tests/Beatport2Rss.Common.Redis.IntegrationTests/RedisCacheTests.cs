@@ -61,13 +61,18 @@ public sealed class RedisCacheTests : IAsyncLifetime
         var cache = host.Services.GetRequiredService<IDistributedCache>();
         var database = host.Services.GetRequiredService<IConnectionMultiplexer>().GetDatabase();
 
-        await cache.SetStringAsync("absolute", "value",
+        await cache.SetStringAsync(
+            key: "absolute",
+            value: "value",
             new DistributedCacheEntryOptions { AbsoluteExpirationRelativeToNow = TimeSpan.FromSeconds(2) },
             cancellationToken);
         await WaitUntilAsync(async () => await cache.GetAsync("absolute", cancellationToken) is null, cancellationToken);
 
-        await cache.SetStringAsync("sliding", "value",
-            new DistributedCacheEntryOptions { SlidingExpiration = TimeSpan.FromSeconds(30) }, cancellationToken);
+        await cache.SetStringAsync(
+            key: "sliding",
+            value: "value",
+            new DistributedCacheEntryOptions { SlidingExpiration = TimeSpan.FromSeconds(30) },
+            cancellationToken);
         Assert.True(await database.KeyExpireAsync("test:expiry:sliding", TimeSpan.FromSeconds(10)));
         await cache.RefreshAsync("sliding", cancellationToken);
         Assert.True(await database.KeyTimeToLiveAsync("test:expiry:sliding") > TimeSpan.FromSeconds(10));
@@ -103,6 +108,17 @@ public sealed class RedisCacheTests : IAsyncLifetime
         Assert.Equal("value", await cache.GetStringAsync("recovered", cancellationToken));
     }
 
+    private static async Task WaitUntilAsync(Func<Task<bool>> condition, CancellationToken cancellationToken)
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(200));
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(20));
+        while (!await condition())
+        {
+            await timer.WaitForNextTickAsync(timeout.Token);
+        }
+    }
+
     private IHost CreateHost(string prefix)
     {
         var builder = Host.CreateEmptyApplicationBuilder(settings: null);
@@ -113,16 +129,5 @@ public sealed class RedisCacheTests : IAsyncLifetime
         builder.Configuration["RedisOptions:KeyPrefix"] = prefix;
         builder.Services.AddBeatport2RssRedis(builder.Configuration);
         return builder.Build();
-    }
-
-    private static async Task WaitUntilAsync(Func<Task<bool>> condition, CancellationToken cancellationToken)
-    {
-        using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(200));
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeout.CancelAfter(TimeSpan.FromSeconds(20));
-        while (!await condition())
-        {
-            await timer.WaitForNextTickAsync(timeout.Token);
-        }
     }
 }

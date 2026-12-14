@@ -1,5 +1,5 @@
-using Beatport2Rss.Collector.Domain.Subscriptions;
 using Beatport2Rss.Collector.Domain.Feeds;
+using Beatport2Rss.Collector.Domain.Subscriptions;
 using Beatport2Rss.Collector.Domain.Users;
 using Beatport2Rss.Collector.Infrastructure.Persistence;
 using Beatport2Rss.Collector.Infrastructure.Persistence.Repositories;
@@ -26,13 +26,22 @@ public sealed class SubscriptionCommandRepositoryTests
             .Options;
         await using var context = new CollectorDbContext(options);
         var clock = new TestClock();
-        var pending = Subscription.Create(SubscriptionId.Create(Guid.NewGuid()), DateTimeOffset.UtcNow,
-            SubscriptionType.Artist, BeatportId.Create(1));
-        var refreshed = Subscription.Create(SubscriptionId.Create(Guid.NewGuid()), DateTimeOffset.UtcNow,
-            SubscriptionType.Artist, BeatportId.Create(2));
+        var pending = Subscription.Create(
+            SubscriptionId.Create(Guid.NewGuid()),
+            DateTimeOffset.UtcNow,
+            SubscriptionType.Artist,
+            BeatportId.Create(1));
+        var refreshed = Subscription.Create(
+            SubscriptionId.Create(Guid.NewGuid()),
+            DateTimeOffset.UtcNow,
+            SubscriptionType.Artist,
+            BeatportId.Create(2));
         refreshed.MarkRefreshed(clock.UtcToday);
-        var unsubscribed = Subscription.Create(SubscriptionId.Create(Guid.NewGuid()), DateTimeOffset.UtcNow,
-            SubscriptionType.Artist, BeatportId.Create(3));
+        var unsubscribed = Subscription.Create(
+            SubscriptionId.Create(Guid.NewGuid()),
+            DateTimeOffset.UtcNow,
+            SubscriptionType.Artist,
+            BeatportId.Create(3));
         context.Subscriptions.AddRange(pending, refreshed, unsubscribed);
         AddFeed(context, pending.Id, refreshed.Id);
         AddFeed(context, pending.Id);
@@ -98,6 +107,7 @@ public sealed class SubscriptionCommandRepositoryTests
         {
             feed.AddSubscription(subscriptionId);
         }
+
         context.Users.Add(user);
         context.Feeds.Add(feed);
     }

@@ -40,7 +40,7 @@ internal sealed class ConfirmEmailConfirmationCommandHandler(
             { IsConfirmed: true } => Result.Conflict("Email confirmation already confirmed"),
             not null when emailConfirmation.IsExpired(clock) => Result.Unprocessable("Email confirmation is expired"),
             not null when !await userCommandRepository.ExistsAsync(emailConfirmation.UserId, emailConfirmation.EmailAddress, cancellationToken) => Result.Unprocessable("Email address does not match"),
-            _ => await ConfirmAsync(emailConfirmation, cancellationToken)
+            _ => await ConfirmAsync(emailConfirmation, cancellationToken),
         };
     }
 

@@ -27,7 +27,7 @@ internal static class UserEndpoints
             ////groupBuilder.MapGet("", ...); // Load all users (for admin?)
 
             groupBuilder
-                .MapPost("", CreateUserEndpointHandler.Handle)
+                .MapPost(string.Empty, CreateUserEndpointHandler.Handle)
                 .WithName(UserEndpointNames.Create)
                 .WithDescription("Create a new user")
                 .WithSummary("Create")

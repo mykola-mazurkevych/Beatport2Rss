@@ -13,7 +13,7 @@ public sealed class Beatport2RssIncrementalGeneratorTests
     [
         .. ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
         .Split(Path.PathSeparator)
-        .Select(path => (MetadataReference)MetadataReference.CreateFromFile(path))
+        .Select(path => (MetadataReference)MetadataReference.CreateFromFile(path)),
     ];
 
     [Fact]
@@ -345,7 +345,8 @@ public sealed class Beatport2RssIncrementalGeneratorTests
 
         var changed = CSharpSyntaxTree.ParseText(
             AddCompilationStubs(source.Replace("ICommand<Result<Payload>>", "ICommand<Result<OtherPayload>>", StringComparison.Ordinal)),
-            parseOptions, cancellationToken: TestContext.Current.CancellationToken);
+            parseOptions,
+            cancellationToken: TestContext.Current.CancellationToken);
         compilation = compilation.ReplaceSyntaxTree(tree, changed);
         driver = RunAndAssertCompiles(driver, compilation);
         AssertGenerationReason(driver, IncrementalStepRunReason.Modified);

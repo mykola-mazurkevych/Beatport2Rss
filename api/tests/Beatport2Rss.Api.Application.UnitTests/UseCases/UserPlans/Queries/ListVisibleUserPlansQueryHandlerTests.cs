@@ -20,7 +20,7 @@ public sealed class ListVisibleUserPlansQueryHandlerTests
         var name = UserPlanName.Create("Demo");
         var plans = new[]
         {
-            new UserPlanReadModel { Id = UserPlanIds.Demo, Name = name, MaxFeedsPerUser = 1, MaxSubscriptionsPerFeed = null, CreatedAt = DateTimeOffset.UtcNow }
+            new UserPlanReadModel { Id = UserPlanIds.Demo, Name = name, MaxFeedsPerUser = 1, MaxSubscriptionsPerFeed = null, CreatedAt = DateTimeOffset.UtcNow },
         }.AsQueryable();
         var pagination = new Pagination(1, null, null);
         var info = new PageInfo(1, 1, 2, "next", null);
@@ -36,5 +36,4 @@ public sealed class ListVisibleUserPlansQueryHandlerTests
         Assert.Equal(new UserPlanPaginableDto(UserPlanIds.Demo, name, 1, null), Assert.Single(result.Value.Dtos));
         Assert.Equal(info, result.Value.Info);
     }
-
 }

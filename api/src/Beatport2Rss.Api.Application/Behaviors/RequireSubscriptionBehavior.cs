@@ -8,11 +8,6 @@ using Mediator;
 
 namespace Beatport2Rss.Api.Application.Behaviors;
 
-file static class ErrorMessages
-{
-    public const string NotFound = "Subscription with slug '{0}' was not found.";
-}
-
 internal abstract class RequireSubscriptionBehavior<TMessage, TResult>(
     ISubscriptionQueryRepository subscriptionQueryRepository)
     where TMessage : IMessage, IRequireSubscription
@@ -47,4 +42,11 @@ internal abstract class RequireSubscriptionBehavior<TMessage, TResult, TResponse
             ? await next(message, cancellationToken)
             : (TResult)Result.NotFound(ErrorMessages.NotFound, message.SubscriptionSlug);
     }
+}
+
+#pragma warning disable SA1204 // Static elements should appear before instance elements
+
+file static class ErrorMessages
+{
+    public const string NotFound = "Subscription with slug '{0}' was not found.";
 }
