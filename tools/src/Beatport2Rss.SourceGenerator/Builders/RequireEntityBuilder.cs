@@ -62,7 +62,7 @@ internal sealed class RequireEntityBuilder(
     public SourceText ToSourceText()
     {
         var sourceTextBuilder = new StringBuilder();
-        foreach (var @namespace in _namespaces.OrderBy(n => n))
+        foreach (var @namespace in _namespaces.OrderBy(n => n, StringComparer.OrdinalIgnoreCase))
         {
             sourceTextBuilder.AppendLine($"using {@namespace};");
         }

@@ -401,3 +401,10 @@ resharper_check_namespace_highlighting = error
 resharper_use_await_using_highlighting = error
 resharper_using_statement_resource_initialization_highlighting = error
 resharper_not_accessed_positional_property_global_highlighting = none
+
+# These Razor components link to application routes.
+[web/src/Beatport2Rss.Web/Components/{Layout/MainLayout,Pages/Home,Pages/Login,Pages/Register}.razor]
+resharper_html_path_error_highlighting = none
+
+[ServiceCollectionExtensions.cs]
+resharper_unused_method_return_value_global_highlighting = none

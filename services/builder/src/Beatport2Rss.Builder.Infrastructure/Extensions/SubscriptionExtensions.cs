@@ -10,7 +10,7 @@ internal static class SubscriptionExtensions
 {
     extension(Subscription subscription)
     {
-        public string FormatTags(IReadOnlyDictionary<TagId, Tag> tags) =>
+        public string GetTags(IReadOnlyDictionary<TagId, Tag> tags) =>
             string.Join(
                 separator: ", ",
                 subscription.Tags

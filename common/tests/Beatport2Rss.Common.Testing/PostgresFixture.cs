@@ -1,4 +1,4 @@
-// ReSharper disable once ClassNeverInstantiated.Global
+// ReSharper disable ClassNeverInstantiated.Global
 
 using Testcontainers.PostgreSql;
 

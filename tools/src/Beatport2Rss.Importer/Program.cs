@@ -29,7 +29,7 @@ await host.StartAsync();
 try
 {
     await using var scope = host.Services.CreateAsyncScope();
-    await scope.ServiceProvider.GetRequiredService<IApplication>().RunAsync(args);
+    await scope.ServiceProvider.GetRequiredService<IApplication>().RunAsync();
 }
 finally
 {
