@@ -16,6 +16,53 @@ internal sealed class SessionTicketStore(
     SessionClient client,
     IClock clock) : ITicketStore, IDisposable
 {
+    private const string IdleExpirationKey = "idle_expiration";
+    private const string IdleTimeoutInDaysKey = "idle_timeout_days";
+
+    public AuthenticationProperties? CreateProperties(PersistentSessionPolicy? policy)
+    {
+        var properties = new AuthenticationProperties { IsPersistent = policy is not null };
+        if (policy is not null)
+        {
+            var now = clock.UtcNow;
+            if (policy.AbsoluteExpiresAt <= now)
+            {
+                return null;
+            }
+
+            properties.IssuedUtc = now;
+            properties.ExpiresUtc = policy.AbsoluteExpiresAt;
+            properties.SetString(IdleTimeoutInDaysKey, policy.IdleTimeoutInDays.ToString(CultureInfo.InvariantCulture));
+            SetIdleExpiration(properties, now);
+        }
+
+        return properties;
+    }
+
+    private static void SetIdleExpiration(AuthenticationProperties properties, DateTimeOffset now)
+    {
+        var deadline = properties.ExpiresUtc!.Value;
+        var idleDays = int.Parse(properties.GetString(IdleTimeoutInDaysKey)!, CultureInfo.InvariantCulture);
+        var idleExpiration = (deadline - now).TotalDays <= idleDays ? deadline : now.AddDays(idleDays);
+        properties.SetString(IdleExpirationKey, idleExpiration.ToString("O", CultureInfo.InvariantCulture));
+    }
+
+    private static DateTimeOffset? GetExpiration(AuthenticationProperties properties)
+    {
+        var absolute = properties.ExpiresUtc;
+        if (!properties.IsPersistent)
+        {
+            return absolute;
+        }
+
+        return absolute is { } deadline
+            && int.TryParse(properties.GetString(IdleTimeoutInDaysKey), CultureInfo.InvariantCulture, out var idleDays)
+            && idleDays > 0 && DateTimeOffset.TryParseExact(
+            properties.GetString(IdleExpirationKey), "O", CultureInfo.InvariantCulture, DateTimeStyles.None, out var idle)
+            ? (idle < deadline ? idle : deadline)
+            : null;
+    }
+
     private readonly IDataProtector _protector = protectionProvider.CreateProtector(nameof(SessionTicketStore));
     // Bound memory while serializing refresh and removal for each session in this Web instance.
     private readonly SemaphoreSlim[] _locks = Enumerable.Range(0, 128).Select(_ => new SemaphoreSlim(1)).ToArray();
@@ -31,7 +78,7 @@ internal sealed class SessionTicketStore(
         cache.SetAsync(
             key,
             _protector.Protect(TicketSerializer.Default.Serialize(ticket)),
-            new DistributedCacheEntryOptions { AbsoluteExpiration = ticket.Properties.ExpiresUtc });
+            new DistributedCacheEntryOptions { AbsoluteExpiration = GetExpiration(ticket.Properties) });
 
     public Task<AuthenticationTicket?> RetrieveAsync(string key) => RetrieveAsync(key, CancellationToken.None);
 
@@ -46,7 +93,8 @@ internal sealed class SessionTicketStore(
     private async Task<AuthenticationTicket?> RetrieveCoreAsync(string key, HttpContext? context, CancellationToken cancellationToken)
     {
         var ticket = await ReadAsync(key, cancellationToken);
-        if (ticket is null || !NeedsRefresh(ticket))
+        var isAppRequest = context?.Request.Path.StartsWithSegments("/app", StringComparison.OrdinalIgnoreCase) == true;
+        if (ticket is null || (!NeedsRefresh(ticket) && !(ticket.Properties.IsPersistent && isAppRequest)))
         {
             return ticket;
         }
@@ -57,33 +105,73 @@ internal sealed class SessionTicketStore(
         {
             // Another request may already have rotated the refresh token.
             ticket = await ReadAsync(key, cancellationToken);
-            if (ticket is null || !NeedsRefresh(ticket))
+            if (ticket is null)
             {
-                return ticket;
+                return null;
             }
 
             var properties = ticket.Properties;
-            // Finish the rotation even if the browser disconnects after the API issues a new token.
-            var result = await client.RefreshAsync(
-                properties.Items["access_token"]!, properties.Items["refresh_token"]!, properties.Items["rotation_id"]!, CancellationToken.None);
-            if (result.IsRejected)
+            if (NeedsRefresh(ticket))
             {
-                await cache.RemoveAsync(key, CancellationToken.None);
-                return null;
-            }
-
-            if (result.Tokens is null)
-            {
-                if (context is not null && result.IsUnavailable)
+                // Finish the rotation even if the browser disconnects after the API issues a new token.
+                var result = await client.RefreshAsync(
+                    properties.Items["access_token"]!, properties.Items["refresh_token"]!, properties.Items["rotation_id"]!, CancellationToken.None);
+                if (result.IsRejected)
                 {
-                    SessionCookieEvents.MarkUnavailable(context);
+                    await cache.RemoveAsync(key, CancellationToken.None);
+                    return null;
                 }
 
-                return null;
+                if (result.Tokens is null)
+                {
+                    if (context is not null && result.IsUnavailable)
+                    {
+                        SessionCookieEvents.MarkUnavailable(context);
+                    }
+
+                    return null;
+                }
+
+                if (GetExpiration(properties) <= clock.UtcNow)
+                {
+                    await cache.RemoveAsync(key, CancellationToken.None);
+                    return null;
+                }
+
+                SetTokens(properties, result.Tokens);
+                await RenewAsync(key, ticket);
             }
 
-            SetTokens(properties, result.Tokens);
-            await RenewAsync(key, ticket);
+            if (properties.IsPersistent && isAppRequest && context is not null)
+            {
+                var validation = await client.GetCurrentAsync(properties.Items["access_token"]!, cancellationToken);
+                if (validation.IsRejected)
+                {
+                    await cache.RemoveAsync(key, CancellationToken.None);
+                    return null;
+                }
+
+                if (validation.IsUnavailable)
+                {
+                    SessionCookieEvents.MarkUnavailable(context);
+                    return null;
+                }
+
+                var now = clock.UtcNow;
+                if (GetExpiration(properties) <= now)
+                {
+                    return null;
+                }
+
+                if (HttpMethods.IsGet(context.Request.Method)
+                    && !context.Request.Headers.ContainsKey("Purpose")
+                    && !context.Request.Headers.ContainsKey("Sec-Purpose"))
+                {
+                    SetIdleExpiration(properties, now);
+                    await RenewAsync(key, ticket);
+                }
+            }
+
             return ticket;
         }
         finally
@@ -139,7 +227,7 @@ internal sealed class SessionTicketStore(
         try
         {
             var ticket = TicketSerializer.Default.Deserialize(_protector.Unprotect(data));
-            if (ticket?.Properties.ExpiresUtc > clock.UtcNow
+            if (ticket is not null && GetExpiration(ticket.Properties) > clock.UtcNow
                 && ticket.Properties.Items.TryGetValue("rotation_id", out var value)
                 && Guid.TryParseExact(value, "D", out var rotationId)
                 && rotationId != Guid.Empty)

@@ -6,8 +6,17 @@ namespace Beatport2Rss.Web.Sessions;
 
 internal sealed class SessionClient(HttpClient httpClient)
 {
-    public Task<SessionResult> CreateAsync(string emailAddress, string password, CancellationToken cancellationToken) =>
-        SendAsync(HttpMethod.Post, "sessions", new { emailAddress, password }, null, cancellationToken);
+    public async Task<SessionResult> CreateAsync(string emailAddress, string password, bool rememberMe, CancellationToken cancellationToken)
+    {
+        var result = await SendAsync(HttpMethod.Post, "sessions", new { emailAddress, password, rememberMe }, null, cancellationToken);
+        if (result.Tokens is { } tokens &&
+            (rememberMe ? tokens.PersistentSession is not { IdleTimeoutInDays: > 0 } : tokens.PersistentSession is not null))
+        {
+            return SessionResult.Unavailable;
+        }
+
+        return result;
+    }
 
     public Task<SessionResult> RefreshAsync(
         string accessToken,
@@ -95,7 +104,9 @@ internal sealed class SessionClient(HttpClient httpClient)
     private sealed record CurrentSession(bool? IsExpired);
 }
 
-internal sealed record SessionTokens(string AccessToken, string RefreshToken, int ExpiresIn);
+internal sealed record SessionTokens(string AccessToken, string RefreshToken, int ExpiresIn, PersistentSessionPolicy? PersistentSession = null);
+
+internal sealed record PersistentSessionPolicy(int IdleTimeoutInDays, DateTimeOffset AbsoluteExpiresAt);
 
 internal sealed record SessionResult(SessionTokens? Tokens, bool IsRejected = false, bool IsUnavailable = false)
 {

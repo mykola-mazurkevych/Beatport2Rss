@@ -6,10 +6,13 @@ using Beatport2Rss.Common.Domain.Users;
 using Beatport2Rss.Common.EntityFrameworkCore.Persistence.Repositories;
 using Beatport2Rss.Common.Miscellaneous.Interfaces;
 
+using Microsoft.EntityFrameworkCore;
+
 namespace Beatport2Rss.Api.Infrastructure.Persistence.Repositories;
 
 internal sealed class SessionQueryRepository(
     IClock clock,
+    DbSet<Session> sessions,
     IQueryable<SessionQueryModel> sessionQueryModels) :
     QueryRepository<SessionQueryModel, SessionId>(sessionQueryModels),
     ISessionQueryRepository
@@ -17,12 +20,15 @@ internal sealed class SessionQueryRepository(
     public Task<bool> ExistsAsync(
         UserId userId,
         SessionId sessionId,
-        CancellationToken cancellationToken = default) =>
-        ExistsAsync(
-            sessionQueryModel =>
-                sessionQueryModel.UserId == userId &&
-                sessionQueryModel.Id == sessionId,
+        CancellationToken cancellationToken = default)
+    {
+        var now = clock.UtcNow;
+        return sessions.AnyAsync(
+            session => session.UserId == userId &&
+                session.Id == sessionId &&
+                (session.AbsoluteExpiresAt == null || session.AbsoluteExpiresAt > now),
             cancellationToken);
+    }
 
     public async Task<SessionDetailsReadModel> LoadSessionDetailsAsync(
         UserId userId,

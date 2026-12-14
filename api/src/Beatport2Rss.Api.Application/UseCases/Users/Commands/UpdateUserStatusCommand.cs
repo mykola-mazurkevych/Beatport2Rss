@@ -56,7 +56,14 @@ internal sealed class UpdateUserStatusCommandHandler(
         }
 
         user.UpdateStatus(command.IsActive);
-        await unitOfWork.SaveChangesAsync(cancellationToken);
+        if (command.IsActive)
+        {
+            await unitOfWork.SaveChangesAsync(cancellationToken);
+        }
+        else
+        {
+            await userCommandRepository.SaveDeactivationAsync(user.Id, cancellationToken);
+        }
 
         // TODO: send integration event about user status change?
 

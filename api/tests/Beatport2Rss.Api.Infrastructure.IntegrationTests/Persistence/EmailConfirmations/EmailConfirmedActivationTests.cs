@@ -154,12 +154,14 @@ public sealed class EmailConfirmedActivationTests(PostgresFixture postgres)
         new ServiceCollection()
             .AddApplication(new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
             {
+                ["PersistentSessionOptions:IdleTimeoutInDays"] = "30",
+                ["PersistentSessionOptions:AbsoluteLifetimeInDays"] = "90",
                 ["EmailConfirmationOptions:IsEnabled"] = "false",
                 ["EmailConfirmationOptions:LifetimeInHours"] = "24",
                 ["EmailConfirmationOptions:From"] = "no-reply@example.test",
                 ["EmailConfirmationOptions:Uri"] = "https://example.test/confirm-email",
             }).Build())
-            .AddSingleton<IUserCommandRepository>(new UserCommandRepository(context.Users))
+            .AddSingleton<IUserCommandRepository>(new UserCommandRepository(context))
             .AddSingleton<IUnitOfWork>(new ContextUnitOfWork(context))
             .BuildServiceProvider();
 

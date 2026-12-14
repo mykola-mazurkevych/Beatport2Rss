@@ -55,7 +55,7 @@ The API and workers use PostgreSQL for persistence and RabbitMQ for asynchronous
 Run `dotnet run --project tools/src/Beatport2Rss.Importer` and provide the legacy SQL Server
 connection string and source and destination user IDs when prompted. Use a read-only account
 for the legacy database. The importer uses the API application commands and needs
-`ConnectionStrings:ApiDbContext`, `RabbitMQOptions`, and `EmailConfirmationOptions` through
+`ConnectionStrings:ApiDbContext`, `RabbitMQOptions`, `EmailConfirmationOptions`, and `PersistentSessionOptions` through
 the shared .NET user secrets or environment variables. The API database account needs write
 access to the API and Wolverine messaging schemas.
 
@@ -217,7 +217,11 @@ Registration, email confirmation and sign-in require the API. Compose sets `ApiB
 
 ### Web sessions
 
-Serve Web over HTTPS for the Secure, HttpOnly browser-session cookie. Sign in at `/login` to access `/app`. Web stores protected authentication tickets and API tokens in Redis. Compose persists the Data Protection key ring in the `web-keys` volume mounted at `/keys`. Restrict access to this volume and use encrypted storage in production. Losing the keys invalidates existing tickets.
+Serve Web over HTTPS for the Secure, HttpOnly sign-in cookie. Sign in at `/login` to access `/app`. The default is a browser-session cookie, which some browsers may restore. Selecting **Remember me** keeps the cookie across browser restarts. Web expires a persistent session at the earlier of its configured inactivity deadline and absolute expiration. Automatic token refresh and prefetch requests leave the inactivity deadline unchanged. The API also caps the persistent session's credentials at the absolute expiration.
+
+Web stores protected authentication tickets and API tokens in Redis. Compose persists the Data Protection key ring in the `web-keys` volume mounted at `/keys`. Keep both the Redis data and the key ring when replacing the Web container. Restrict access to the key volume and use encrypted storage in production. Losing the ticket or the keys invalidates the Web session.
+
+Set both required API settings, `PersistentSessionOptions:IdleTimeoutInDays` and `PersistentSessionOptions:AbsoluteLifetimeInDays`. For Compose, set `PERSISTENT_SESSION_IDLE_TIMEOUT_IN_DAYS` and `PERSISTENT_SESSION_ABSOLUTE_LIFETIME_IN_DAYS`. The example environment file uses 30 and 90 days. The API supplies the idle timeout and absolute expiration to Web during sign-in. Configuration changes apply to new persistent sessions.
 
 Run one Web instance at a time. Each request checks whether the access token needs renewal. Web serializes refreshes locally and re-reads the ticket before rotating tokens. Multiple instances require distributed coordination (#155). Logout removes the local ticket and requests revocation of the current API session.
 

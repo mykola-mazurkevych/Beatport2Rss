@@ -35,6 +35,10 @@
                        autocomplete="current-password" maxlength="100" required />
             </div>
         </div>
+        <label class="login-remember" for="login-remember">
+            <input id="login-remember" name="RememberMe" type="checkbox" value="true" checked="@RememberMe" />
+            @Text["LoginRememberMe"]
+        </label>
         <button class="register-submit" type="submit">@Text["LoginTitle"]</button>
     </form>
     <p class="register-alternate"><a href="/register">@Text["RegisterTitle"]</a></p>
@@ -45,6 +49,7 @@
     [CascadingParameter] private HttpContext Context { get; set; } = default!;
     [SupplyParameterFromForm] private string? EmailAddress { get; set; }
     [SupplyParameterFromForm] private string? Password { get; set; }
+    [SupplyParameterFromForm] private bool RememberMe { get; set; }
     [SupplyParameterFromQuery] private string? ReturnUrl { get; set; }
 
     private string? _feedback;
@@ -66,7 +71,7 @@
             return;
         }
 
-        var result = await Client.CreateAsync(email, Password, Context.RequestAborted);
+        var result = await Client.CreateAsync(email, Password, RememberMe, Context.RequestAborted);
         if (result.Tokens is null)
         {
             _feedback = Text[result.IsRejected ? "LoginInvalid" : "LoginUnavailable"];
@@ -74,7 +79,13 @@
         }
 
         var identity = new ClaimsIdentity([new Claim(ClaimTypes.Name, email)], CookieAuthenticationDefaults.AuthenticationScheme);
-        var properties = new AuthenticationProperties();
+        var properties = Store.CreateProperties(result.Tokens.PersistentSession);
+        if (properties is null)
+        {
+            _feedback = Text["LoginUnavailable"];
+            return;
+        }
+
         Store.SetTokens(properties, result.Tokens);
         await Context.SignInAsync(new ClaimsPrincipal(identity), properties);
         var destination = ReturnUrl is not null && RedirectHttpResult.IsLocalUrl(ReturnUrl)

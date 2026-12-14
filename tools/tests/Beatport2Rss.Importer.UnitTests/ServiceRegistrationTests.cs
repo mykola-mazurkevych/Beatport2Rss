@@ -83,6 +83,8 @@ public sealed class ServiceRegistrationTests
             ["EmailConfirmationOptions:LifetimeInHours"] = "24",
             ["EmailConfirmationOptions:From"] = "test@example.com",
             ["EmailConfirmationOptions:Uri"] = "https://example.com/confirm-email",
+            ["PersistentSessionOptions:IdleTimeoutInDays"] = "30",
+            ["PersistentSessionOptions:AbsoluteLifetimeInDays"] = "90",
         });
         return builder;
     }

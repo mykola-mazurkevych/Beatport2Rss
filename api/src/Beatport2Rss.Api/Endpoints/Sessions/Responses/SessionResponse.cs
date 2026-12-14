@@ -7,11 +7,13 @@ internal sealed record SessionResponse(
     string AccessToken,
     AccessTokenType TokenType,
     int ExpiresIn,
-    string RefreshToken)
+    string RefreshToken,
+    PersistentSessionPolicy? PersistentSession)
 {
     public static SessionResponse Create(SessionDto dto) =>
         new(dto.AccessToken.Value,
             dto.TokenType,
             dto.ExpiresIn,
-            dto.RefreshToken.Value);
+            dto.RefreshToken.Value,
+            dto.PersistentSession);
 }

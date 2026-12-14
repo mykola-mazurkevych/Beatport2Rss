@@ -45,7 +45,12 @@ internal sealed class UpdateSessionCommandHandler(
         UpdateSessionCommand command,
         CancellationToken cancellationToken = default)
     {
-        var session = await sessionCommandRepository.LoadAsync(command.SessionId, cancellationToken);
+        var session = await sessionCommandRepository.FindAsync(command.SessionId, cancellationToken);
+        if (session is null || session.AbsoluteExpiresAt <= clock.UtcNow)
+        {
+            return Result.Unauthorized("The session is invalid or has expired.");
+        }
+
         var userAuthDetails = await userQueryRepository.LoadUserAuthDetailsAsync(session.UserId, cancellationToken);
 
         var refreshToken = RefreshToken.Create(command.RefreshToken);

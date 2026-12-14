@@ -67,6 +67,8 @@ public sealed class EmailConfirmationOptionsTests
         new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
+                ["PersistentSessionOptions:IdleTimeoutInDays"] = "30",
+                ["PersistentSessionOptions:AbsoluteLifetimeInDays"] = "90",
                 ["EmailConfirmationOptions:IsEnabled"] = "true",
                 ["EmailConfirmationOptions:LifetimeInHours"] = lifetime,
                 ["EmailConfirmationOptions:From"] = from,

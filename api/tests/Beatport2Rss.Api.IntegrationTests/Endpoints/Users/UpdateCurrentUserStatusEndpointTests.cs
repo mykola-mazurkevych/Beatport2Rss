@@ -51,6 +51,8 @@ public sealed class UpdateCurrentUserStatusEndpointTests
         builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = false);
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
         {
+            ["PersistentSessionOptions:IdleTimeoutInDays"] = "30",
+            ["PersistentSessionOptions:AbsoluteLifetimeInDays"] = "90",
             ["EmailConfirmationOptions:IsEnabled"] = "false",
             ["EmailConfirmationOptions:LifetimeInHours"] = "24",
             ["EmailConfirmationOptions:From"] = "no-reply@example.test",

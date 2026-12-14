@@ -105,7 +105,7 @@ public sealed class EmailConfirmationConcurrencyTests(PostgresFixture postgres)
         {
             await SeedAsync(setup, token);
             var user = await setup.Users.SingleAsync(token);
-            var repository = new UserCommandRepository(setup.Users);
+            var repository = new UserCommandRepository(setup);
             Assert.True(await repository.ExistsAsync(user.Id, user.EmailAddress, token));
             Assert.False(await repository.ExistsAsync(UserId.Create(Guid.NewGuid()), user.EmailAddress, token));
             Assert.False(await repository.ExistsAsync(user.Id, EmailAddress.Create("other@example.test"), token));
@@ -210,6 +210,8 @@ public sealed class EmailConfirmationConcurrencyTests(PostgresFixture postgres)
         var repository = new EmailConfirmationCommandRepository(context.EmailConfirmations);
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
+            ["PersistentSessionOptions:IdleTimeoutInDays"] = "30",
+            ["PersistentSessionOptions:AbsoluteLifetimeInDays"] = "90",
             ["EmailConfirmationOptions:IsEnabled"] = "true",
             ["EmailConfirmationOptions:LifetimeInHours"] = "24",
             ["EmailConfirmationOptions:From"] = "no-reply@example.test",
@@ -218,7 +220,7 @@ public sealed class EmailConfirmationConcurrencyTests(PostgresFixture postgres)
         return new ServiceCollection()
             .AddApplication(configuration)
             .AddSingleton<IEmailConfirmationCommandRepository>(barrier is null ? repository : new BarrierRepository(repository, barrier))
-            .AddSingleton<IUserCommandRepository>(new UserCommandRepository(context.Users))
+            .AddSingleton<IUserCommandRepository>(new UserCommandRepository(context))
             .AddSingleton<IIntegrationEventOutbox>(new TransactionalTestOutbox(context, failEnqueue))
             .AddSingleton<IUnitOfWork>(new TransactionalTestUnitOfWork(context, failSave))
             .AddSingleton<IClock>(new FixedClock())

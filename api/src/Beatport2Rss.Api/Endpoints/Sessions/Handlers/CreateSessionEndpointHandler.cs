@@ -23,7 +23,8 @@ internal static class CreateSessionEndpointHandler
             request.EmailAddress,
             request.Password,
             context.Request.Headers.UserAgent,
-            context.Connection.RemoteIpAddress?.ToString());
+            context.Connection.RemoteIpAddress?.ToString(),
+            request.RememberMe);
         var result = await mediator.Send(command, cancellationToken);
         return result.ToAspNetCoreResult(() => Results.CreatedAtRoute(SessionEndpointNames.GetCurrent, value: SessionResponse.Create(result.Value)), context);
     }

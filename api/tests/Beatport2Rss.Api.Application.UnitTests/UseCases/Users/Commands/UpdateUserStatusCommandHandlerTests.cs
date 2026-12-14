@@ -89,7 +89,7 @@ public sealed class UpdateUserStatusCommandHandlerTests
         var unitOfWork = new Mock<IUnitOfWork>(MockBehavior.Strict);
         if (updates)
         {
-            unitOfWork.Setup(value => value.SaveChangesAsync(cancellationToken)).Returns(Task.CompletedTask);
+            repository.Setup(value => value.SaveDeactivationAsync(userId, cancellationToken)).Returns(Task.CompletedTask);
         }
         var handler = new UpdateUserStatusCommandHandler(repository.Object, unitOfWork.Object);
 
@@ -101,7 +101,6 @@ public sealed class UpdateUserStatusCommandHandlerTests
         Assert.Equal(updates ? UserStatus.Inactive : initialStatus, user.Status);
         repository.VerifyAll();
         repository.VerifyNoOtherCalls();
-        unitOfWork.Verify(value => value.SaveChangesAsync(cancellationToken), updates ? Times.Once() : Times.Never());
         unitOfWork.VerifyNoOtherCalls();
     }
 

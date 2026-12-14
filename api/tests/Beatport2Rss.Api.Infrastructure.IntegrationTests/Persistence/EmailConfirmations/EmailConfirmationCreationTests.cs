@@ -45,12 +45,14 @@ public sealed class EmailConfirmationCreationTests
         var services = new ServiceCollection()
             .AddApplication(new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
             {
+                ["PersistentSessionOptions:IdleTimeoutInDays"] = "30",
+                ["PersistentSessionOptions:AbsoluteLifetimeInDays"] = "90",
                 ["EmailConfirmationOptions:IsEnabled"] = "false",
                 ["EmailConfirmationOptions:LifetimeInHours"] = "24",
                 ["EmailConfirmationOptions:From"] = "no-reply@example.test",
                 ["EmailConfirmationOptions:Uri"] = "https://example.test/confirm-email",
             }).Build())
-            .AddSingleton<IUserCommandRepository>(new UserCommandRepository(context.Users))
+            .AddSingleton<IUserCommandRepository>(new UserCommandRepository(context))
             .AddSingleton<IUnitOfWork>(new ContextUnitOfWork(context));
         await using var provider = services.BuildServiceProvider();
 
@@ -83,6 +85,8 @@ public sealed class EmailConfirmationCreationTests
         var outbox = new CapturingOutbox();
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
+            ["PersistentSessionOptions:IdleTimeoutInDays"] = "30",
+            ["PersistentSessionOptions:AbsoluteLifetimeInDays"] = "90",
             ["EmailConfirmationOptions:IsEnabled"] = "true",
             ["EmailConfirmationOptions:LifetimeInHours"] = "24",
             ["EmailConfirmationOptions:From"] = "no-reply@example.test",
@@ -93,7 +97,7 @@ public sealed class EmailConfirmationCreationTests
             .AddSingleton<IEmailConfirmationCommandRepository>(
                 new EmailConfirmationCommandRepository(context.EmailConfirmations))
             .AddSingleton<IUserCommandRepository>(
-                new UserCommandRepository(context.Users))
+                new UserCommandRepository(context))
             .AddSingleton<IIntegrationEventOutbox>(outbox)
             .AddSingleton<IUnitOfWork>(new ContextUnitOfWork(context))
             .AddSingleton<IClock>(new FixedClock(now));

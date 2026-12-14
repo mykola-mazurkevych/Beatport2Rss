@@ -1,3 +1,5 @@
+using System.Data;
+
 using Beatport2Rss.Api.Application.Interfaces.Persistence.Repositories;
 using Beatport2Rss.Api.Domain.Users;
 using Beatport2Rss.Common.Domain.Common;
@@ -8,8 +10,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Beatport2Rss.Api.Infrastructure.Persistence.Repositories;
 
-internal sealed class UserCommandRepository(DbSet<User> users) :
-    CommandRepository<User, UserId>(users),
+internal sealed class UserCommandRepository(ApiDbContext context) :
+    CommandRepository<User, UserId>(context.Users),
     IUserCommandRepository
 {
     public Task<bool> ExistsAsync(
@@ -48,4 +50,24 @@ internal sealed class UserCommandRepository(DbSet<User> users) :
         User user,
         CancellationToken cancellationToken) =>
         AddAsync(user, cancellationToken);
+
+    public async Task SaveDeactivationAsync(UserId userId, CancellationToken cancellationToken = default)
+    {
+        await using var transaction = context.Database.CurrentTransaction is null
+            ? await context.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken)
+            : null;
+
+        // Serialize deactivation with session inserts that lock the user through the foreign key.
+        await context.Database.ExecuteSqlAsync(
+            $"""SELECT "Id" FROM api."Users" WHERE "Id" = {userId.Value} FOR UPDATE""", cancellationToken);
+        await context.SaveChangesAsync(cancellationToken);
+        await context.Sessions
+            .Where(session => session.UserId == userId && session.AbsoluteExpiresAt != null)
+            .ExecuteDeleteAsync(cancellationToken);
+
+        if (transaction is not null)
+        {
+            await transaction.CommitAsync(cancellationToken);
+        }
+    }
 }
