@@ -9,6 +9,11 @@ using Mediator;
 
 namespace Beatport2Rss.Api.Application.UseCases.Sessions.Queries;
 
+public sealed record GetSessionQuery(
+    UserId UserId,
+    SessionId SessionId) :
+    IQuery<Result<GetSessionResponse>>;
+
 public sealed record GetSessionResponse(
     SessionId SessionId,
     DateTimeOffset CreatedAt,
@@ -18,11 +23,6 @@ public sealed record GetSessionResponse(
     string? UserAgent,
     string? IpAddress,
     bool IsExpired);
-
-public sealed record GetSessionQuery(
-    UserId UserId,
-    SessionId SessionId) :
-    IQuery<Result<GetSessionResponse>>;
 
 internal sealed class GetSessionQueryHandler(
     ISessionQueryRepository sessionQueryRepository) :

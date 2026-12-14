@@ -1,4 +1,3 @@
-using Beatport2Rss.Api.Application.Dtos.Tags;
 using Beatport2Rss.Api.Application.Interfaces.Persistence.Repositories;
 using Beatport2Rss.Api.Application.Interfaces.Services.Misc;
 using Beatport2Rss.Api.Application.ReadModels.Users;
@@ -46,12 +45,12 @@ public sealed class CreateTagValidationTests
         var unitOfWork = new Mock<IUnitOfWork>(MockBehavior.Strict);
         var slugGenerator = new Mock<ISlugGenerator>(MockBehavior.Strict);
         var clock = new Mock<IClock>(MockBehavior.Strict);
-        using var provider = CreateServices(UserStatus.Active, tagRepository, outbox, unitOfWork, slugGenerator, clock);
+        await using var provider = CreateServices(UserStatus.Active, tagRepository, outbox, unitOfWork, slugGenerator, clock);
 
         var result = await provider.GetRequiredService<IMediator>()
             .Send(new CreateTagCommand(UserId, name), TestContext.Current.CancellationToken);
 
-        AssertValidationFailure<TagDto>(result);
+        AssertValidationFailure(result);
         tagRepository.VerifyNoOtherCalls();
         outbox.VerifyNoOtherCalls();
         unitOfWork.VerifyNoOtherCalls();
@@ -67,12 +66,12 @@ public sealed class CreateTagValidationTests
         var unitOfWork = new Mock<IUnitOfWork>(MockBehavior.Strict);
         var slugGenerator = new Mock<ISlugGenerator>(MockBehavior.Strict);
         var clock = new Mock<IClock>(MockBehavior.Strict);
-        using var provider = CreateServices(UserStatus.Active, tagRepository, outbox, unitOfWork, slugGenerator, clock);
+        await using var provider = CreateServices(UserStatus.Active, tagRepository, outbox, unitOfWork, slugGenerator, clock);
 
         var result = await provider.GetRequiredService<IMediator>()
             .Send(new CreateTagCommand(UserId, new string('x', TagName.MaxLength + 1)), TestContext.Current.CancellationToken);
 
-        AssertValidationFailure<TagDto>(result);
+        AssertValidationFailure(result);
         tagRepository.VerifyNoOtherCalls();
         outbox.VerifyNoOtherCalls();
         unitOfWork.VerifyNoOtherCalls();
@@ -100,7 +99,7 @@ public sealed class CreateTagValidationTests
         slugGenerator.Setup(value => value.Generate("Techno")).Returns(Slug.Create("techno"));
         var clock = new Mock<IClock>(MockBehavior.Strict);
         clock.SetupGet(value => value.UtcNow).Returns(createdAt);
-        using var provider = CreateServices(UserStatus.Active, tagRepository, outbox, unitOfWork, slugGenerator, clock);
+        await using var provider = CreateServices(UserStatus.Active, tagRepository, outbox, unitOfWork, slugGenerator, clock);
 
         var result = await provider.GetRequiredService<IMediator>()
             .Send(new CreateTagCommand(UserId, "Techno"), cancellationToken);
@@ -116,7 +115,7 @@ public sealed class CreateTagValidationTests
     [Fact]
     public async Task CreateTag_WhenUserIsInactive_ReturnsForbiddenBeforeValidation()
     {
-        using var provider = CreateServices(UserStatus.Inactive);
+        await using var provider = CreateServices(UserStatus.Inactive);
 
         var result = await provider.GetRequiredService<IMediator>()
             .Send(new CreateTagCommand(UserId, null), TestContext.Current.CancellationToken);
@@ -130,7 +129,7 @@ public sealed class CreateTagValidationTests
         var tagQueryRepository = new Mock<ITagQueryRepository>(MockBehavior.Strict);
         tagQueryRepository.Setup(repository => repository.ExistsAsync(UserId, Slug.Create("missing"), It.IsAny<CancellationToken>()))
             .ReturnsAsync(false);
-        using var provider = CreateServices(UserStatus.Active, tagQueryRepository: tagQueryRepository);
+        await using var provider = CreateServices(UserStatus.Active, tagQueryRepository: tagQueryRepository);
 
         var result = await provider.GetRequiredService<IMediator>()
             .Send(new UpdateTagNameCommand(UserId, Slug.Create("missing"), null), TestContext.Current.CancellationToken);
@@ -142,7 +141,7 @@ public sealed class CreateTagValidationTests
     [Fact]
     public async Task UpdateUserStatus_WhenEmailIsInvalid_ReturnsNonGenericValidationResult()
     {
-        using var provider = CreateServices(UserStatus.Active);
+        await using var provider = CreateServices(UserStatus.Active);
 
         var result = await provider.GetRequiredService<IMediator>()
             .Send(new UpdateUserStatusCommand(UserId, true, "not-an-email"), TestContext.Current.CancellationToken);

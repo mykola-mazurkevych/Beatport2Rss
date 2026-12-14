@@ -34,12 +34,30 @@ public sealed class UserDeletionPersistenceTests
         var now = DateTimeOffset.UtcNow;
         var user = User.Create(UserId.Create(Guid.NewGuid()), now);
         var otherUser = User.Create(UserId.Create(Guid.NewGuid()), now);
-        var subscription = Subscription.Create(SubscriptionId.Create(Guid.NewGuid()), now,
-            SubscriptionType.Label, SubscriptionName.Create("Label"), BeatportId.Create(42));
-        var feed = Feed.Create(FeedId.Create(Guid.NewGuid()), now, user.Id,
-            FeedName.Create("Feed"), Slug.Create("feed"), null, null, FeedStatus.Active);
-        var otherFeed = Feed.Create(FeedId.Create(Guid.NewGuid()), now, otherUser.Id,
-            FeedName.Create("Other feed"), Slug.Create("other-feed"), null, null, FeedStatus.Active);
+        var subscription = Subscription.Create(
+            SubscriptionId.Create(Guid.NewGuid()),
+            now,
+            SubscriptionType.Label,
+            SubscriptionName.Create("Label"),
+            BeatportId.Create(42));
+        var feed = Feed.Create(
+            FeedId.Create(Guid.NewGuid()),
+            now,
+            user.Id,
+            FeedName.Create("Feed"),
+            Slug.Create("feed"),
+            null,
+            null,
+            FeedStatus.Active);
+        var otherFeed = Feed.Create(
+            FeedId.Create(Guid.NewGuid()),
+            now,
+            otherUser.Id,
+            FeedName.Create("Other feed"),
+            Slug.Create("other-feed"),
+            null,
+            null,
+            FeedStatus.Active);
         var tag = Tag.Create(TagId.Create(Guid.NewGuid()), now, user.Id, TagName.Create("Tag"));
         var otherTag = Tag.Create(TagId.Create(Guid.NewGuid()), now, otherUser.Id, TagName.Create("Other tag"));
         feed.AddSubscription(subscription.Id);
@@ -65,9 +83,11 @@ public sealed class UserDeletionPersistenceTests
         Assert.Equal(otherFeed.Id, (await context.RssFeedDocuments.SingleAsync(token)).Id);
         Assert.Equal(otherTag.Id, (await context.Tags.SingleAsync(token)).Id);
         Assert.Equal(subscription.Id, (await context.Subscriptions.SingleAsync(token)).Id);
-        Assert.Equal(otherTag.Id, await context.Subscriptions.SelectMany(value => value.Tags)
-            .Select(link => link.TagId).SingleAsync(token));
-        Assert.Equal(otherFeed.Id, await context.Feeds.SelectMany(value => value.Subscriptions)
-            .Select(link => link.FeedId).SingleAsync(token));
+        var remainingTagId = await context.Subscriptions.SelectMany(value => value.Tags)
+            .Select(link => link.TagId).SingleAsync(token);
+        Assert.Equal(otherTag.Id, remainingTagId);
+        var remainingFeedId = await context.Feeds.SelectMany(value => value.Subscriptions)
+            .Select(link => link.FeedId).SingleAsync(token);
+        Assert.Equal(otherFeed.Id, remainingFeedId);
     }
 }

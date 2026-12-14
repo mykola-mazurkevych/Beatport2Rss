@@ -39,7 +39,6 @@ public readonly record struct SessionId :
             result = Create(value);
 
             return true;
-
         }
         catch (InvalidValueObjectValueException)
         {

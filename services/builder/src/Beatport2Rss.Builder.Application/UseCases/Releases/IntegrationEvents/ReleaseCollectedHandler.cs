@@ -35,6 +35,6 @@ public static class ReleaseCollectedHandler
                             [.. track.RemixerBeatportIds.Select(BeatportId.Create)],
                             track.Length,
                             track.SampleUri,
-                            BeatportId.Create(track.GenreBeatportId)))
+                            BeatportId.Create(track.GenreBeatportId))),
             ]);
 }

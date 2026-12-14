@@ -49,13 +49,15 @@ public sealed class SessionAuthenticationTests
         var context = new DefaultHttpContext
         {
             RequestServices = scope.ServiceProvider,
-            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(JwtRegisteredClaimNames.Sid, Guid.NewGuid().ToString())], "test"))
+            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(JwtRegisteredClaimNames.Sid, Guid.NewGuid().ToString())], "test")),
         };
         var tokens = scope.ServiceProvider.GetRequiredService<IRefreshTokenService>();
         var request = JsonSerializer.Deserialize<UpdateSessionRequest>(body, JsonSerializerOptions.Web)!;
         var result = await UpdateCurrentSessionEndpointHandler.Handle(
             request with { RefreshToken = tokens.Generate().RefreshToken.Value },
-            scope.ServiceProvider.GetRequiredService<IMediator>(), context, TestContext.Current.CancellationToken);
+            scope.ServiceProvider.GetRequiredService<IMediator>(),
+            context,
+            TestContext.Current.CancellationToken);
 
         Assert.Equal(StatusCodes.Status400BadRequest, Assert.IsAssignableFrom<IStatusCodeHttpResult>(result).StatusCode);
         sessions.VerifyNoOtherCalls();
@@ -82,10 +84,12 @@ public sealed class SessionAuthenticationTests
         var options = scope.ServiceProvider.GetRequiredService<IOptions<JwtOptions>>().Value;
         var context = new DefaultHttpContext { RequestServices = scope.ServiceProvider };
         var key = validSignature ? System.Text.Encoding.UTF8.GetBytes(options.SigningKey) : RandomNumberGenerator.GetBytes(32);
-        var token = new JwtSecurityToken(options.Issuer, options.Audience,
+        var token = new JwtSecurityToken(
+            options.Issuer,
+            options.Audience,
             [
                 new Claim(JwtRegisteredClaimNames.Sub, userId.ToString()),
-                new Claim(JwtRegisteredClaimNames.Sid, sessionId.ToString())
+                new Claim(JwtRegisteredClaimNames.Sid, sessionId.ToString()),
             ],
             DateTime.UtcNow.AddHours(-2),
             DateTime.UtcNow.AddHours(-1),
@@ -162,7 +166,7 @@ public sealed class SessionAuthenticationTests
     public async Task Refresh_RejectsInvalidRotationKey(string key)
     {
         await using var provider = CreateServices(key).BuildServiceProvider();
-        var exception = Assert.Throws<OptionsValidationException>(() => provider.GetRequiredService<IRefreshTokenService>());
+        var exception = Assert.Throws<OptionsValidationException>(provider.GetRequiredService<IRefreshTokenService>);
         Assert.Contains("rotation key must", exception.Message, StringComparison.Ordinal);
     }
 
@@ -181,7 +185,7 @@ public sealed class SessionAuthenticationTests
                 ["JwtOptions:Audience"] = "test",
                 ["JwtOptions:Issuer"] = "test",
                 ["JwtOptions:SigningKey"] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)),
-                ["JwtOptions:ExpiresIn"] = "600"
+                ["JwtOptions:ExpiresIn"] = "600",
             })
             .Build();
         var services = new ServiceCollection();

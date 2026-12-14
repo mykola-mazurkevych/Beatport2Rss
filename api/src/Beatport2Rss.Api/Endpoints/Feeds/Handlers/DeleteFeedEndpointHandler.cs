@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Beatport2Rss.Api.Endpoints.Feeds.Handlers;
 
-internal sealed class DeleteFeedEndpointHandler
+internal static class DeleteFeedEndpointHandler
 {
     public static async Task<IResult> Handle(
         [FromRoute] Slug slug,

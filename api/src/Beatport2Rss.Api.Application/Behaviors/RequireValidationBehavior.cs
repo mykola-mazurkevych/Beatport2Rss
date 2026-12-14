@@ -10,11 +10,6 @@ using Mediator;
 
 namespace Beatport2Rss.Api.Application.Behaviors;
 
-file static class ErrorMessages
-{
-    public const string Validation = "One or more validation errors occured.";
-}
-
 internal abstract class RequireValidationBehavior<TMessage, TResult>(IValidator<TMessage> validator)
     where TMessage : IMessage
     where TResult : Result
@@ -51,4 +46,11 @@ internal abstract class RequireValidationBehavior<TMessage, TResult, TResponse>(
                 new ValidationError(ErrorMessages.Validation)
                     .WithMetadata(validationResult.Errors.ToMetadata()));
     }
+}
+
+#pragma warning disable SA1204 // Static elements should appear before instance elements
+
+file static class ErrorMessages
+{
+    public const string Validation = "One or more validation errors occured.";
 }

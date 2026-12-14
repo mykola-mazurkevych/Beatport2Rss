@@ -16,7 +16,7 @@ public sealed class EmailConfirmationOptionsTests
     public async Task AddApplication_ShouldBindAndValidateOptionsAtStartup(string lifetime, int expectedLifetime)
     {
         var configuration = CreateConfiguration(lifetime, "Beatport2Rss <no-reply@example.test>");
-        using var provider = new ServiceCollection().AddApplication(configuration).BuildServiceProvider();
+        await using var provider = new ServiceCollection().AddApplication(configuration).BuildServiceProvider();
 
         await provider.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken);
         var options = provider.GetRequiredService<IOptions<EmailConfirmationOptions>>().Value;
@@ -34,7 +34,7 @@ public sealed class EmailConfirmationOptionsTests
     public async Task AddApplication_ShouldRejectInvalidOptionsAtStartup(string lifetime, string from)
     {
         var configuration = CreateConfiguration(lifetime, from);
-        using var provider = new ServiceCollection().AddApplication(configuration).BuildServiceProvider();
+        await using var provider = new ServiceCollection().AddApplication(configuration).BuildServiceProvider();
 
         await Assert.ThrowsAsync<OptionsValidationException>(
             () => provider.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken));
@@ -57,7 +57,7 @@ public sealed class EmailConfirmationOptionsTests
     public async Task AddApplication_ShouldRejectInvalidConfirmationEmailUri(string value)
     {
         var configuration = CreateConfiguration("24", "sender@example.test", value);
-        using var provider = new ServiceCollection().AddApplication(configuration).BuildServiceProvider();
+        await using var provider = new ServiceCollection().AddApplication(configuration).BuildServiceProvider();
 
         await Assert.ThrowsAsync<OptionsValidationException>(
             () => provider.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken));

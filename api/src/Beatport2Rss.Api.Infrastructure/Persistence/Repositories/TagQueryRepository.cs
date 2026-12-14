@@ -23,7 +23,7 @@ internal sealed class TagQueryRepository(
                 Id = tagQueryModel.Id,
                 CreatedAt = tagQueryModel.CreatedAt,
                 Name = tagQueryModel.Name,
-                Slug = tagQueryModel.Slug
+                Slug = tagQueryModel.Slug,
             });
 
     public Task<bool> ExistsAsync(

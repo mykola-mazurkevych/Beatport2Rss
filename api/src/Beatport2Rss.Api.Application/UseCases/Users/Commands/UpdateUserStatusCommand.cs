@@ -58,7 +58,7 @@ internal sealed class UpdateUserStatusCommandHandler(
         user.UpdateStatus(command.IsActive);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
-        // TODO: send integration event about user status change?
+        //// TODO: send integration event about user status change?
 
         return Result.Ok();
     }

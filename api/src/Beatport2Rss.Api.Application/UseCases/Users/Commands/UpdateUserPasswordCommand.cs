@@ -45,7 +45,7 @@ internal sealed class UpdateUserPasswordCommandHandler(
 
         user.UpdatePasswordHash(passwordHash);
 
-        // TODO: delete all sessions?
+        //// TODO: delete all sessions?
 
         userCommandRepository.Update(user);
         await unitOfWork.SaveChangesAsync(cancellationToken);

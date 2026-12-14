@@ -20,7 +20,7 @@ internal static class UserPlanEndpoints
                 .WithTags("User plans");
 
             groupBuilder
-                .MapGet("", ListUserPlansEndpointHandler.Handle)
+                .MapGet(string.Empty, ListUserPlansEndpointHandler.Handle)
                 .AllowAnonymous()
                 .WithName(UserPlanEndpointNames.List)
                 .WithSummary("List publicly available user plans")

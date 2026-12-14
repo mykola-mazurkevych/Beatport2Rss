@@ -28,16 +28,16 @@ public sealed class DependencyTests : Base.Tests
         Assert.True(result.IsSuccessful);
     }
 
-    // [Fact]
-    // public void Domain_ShouldNotHaveDependencyOn_Api()
-    // {
-    //     var result = Types.InAssembly(DomainAssembly)
-    //         .Should()
-    //         .NotHaveDependencyOn(ApiAssembly.GetName().Name)
-    //         .GetResult();
+    //// [Fact]
+    //// public void Domain_ShouldNotHaveDependencyOn_Api()
+    //// {
+    ////     var result = Types.InAssembly(DomainAssembly)
+    ////         .Should()
+    ////         .NotHaveDependencyOn(ApiAssembly.GetName().Name)
+    ////         .GetResult();
 
-    //     Assert.True(result.IsSuccessful);
-    // }
+    ////     Assert.True(result.IsSuccessful);
+    //// }
 
     [Fact]
     public void Application_ShouldNotHaveDependencyOn_Infrastructure()
@@ -50,25 +50,25 @@ public sealed class DependencyTests : Base.Tests
         Assert.True(result.IsSuccessful);
     }
 
-    // [Fact]
-    // public void Application_ShouldNotHaveDependencyOn_Api()
-    // {
-    //     var result = Types.InAssembly(ApplicationAssembly)
-    //         .Should()
-    //         .NotHaveDependencyOn(ApiAssembly.GetName().Name)
-    //         .GetResult();
+    //// [Fact]
+    //// public void Application_ShouldNotHaveDependencyOn_Api()
+    //// {
+    ////     var result = Types.InAssembly(ApplicationAssembly)
+    ////         .Should()
+    ////         .NotHaveDependencyOn(ApiAssembly.GetName().Name)
+    ////         .GetResult();
 
-    //     Assert.True(result.IsSuccessful);
-    // }
+    ////     Assert.True(result.IsSuccessful);
+    //// }
 
-    // [Fact]
-    // public void Infrastructure_ShouldNotHaveDependencyOn_Api()
-    // {
-    //     var result = Types.InAssembly(InfrastructureAssembly)
-    //         .Should()
-    //         .NotHaveDependencyOn(ApiAssembly.GetName().Name)
-    //         .GetResult();
+    //// [Fact]
+    //// public void Infrastructure_ShouldNotHaveDependencyOn_Api()
+    //// {
+    ////     var result = Types.InAssembly(InfrastructureAssembly)
+    ////         .Should()
+    ////         .NotHaveDependencyOn(ApiAssembly.GetName().Name)
+    ////         .GetResult();
 
-    //     Assert.True(result.IsSuccessful);
-    // }
+    ////     Assert.True(result.IsSuccessful);
+    //// }
 }

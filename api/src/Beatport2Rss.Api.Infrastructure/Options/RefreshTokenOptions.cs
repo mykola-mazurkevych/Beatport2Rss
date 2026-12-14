@@ -9,12 +9,12 @@ public sealed record RefreshTokenOptions :
 
     public static bool ValidateOnStart => true;
 
-    public static IEnumerable<(Func<RefreshTokenOptions, bool> validate, string reason)> Validations =>
+    public static IEnumerable<(Func<RefreshTokenOptions, bool> Validate, string Reason)> Validations =>
     [
         (
             options => !string.IsNullOrWhiteSpace(options.RotationKey) && options.RotationKey.Length >= RotationKeyMinLength,
             $"rotation key must contain at least {RotationKeyMinLength} characters"
-        )
+        ),
     ];
 
     public required string RotationKey { get; init; }

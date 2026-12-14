@@ -17,6 +17,8 @@ namespace Beatport2Rss.Common.Beatport.UnitTests.Services;
 
 public sealed class BeatportV4ClientTests
 {
+    private static readonly int[] Expected = [42, 43, 44];
+
     [Fact]
     public async Task GetAsync_DeserializesTrackLengthInMilliseconds()
     {
@@ -29,7 +31,7 @@ public sealed class BeatportV4ClientTests
         var tokenProvider = new StubTokenProvider(_ => Task.FromResult(Result.Ok("token")));
         using var handler = new StubHttpMessageHandler((_, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
         {
-            Content = new StringContent(json, Encoding.UTF8, "application/json")
+            Content = new StringContent(json, Encoding.UTF8, "application/json"),
         }));
         await using var provider = CreateProvider(tokenProvider, handler);
 
@@ -62,7 +64,7 @@ public sealed class BeatportV4ClientTests
         var tokenProvider = new StubTokenProvider(_ => Task.FromResult(Result.Ok("token")));
         using var handler = new StubHttpMessageHandler((_, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
         {
-            Content = new StringContent(json, Encoding.UTF8, "application/json")
+            Content = new StringContent(json, Encoding.UTF8, "application/json"),
         }));
         await using var provider = CreateProvider(tokenProvider, handler);
 
@@ -118,7 +120,7 @@ public sealed class BeatportV4ClientTests
             new TransientHttpError("Token service error", HttpStatusCode.ServiceUnavailable),
             new RequestTimeoutError("Token service timed out"),
             new TooManyRequestsError("Token service rate limited"),
-            new Error("Token service failed")
+            new Error("Token service failed"),
         };
         var tokenProvider = new StubTokenProvider(_ => Task.FromResult(Result.Fail<string>(errors)));
         using var handler = new StubHttpMessageHandler((_, _) =>
@@ -167,7 +169,7 @@ public sealed class BeatportV4ClientTests
         var tokenProvider = new StubTokenProvider(_ => Task.FromResult(Result.Ok("token")));
         using var handler = new StubHttpMessageHandler((_, _) => Task.FromResult(new HttpResponseMessage(statusCode)
         {
-            Content = JsonContent.Create(new { Detail = "Request failed" })
+            Content = JsonContent.Create(new { Detail = "Request failed" }),
         }));
         await using var provider = CreateProvider(tokenProvider, handler);
         var client = provider.GetRequiredService<IBeatportClient>();
@@ -179,8 +181,6 @@ public sealed class BeatportV4ClientTests
         Assert.IsType(errorType, error);
         Assert.Contains("Request failed", error.Message, StringComparison.Ordinal);
     }
-
-    private static readonly int[] Expected = [42, 43, 44];
 
     [Fact]
     public async Task SearchForIdsAsync_WhenResultsHaveNextPage_ShouldReturnAllIdsAndIncrementPage()
@@ -195,14 +195,14 @@ public sealed class BeatportV4ClientTests
                 1 => JsonContent.Create(new
                 {
                     Results = new[] { new { Id = 42 }, new { Id = 43 } },
-                    Next = "https://example.com/v4/labels/?name=A%26B&page=2"
+                    Next = "https://example.com/v4/labels/?name=A%26B&page=2",
                 }),
                 2 => JsonContent.Create(new
                 {
                     Results = new[] { new { Id = 44 } },
-                    Next = (string?)null
+                    Next = (string?)null,
                 }),
-                _ => throw new InvalidOperationException("Search should stop after the final page.")
+                _ => throw new InvalidOperationException("Search should stop after the final page."),
             };
 
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = content });
@@ -221,7 +221,7 @@ public sealed class BeatportV4ClientTests
             new[]
             {
                 new Uri("https://example.com/v4/labels/?name=A%26B&page=1"),
-                new Uri("https://example.com/v4/labels/?name=A%26B&page=2")
+                new Uri("https://example.com/v4/labels/?name=A%26B&page=2"),
             },
             requestUris);
     }
@@ -231,7 +231,7 @@ public sealed class BeatportV4ClientTests
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["BeatportOptions:ApiV4BaseUri"] = "https://example.com/v4/",
-            ["BeatportOptions:WebBaseUri"] = "https://example.com/"
+            ["BeatportOptions:WebBaseUri"] = "https://example.com/",
         }).Build();
         var services = new ServiceCollection();
         services.Configure<JsonSerializerOptions>(options => options.PropertyNamingPolicy = JsonNamingPolicy.CamelCase);

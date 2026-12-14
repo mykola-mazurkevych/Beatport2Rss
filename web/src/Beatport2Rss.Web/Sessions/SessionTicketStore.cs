@@ -17,8 +17,9 @@ internal sealed class SessionTicketStore(
     IClock clock) : ITicketStore, IDisposable
 {
     private readonly IDataProtector _protector = protectionProvider.CreateProtector(nameof(SessionTicketStore));
+
     // Bound memory while serializing refresh and removal for each session in this Web instance.
-    private readonly SemaphoreSlim[] _locks = Enumerable.Range(0, 128).Select(_ => new SemaphoreSlim(1)).ToArray();
+    private readonly SemaphoreSlim[] _locks = [.. Enumerable.Range(0, 128).Select(_ => new SemaphoreSlim(1))];
 
     public async Task<string> StoreAsync(AuthenticationTicket ticket)
     {
@@ -35,62 +36,13 @@ internal sealed class SessionTicketStore(
 
     public Task<AuthenticationTicket?> RetrieveAsync(string key) => RetrieveAsync(key, CancellationToken.None);
 
-    public Task<AuthenticationTicket?> RetrieveAsync(string key, HttpContext context, CancellationToken cancellationToken) =>
-        HttpMethods.IsPost(context.Request.Method) && context.Request.Path.StartsWithSegments("/logout", StringComparison.OrdinalIgnoreCase)
+    public Task<AuthenticationTicket?> RetrieveAsync(string key, HttpContext httpContext, CancellationToken cancellationToken) =>
+        HttpMethods.IsPost(httpContext.Request.Method) && httpContext.Request.Path.StartsWithSegments("/logout", StringComparison.OrdinalIgnoreCase)
             ? ReadAsync(key, cancellationToken)
-            : RetrieveCoreAsync(key, context, cancellationToken);
+            : RetrieveCoreAsync(key, httpContext, cancellationToken);
 
     public Task<AuthenticationTicket?> RetrieveAsync(string key, CancellationToken cancellationToken) =>
         RetrieveCoreAsync(key, null, cancellationToken);
-
-    private async Task<AuthenticationTicket?> RetrieveCoreAsync(string key, HttpContext? context, CancellationToken cancellationToken)
-    {
-        var ticket = await ReadAsync(key, cancellationToken);
-        if (ticket is null || !NeedsRefresh(ticket))
-        {
-            return ticket;
-        }
-
-        var gate = GetLock(key);
-        await gate.WaitAsync(cancellationToken);
-        try
-        {
-            // Another request may already have rotated the refresh token.
-            ticket = await ReadAsync(key, cancellationToken);
-            if (ticket is null || !NeedsRefresh(ticket))
-            {
-                return ticket;
-            }
-
-            var properties = ticket.Properties;
-            // Finish the rotation even if the browser disconnects after the API issues a new token.
-            var result = await client.RefreshAsync(
-                properties.Items["access_token"]!, properties.Items["refresh_token"]!, properties.Items["rotation_id"]!, CancellationToken.None);
-            if (result.IsRejected)
-            {
-                await cache.RemoveAsync(key, CancellationToken.None);
-                return null;
-            }
-
-            if (result.Tokens is null)
-            {
-                if (context is not null && result.IsUnavailable)
-                {
-                    SessionCookieEvents.MarkUnavailable(context);
-                }
-
-                return null;
-            }
-
-            SetTokens(properties, result.Tokens);
-            await RenewAsync(key, ticket);
-            return ticket;
-        }
-        finally
-        {
-            gate.Release();
-        }
-    }
 
     public async Task RemoveAsync(string key)
     {
@@ -120,6 +72,56 @@ internal sealed class SessionTicketStore(
         foreach (var gate in _locks)
         {
             gate.Dispose();
+        }
+    }
+
+    private async Task<AuthenticationTicket?> RetrieveCoreAsync(string key, HttpContext? context, CancellationToken cancellationToken)
+    {
+        var ticket = await ReadAsync(key, cancellationToken);
+        if (ticket is null || !NeedsRefresh(ticket))
+        {
+            return ticket;
+        }
+
+        var gate = GetLock(key);
+        await gate.WaitAsync(cancellationToken);
+        try
+        {
+            // Another request may already have rotated the refresh token.
+            ticket = await ReadAsync(key, cancellationToken);
+            if (ticket is null || !NeedsRefresh(ticket))
+            {
+                return ticket;
+            }
+
+            var properties = ticket.Properties;
+
+            // Finish the rotation even if the browser disconnects after the API issues a new token.
+            var result = await client.RefreshAsync(
+                properties.Items["access_token"]!, properties.Items["refresh_token"]!, properties.Items["rotation_id"]!, CancellationToken.None);
+            if (result.IsRejected)
+            {
+                await cache.RemoveAsync(key, CancellationToken.None);
+                return null;
+            }
+
+            if (result.Tokens is null)
+            {
+                if (context is not null && result.IsUnavailable)
+                {
+                    SessionCookieEvents.MarkUnavailable(context);
+                }
+
+                return null;
+            }
+
+            SetTokens(properties, result.Tokens);
+            await RenewAsync(key, ticket);
+            return ticket;
+        }
+        finally
+        {
+            gate.Release();
         }
     }
 

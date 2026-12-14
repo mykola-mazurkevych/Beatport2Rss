@@ -32,13 +32,16 @@ public sealed class RequireUserBehaviorTests
         var nextCalls = 0;
 
         var result = await new TestBehavior(repository.Object)
-            .Handle(message, (actualMessage, actualToken) =>
-            {
-                nextCalls++;
-                Assert.Same(message, actualMessage);
-                Assert.Equal(cancellationToken, actualToken);
-                return new ValueTask<Result>(expectedResult);
-            }, cancellationToken);
+            .Handle(
+                message,
+                (actualMessage, actualToken) =>
+                {
+                    nextCalls++;
+                    Assert.Same(message, actualMessage);
+                    Assert.Equal(cancellationToken, actualToken);
+                    return new ValueTask<Result>(expectedResult);
+                },
+                cancellationToken);
 
         Assert.Same(expectedResult, result);
         Assert.Equal(1, nextCalls);
@@ -55,11 +58,14 @@ public sealed class RequireUserBehaviorTests
         var nextCalls = 0;
 
         var result = await new TestBehavior(repository.Object)
-            .Handle(message, (_, _) =>
-            {
-                nextCalls++;
-                return new ValueTask<Result>(Result.Ok());
-            }, cancellationToken);
+            .Handle(
+                message,
+                (_, _) =>
+                {
+                    nextCalls++;
+                    return new ValueTask<Result>(Result.Ok());
+                },
+                cancellationToken);
 
         Assert.True(result.IsFailed);
         Assert.IsType<ForbiddenError>(Assert.Single(result.Errors));
@@ -80,13 +86,16 @@ public sealed class RequireUserBehaviorTests
         var nextCalls = 0;
 
         var result = await new TestResponseBehavior(repository.Object)
-            .Handle(message, (actualMessage, actualToken) =>
-            {
-                nextCalls++;
-                Assert.Same(message, actualMessage);
-                Assert.Equal(cancellationToken, actualToken);
-                return new ValueTask<Result<string>>(expectedResult);
-            }, cancellationToken);
+            .Handle(
+                message,
+                (actualMessage, actualToken) =>
+                {
+                    nextCalls++;
+                    Assert.Same(message, actualMessage);
+                    Assert.Equal(cancellationToken, actualToken);
+                    return new ValueTask<Result<string>>(expectedResult);
+                },
+                cancellationToken);
 
         Assert.Same(expectedResult, result);
         Assert.Equal(1, nextCalls);
@@ -103,11 +112,14 @@ public sealed class RequireUserBehaviorTests
         var nextCalls = 0;
 
         var result = await new TestResponseBehavior(repository.Object)
-            .Handle(message, (_, _) =>
-            {
-                nextCalls++;
-                return new ValueTask<Result<string>>(Result.Ok("response"));
-            }, cancellationToken);
+            .Handle(
+                message,
+                (_, _) =>
+                {
+                    nextCalls++;
+                    return new ValueTask<Result<string>>(Result.Ok("response"));
+                },
+                cancellationToken);
 
         Assert.True(result.IsFailed);
         Assert.IsType<ForbiddenError>(Assert.Single(result.Errors));

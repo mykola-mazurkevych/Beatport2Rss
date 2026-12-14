@@ -26,7 +26,7 @@ internal static class SubscriptionEndpoints
                 .WithTags("Subscriptions");
 
             groupBuilder
-                .MapGet("", ListSubscriptionsEndpointHandler.Handle)
+                .MapGet(string.Empty, ListSubscriptionsEndpointHandler.Handle)
                 .WithName(SubscriptionEndpointNames.List)
                 .WithDescription("List subscriptions")
                 .WithSummary("List")
@@ -37,7 +37,7 @@ internal static class SubscriptionEndpoints
                 .Produces<ProblemDetails>(StatusCodes.Status500InternalServerError, MediaTypeNames.Application.ProblemJson);
 
             groupBuilder
-                .MapPost("", RequestSubscriptionEndpointHandler.Handle)
+                .MapPost(string.Empty, RequestSubscriptionEndpointHandler.Handle)
                 .WithName(SubscriptionEndpointNames.Create)
                 .WithDescription("Request creating a subscription by type. The type value is case-insensitive.")
                 .WithSummary("Request Subscription Creation")

@@ -72,7 +72,7 @@ builder.Services.AddHttpClient<SessionClient>(client =>
     .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
     {
         AllowAutoRedirect = false,
-        UseCookies = false
+        UseCookies = false,
     })
     .RemoveAllLoggers();
 
@@ -84,7 +84,7 @@ builder.Services.AddHttpClient<EmailConfirmationClient>(client =>
     .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
     {
         AllowAutoRedirect = false,
-        UseCookies = false
+        UseCookies = false,
     })
     .RemoveAllLoggers();
 
@@ -96,7 +96,7 @@ builder.Services.AddHttpClient<UserRegistrationClient>(client =>
     .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
     {
         AllowAutoRedirect = false,
-        UseCookies = false
+        UseCookies = false,
     })
     .RemoveAllLoggers();
 
@@ -108,7 +108,7 @@ builder.Services.AddHttpClient<UserPlanClient>(client =>
     .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
     {
         AllowAutoRedirect = false,
-        UseCookies = false
+        UseCookies = false,
     });
 
 var app = builder.Build();
@@ -117,6 +117,7 @@ var app = builder.Build();
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Error", createScopeForErrors: true);
+
     // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
 }
@@ -185,7 +186,7 @@ app.Use(async (context, next) =>
                 HttpOnly = true,
                 Secure = context.Request.IsHttps,
                 SameSite = SameSiteMode.Lax,
-                MaxAge = TimeSpan.FromDays(365)
+                MaxAge = TimeSpan.FromDays(365),
             });
     }
 

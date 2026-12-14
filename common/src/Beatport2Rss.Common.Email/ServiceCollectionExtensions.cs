@@ -25,7 +25,7 @@ public static class ServiceCollectionExtensions
                 .AddTransient<IEmailSender, EmailSender>()
                 .AddTransient<IEmailTemplateLoader, EmailTemplateLoader>()
                 .AddTransient<IEmailTemplateRenderer, EmailTemplateRenderer>();
-        
+
         private IServiceCollection AddResend()
         {
             services

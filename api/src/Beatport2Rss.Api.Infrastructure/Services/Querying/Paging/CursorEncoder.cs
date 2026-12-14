@@ -25,15 +25,15 @@ internal sealed class CursorEncoder(
         return Base64UrlTextEncoder.Encode(bytes);
     }
 
-    public Cursor<TId>? Decode<TId>(string? cursor)
+    public Cursor<TId>? Decode<TId>(string? base64String)
         where TId : struct, IId<TId>
     {
-        if (string.IsNullOrEmpty(cursor))
+        if (string.IsNullOrEmpty(base64String))
         {
             return null;
         }
 
-        var bytes = Base64UrlTextEncoder.Decode(cursor);
+        var bytes = Base64UrlTextEncoder.Decode(base64String);
         var json = System.Text.Encoding.UTF8.GetString(bytes);
         return JsonSerializer.Deserialize<Cursor<TId>>(json, _options);
     }

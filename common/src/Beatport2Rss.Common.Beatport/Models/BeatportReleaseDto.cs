@@ -14,6 +14,6 @@ public sealed record BeatportReleaseDto(
     [property: JsonPropertyName("new_release_date")] DateOnly NewReleaseDate,
     [property: JsonPropertyName("publish_date")] DateOnly PublishDate,
     [property: JsonPropertyName("image")] BeatportImageDto Image,
-    [property: JsonPropertyName("track_count")]int TracksCount,
+    [property: JsonPropertyName("track_count")] int TracksCount,
     [property: JsonPropertyName("tracks")] IReadOnlyCollection<Uri> TrackUris) :
     BeatportDto(Id, Slug);

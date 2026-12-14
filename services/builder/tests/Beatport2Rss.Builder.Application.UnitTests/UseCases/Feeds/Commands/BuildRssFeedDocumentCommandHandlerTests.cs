@@ -34,8 +34,15 @@ public sealed class BuildRssFeedDocumentCommandHandlerTests
         var cancellationToken = TestContext.Current.CancellationToken;
         var now = DateTimeOffset.UtcNow;
         var createdAt = now.AddDays(-1);
-        var feed = Feed.Create(FeedId.Create(Guid.NewGuid()), createdAt, UserId.Create(Guid.NewGuid()),
-            FeedName.Create("Feed"), Slug.Create("feed"), null, null, FeedStatus.Active);
+        var feed = Feed.Create(
+            FeedId.Create(Guid.NewGuid()),
+            createdAt,
+            UserId.Create(Guid.NewGuid()),
+            FeedName.Create("Feed"),
+            Slug.Create("feed"),
+            null,
+            null,
+            FeedStatus.Active);
         var visibleTag = Tag.Create(TagId.Create(Guid.NewGuid()), createdAt, feed.UserId, TagName.Create("Visible"));
         var otherUserTagId = TagId.Create(Guid.NewGuid());
         var artist = CreateSubscription(SubscriptionType.Artist, 1);
@@ -47,15 +54,34 @@ public sealed class BuildRssFeedDocumentCommandHandlerTests
         feed.AddSubscription(artist.Id);
         var releaseId = ReleaseId.Create(Guid.NewGuid());
         var trackId = TrackId.Create(Guid.NewGuid());
-        var track = Track.Create(trackId, createdAt, releaseId, 1, TrackName.Create("Track"), MixName.Create("Mix"),
-            TimeSpan.FromMinutes(5), new Uri("https://example.com/sample.mp3"), GenreId.Create(Guid.NewGuid()),
+        var track = Track.Create(
+            trackId,
+            createdAt,
+            releaseId,
+            1,
+            TrackName.Create("Track"),
+            MixName.Create("Mix"),
+            TimeSpan.FromMinutes(5),
+            new Uri("https://example.com/sample.mp3"),
+            GenreId.Create(Guid.NewGuid()),
             [TrackArtist.Create(trackId, artist.Id, ArtistType.Artist), TrackArtist.Create(trackId, remixer.Id, ArtistType.Remixer)]);
         Release[] releases =
         [
-            Release.Create(releaseId, createdAt, BeatportId.Create(1), BeatportSlug.Create("release"),
-                new Uri("https://www.beatport.com/release/test/1"), ReleaseName.Create("Release"), DateOnly.FromDateTime(now.UtcDateTime),
-                label.Id, CatalogNumber.Create("CAT01"), new Uri("https://example.com/image.jpg"), 1, null,
-                [ReleaseArtist.Create(releaseId, artist.Id, ArtistType.Artist)], [track]),
+            Release.Create(
+                releaseId,
+                createdAt,
+                BeatportId.Create(1),
+                BeatportSlug.Create("release"),
+                new Uri("https://www.beatport.com/release/test/1"),
+                ReleaseName.Create("Release"),
+                DateOnly.FromDateTime(now.UtcDateTime),
+                label.Id,
+                CatalogNumber.Create("CAT01"),
+                new Uri("https://example.com/image.jpg"),
+                1,
+                null,
+                [ReleaseArtist.Create(releaseId, artist.Id, ArtistType.Artist)],
+                [track]),
         ];
         Subscription[] subscriptions = [artist, remixer, label];
         Tag[] tags = [visibleTag];
@@ -71,8 +97,10 @@ public sealed class BuildRssFeedDocumentCommandHandlerTests
                 cancellationToken))
             .ReturnsAsync(subscriptions);
         var tagRepository = new Mock<ITagCommandRepository>(MockBehavior.Strict);
-        tagRepository.Setup(value => value.FindAllAsync(feed.UserId,
-                It.Is<IEnumerable<TagId>>(ids => ids.ToHashSet().SetEquals(new[] { visibleTag.Id, otherUserTagId })), cancellationToken))
+        tagRepository.Setup(value => value.FindAllAsync(
+            feed.UserId,
+            It.Is<IEnumerable<TagId>>(ids => ids.ToHashSet().SetEquals(new[] { visibleTag.Id, otherUserTagId })),
+            cancellationToken))
             .ReturnsAsync(tags);
         const string content = "<rss>generated</rss>";
         var generator = new Mock<IRssFeedDocumentContentGenerator>(MockBehavior.Strict);
@@ -89,8 +117,15 @@ public sealed class BuildRssFeedDocumentCommandHandlerTests
         unitOfWork.Setup(value => value.SaveChangesAsync(cancellationToken)).Returns(Task.CompletedTask);
         var clock = new Mock<IClock>(MockBehavior.Strict);
         clock.SetupGet(value => value.UtcNow).Returns(now);
-        var handler = new BuildRssFeedDocumentCommandHandler(clock.Object, feeds.Object, releaseRepository.Object,
-            subscriptionRepository.Object, documents.Object, tagRepository.Object, unitOfWork.Object, generator.Object);
+        var handler = new BuildRssFeedDocumentCommandHandler(
+            clock.Object,
+            feeds.Object,
+            releaseRepository.Object,
+            subscriptionRepository.Object,
+            documents.Object,
+            tagRepository.Object,
+            unitOfWork.Object,
+            generator.Object);
 
         await handler.HandleAsync(new BuildRssFeedDocumentCommand(feed.Id.Value), cancellationToken);
 
@@ -124,6 +159,10 @@ public sealed class BuildRssFeedDocumentCommandHandlerTests
     }
 
     private static Subscription CreateSubscription(SubscriptionType type, int beatportId) =>
-        Subscription.Create(SubscriptionId.Create(Guid.NewGuid()), DateTimeOffset.UtcNow, type,
-            SubscriptionName.Create($"Subscription {beatportId}"), BeatportId.Create(beatportId));
+        Subscription.Create(
+            SubscriptionId.Create(Guid.NewGuid()),
+            DateTimeOffset.UtcNow,
+            type,
+            SubscriptionName.Create($"Subscription {beatportId}"),
+            BeatportId.Create(beatportId));
 }

@@ -2,8 +2,6 @@ namespace Beatport2Rss.Api.Endpoints.Users;
 
 internal static class UserEndpointNames
 {
-    private const string Prefix = "User";
-
     public const string Create = $"{Prefix}{nameof(Create)}";
     public const string Delete = $"{Prefix}{nameof(Delete)}";
     public const string DeleteCurrent = $"{Prefix}{nameof(DeleteCurrent)}";
@@ -12,4 +10,6 @@ internal static class UserEndpointNames
     public const string UpdateCurrentEmailAddress = $"{Prefix}{nameof(UpdateCurrentEmailAddress)}";
     public const string UpdateCurrentPassword = $"{Prefix}{nameof(UpdateCurrentPassword)}";
     public const string UpdateCurrentStatus = $"{Prefix}{nameof(UpdateCurrentStatus)}";
+
+    private const string Prefix = "User";
 }

@@ -4,8 +4,8 @@ using System.Diagnostics.CodeAnalysis;
 using Beatport2Rss.Collector.Application;
 using Beatport2Rss.Collector.Application.Interfaces.Persistence.Repositories;
 using Beatport2Rss.Collector.Application.UseCases.Releases.Commands;
-using Beatport2Rss.Collector.Domain.Subscriptions;
 using Beatport2Rss.Collector.Domain.Feeds;
+using Beatport2Rss.Collector.Domain.Subscriptions;
 using Beatport2Rss.Collector.Domain.Users;
 using Beatport2Rss.Collector.Infrastructure.Messaging;
 using Beatport2Rss.Collector.Infrastructure.Persistence;
@@ -25,8 +25,8 @@ using Beatport2Rss.Common.IntegrationEvents.Releases;
 using Beatport2Rss.Common.IntegrationEvents.Subscriptions;
 using Beatport2Rss.Common.Miscellaneous.Exceptions;
 using Beatport2Rss.Common.Miscellaneous.Interfaces;
-using Beatport2Rss.Common.Wolverine.Extensions;
 using Beatport2Rss.Common.Testing;
+using Beatport2Rss.Common.Wolverine.Extensions;
 
 using FluentResults;
 
@@ -83,14 +83,6 @@ public sealed class CollectReleasesRetryTests(PostgresFixture postgres)
         await host.StopAsync(cancellationToken);
     }
 
-    private sealed class ObserveHandlerChainsPolicy : IHandlerPolicy
-    {
-        public IReadOnlyList<HandlerChain> Chains { get; private set; } = [];
-
-        public void Apply(IReadOnlyList<HandlerChain> chains, GenerationRules rules, IServiceContainer container) =>
-            Chains = chains;
-    }
-
     [Fact]
     public async Task ConcurrentSubscriptionCreationIsRetriedOnUniqueConflict()
     {
@@ -113,8 +105,11 @@ public sealed class CollectReleasesRetryTests(PostgresFixture postgres)
         await using (var scope = host.Services.CreateAsyncScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<CollectorDbContext>();
-            var subscription = Subscription.Create(subscriptionId, DateTimeOffset.UtcNow,
-                SubscriptionType.Artist, BeatportId.Create(42));
+            var subscription = Subscription.Create(
+                subscriptionId,
+                DateTimeOffset.UtcNow,
+                SubscriptionType.Artist,
+                BeatportId.Create(42));
             AddFeed(db, subscription.Id);
             db.Subscriptions.Add(subscription);
             await db.SaveChangesAsync(cancellationToken);
@@ -162,7 +157,7 @@ public sealed class CollectReleasesRetryTests(PostgresFixture postgres)
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
-                ["CollectorJobOptions:CollectReleasesCronSchedule"] = "0 0 3 ? * FRI"
+                ["CollectorJobOptions:CollectReleasesCronSchedule"] = "0 0 3 ? * FRI",
             })
             .Build();
         using var host = Host.CreateDefaultBuilder()
@@ -201,6 +196,7 @@ public sealed class CollectReleasesRetryTests(PostgresFixture postgres)
                 {
                     secondStarted.TrySetResult();
                 }
+
                 return Result.Ok<IReadOnlyCollection<int>>([]);
             });
 
@@ -235,6 +231,7 @@ public sealed class CollectReleasesRetryTests(PostgresFixture postgres)
         {
             release.TrySetResult();
         }
+
         await secondStarted.Task.WaitAsync(TimeSpan.FromSeconds(30), cancellationToken);
         await host.StopAsync(cancellationToken);
     }
@@ -259,10 +256,12 @@ public sealed class CollectReleasesRetryTests(PostgresFixture postgres)
                     {
                         throw new HttpRequestException("Network error");
                     }
+
                     if (failureType == 2)
                     {
                         throw new TaskCanceledException("Timeout");
                     }
+
                     return Result.Fail<BeatportReleaseDto?>(Result.TooManyRequests("Rate limited").Errors);
                 }
 
@@ -278,14 +277,18 @@ public sealed class CollectReleasesRetryTests(PostgresFixture postgres)
 
         await using var scope = host.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<CollectorDbContext>();
-        var subscription = await db.Subscriptions.SingleAsync(value =>
-            db.Feeds.Any(feed => feed.Subscriptions.Any(link => link.SubscriptionId == value.Id)), cancellationToken);
+        var subscription = await db.Subscriptions.SingleAsync(
+            value =>
+            db.Feeds.Any(feed => feed.Subscriptions.Any(link => link.SubscriptionId == value.Id)),
+            cancellationToken);
         Assert.Equal(new DateOnly(2026, 11, 12), subscription.RefreshedAt);
         Assert.Equal(2, await db.Releases.CountAsync(cancellationToken));
         Assert.Equal(2, host.Services.GetRequiredService<CommittedEvents>().Events.OfType<ReleaseCollected>().Count());
         Assert.Equal(2, secondReleaseRequests);
-        client.Verify(value => value.SearchForIdsAsync<BeatportReleaseDto>(
-            It.IsAny<IReadOnlyDictionary<string, string?>>(), It.IsAny<CancellationToken>()), Times.Exactly(2));
+        client.Verify(
+            value => value.SearchForIdsAsync<BeatportReleaseDto>(
+            It.IsAny<IReadOnlyDictionary<string, string?>>(), It.IsAny<CancellationToken>()),
+            Times.Exactly(2));
     }
 
     [Fact]
@@ -370,12 +373,19 @@ public sealed class CollectReleasesRetryTests(PostgresFixture postgres)
                         options.Policies.UseDurableLocalQueues();
                         queue.UseDurableInbox();
                     }
+
                     options.OnException<HttpRequestException>().RetryWithCooldown(
-                        TimeSpan.FromMilliseconds(10), TimeSpan.FromMilliseconds(10), TimeSpan.FromMilliseconds(10),
-                        TimeSpan.FromMilliseconds(10), TimeSpan.FromMilliseconds(10));
+                        TimeSpan.FromMilliseconds(10),
+                        TimeSpan.FromMilliseconds(10),
+                        TimeSpan.FromMilliseconds(10),
+                        TimeSpan.FromMilliseconds(10),
+                        TimeSpan.FromMilliseconds(10));
                     options.OnException<RetryableException>().RetryWithCooldown(
-                        TimeSpan.FromMilliseconds(10), TimeSpan.FromMilliseconds(10), TimeSpan.FromMilliseconds(10),
-                        TimeSpan.FromMilliseconds(10), TimeSpan.FromMilliseconds(10));
+                        TimeSpan.FromMilliseconds(10),
+                        TimeSpan.FromMilliseconds(10),
+                        TimeSpan.FromMilliseconds(10),
+                        TimeSpan.FromMilliseconds(10),
+                        TimeSpan.FromMilliseconds(10));
                 });
                 if (connectionString is not null)
                 {
@@ -388,6 +398,7 @@ public sealed class CollectReleasesRetryTests(PostgresFixture postgres)
             await using var scope = host.Services.CreateAsyncScope();
             await scope.ServiceProvider.GetRequiredService<CollectorDbContext>().Database.EnsureCreatedAsync();
         }
+
         await host.StartAsync();
         return host;
     }
@@ -396,21 +407,32 @@ public sealed class CollectReleasesRetryTests(PostgresFixture postgres)
     {
         await using var scope = services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<CollectorDbContext>();
-        var subscription = Subscription.Create(SubscriptionId.Create(Guid.NewGuid()), DateTimeOffset.UtcNow,
-            SubscriptionType.Artist, BeatportId.Create(42));
+        var subscription = Subscription.Create(
+            SubscriptionId.Create(Guid.NewGuid()),
+            DateTimeOffset.UtcNow,
+            SubscriptionType.Artist,
+            BeatportId.Create(42));
         AddFeed(db, subscription.Id);
         subscription.MarkRefreshed(new DateOnly(2026, 11, 1));
         db.Subscriptions.Add(subscription);
         if (includeSecondSubscription)
         {
-            var secondSubscription = Subscription.Create(SubscriptionId.Create(Guid.NewGuid()), DateTimeOffset.UtcNow,
-                SubscriptionType.Artist, BeatportId.Create(43));
+            var secondSubscription = Subscription.Create(
+                SubscriptionId.Create(Guid.NewGuid()),
+                DateTimeOffset.UtcNow,
+                SubscriptionType.Artist,
+                BeatportId.Create(43));
             AddFeed(db, secondSubscription.Id);
             secondSubscription.MarkRefreshed(new DateOnly(2026, 11, 2));
             db.Subscriptions.Add(secondSubscription);
         }
-        db.Subscriptions.Add(Subscription.Create(SubscriptionId.Create(Guid.NewGuid()), DateTimeOffset.UtcNow,
-            SubscriptionType.Label, BeatportId.Create(10)));
+
+        db.Subscriptions.Add(
+            Subscription.Create(
+                SubscriptionId.Create(Guid.NewGuid()),
+                DateTimeOffset.UtcNow,
+                SubscriptionType.Label,
+                BeatportId.Create(10)));
         await db.SaveChangesAsync(cancellationToken);
     }
 
@@ -431,9 +453,19 @@ public sealed class CollectReleasesRetryTests(PostgresFixture postgres)
     }
 
     private static BeatportReleaseDto CreateRelease(int id) =>
-        new(id, $"release-{id}", [], [], new BeatportReleaseLabelDto(10, "label"), "catalog",
-            "release", null, new DateOnly(2026, 11, 12), new DateOnly(2026, 11, 12),
-            new BeatportImageDto(new Uri("https://example.com/image")), 1,
+        new(
+            id,
+            $"release-{id}",
+            [],
+            [],
+            new BeatportReleaseLabelDto(10, "label"),
+            "catalog",
+            "release",
+            null,
+            new DateOnly(2026, 11, 12),
+            new DateOnly(2026, 11, 12),
+            new BeatportImageDto(new Uri("https://example.com/image")),
+            1,
             [new Uri($"https://api.beatport.com/v4/catalog/tracks/{100 + id}/")]);
 
     private static Mock<IBeatportClient> CreateClientWithTracks()
@@ -442,8 +474,16 @@ public sealed class CollectReleasesRetryTests(PostgresFixture postgres)
         client.Setup(value => value.GetAsync<BeatportTrackDto>(It.IsAny<int>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((int id, CancellationToken _) =>
                 Result.Ok<BeatportTrackDto?>(new BeatportTrackDto(
-                    id, $"track-{id}", 1, "Track", "Original Mix", 120_000,
-                    new Uri("https://example.com/sample"), new BeatportGenreDto(5, "house", "House"), [], [])));
+                    id,
+                    $"track-{id}",
+                    1,
+                    "Track",
+                    "Original Mix",
+                    120_000,
+                    new Uri("https://example.com/sample"),
+                    new BeatportGenreDto(5, "house", "House"),
+                    [],
+                    [])));
         return client;
     }
 
@@ -458,7 +498,7 @@ public sealed class CollectReleasesRetryTests(PostgresFixture postgres)
         public string ConnectionString => new NpgsqlConnectionStringBuilder(adminConnectionString)
         {
             Database = $"collector_test_{databaseId:N}",
-            Pooling = false
+            Pooling = false,
         }.ConnectionString;
 
         [SuppressMessage("Security", "CA2100", Justification = "The database identifier is generated from a GUID and cannot be parameterized.")]
@@ -490,28 +530,35 @@ public sealed class CollectReleasesRetryTests(PostgresFixture postgres)
 
     private sealed class SubscriptionCreationRace
     {
-        public int Attempts;
-        public int Saves;
+        private int _attempts;
+        private int _saves;
+
+        public int Attempts => Volatile.Read(ref _attempts);
         public TaskCompletionSource BothStarted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public TaskCompletionSource Completed { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public int RecordAttempt() => Interlocked.Increment(ref _attempts);
+
+        public int RecordSave() => Interlocked.Increment(ref _saves);
     }
 
     private sealed class CoordinatedUnitOfWork(CollectorDbContext db, SubscriptionCreationRace race) : IUnitOfWork
     {
         public async Task SaveChangesAsync(CancellationToken cancellationToken = default)
         {
-            var attempt = Interlocked.Increment(ref race.Attempts);
+            var attempt = race.RecordAttempt();
             if (attempt <= 2)
             {
                 if (attempt == 2)
                 {
                     race.BothStarted.TrySetResult();
                 }
+
                 await race.BothStarted.Task.WaitAsync(cancellationToken);
             }
 
             await db.SaveChangesAsync(cancellationToken);
-            if (Interlocked.Increment(ref race.Saves) == 2)
+            if (race.RecordSave() == 2)
             {
                 race.Completed.TrySetResult();
             }
@@ -537,8 +584,17 @@ public sealed class CollectReleasesRetryTests(PostgresFixture postgres)
             {
                 committedEvents.Events.Add(integrationEvent);
             }
+
             _pendingEvents.Clear();
             committedEvents.Completed.TrySetResult();
         }
+    }
+
+    private sealed class ObserveHandlerChainsPolicy : IHandlerPolicy
+    {
+        public IReadOnlyList<HandlerChain> Chains { get; private set; } = [];
+
+        public void Apply(IReadOnlyList<HandlerChain> chains, GenerationRules rules, IServiceContainer container) =>
+            Chains = chains;
     }
 }

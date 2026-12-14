@@ -25,7 +25,7 @@ public sealed class RssFeedOptionsTests
         }).Build();
         var services = new ServiceCollection();
         services.ConfigureBeatport2RssOptions<RssFeedOptions>(configuration);
-        using var provider = services.BuildServiceProvider();
+        await using var provider = services.BuildServiceProvider();
         var validator = provider.GetRequiredService<IAsyncStartupValidator>();
         var cancellationToken = TestContext.Current.CancellationToken;
 

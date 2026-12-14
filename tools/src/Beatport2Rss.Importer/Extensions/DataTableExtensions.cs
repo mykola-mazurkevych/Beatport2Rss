@@ -27,7 +27,7 @@ internal static class DataTableExtensions
                         var name = parameter.Name ?? throw new InvalidOperationException("Constructor parameter has no name.");
                         var value = dataRow[name];
                         return value is DBNull ? null : value;
-                    })
+                    }),
             ]);
     }
 }

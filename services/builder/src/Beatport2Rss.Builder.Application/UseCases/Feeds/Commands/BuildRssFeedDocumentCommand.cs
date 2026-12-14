@@ -43,7 +43,7 @@ public sealed class BuildRssFeedDocumentCommandHandler(
             .SelectMany<Release, SubscriptionId>(release =>
             [
                 release.LabelId,
-                .. release.Artists.Select(releaseArtist => releaseArtist.ArtistId)
+                .. release.Artists.Select(releaseArtist => releaseArtist.ArtistId),
             ]));
         subscriptionIds.UnionWith(releases
             .SelectMany(release => release.Tracks)
