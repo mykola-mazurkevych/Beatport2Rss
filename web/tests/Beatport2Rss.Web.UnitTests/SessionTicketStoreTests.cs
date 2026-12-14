@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using System.Security.Claims;
 using System.Text;
 using System.Text.Json;
@@ -25,7 +24,8 @@ public sealed class SessionTicketStoreTests
         var clock = new TestClock();
         var cache = new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions()));
         using var handler = new RefreshHandler(HttpStatusCode.OK);
-        using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.example.test") };
+        using var http = new HttpClient(handler);
+        http.BaseAddress = new Uri("https://api.example.test");
         using var store = new SessionTicketStore(cache, new EphemeralDataProtectionProvider(), new SessionClient(http), clock);
         var properties = new AuthenticationProperties { ExpiresUtc = clock.UtcNow.AddHours(2) };
         store.SetTokens(properties, new SessionTokens("old-access", "old-refresh", 600));
@@ -45,7 +45,8 @@ public sealed class SessionTicketStoreTests
         var clock = new TestClock();
         var cache = new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions()));
         using var handler = new RefreshHandler(status);
-        using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.example.test") };
+        using var http = new HttpClient(handler);
+        http.BaseAddress = new Uri("https://api.example.test");
         using var store = new SessionTicketStore(cache, new EphemeralDataProtectionProvider(), new SessionClient(http), clock);
         var properties = new AuthenticationProperties { ExpiresUtc = clock.UtcNow.AddHours(2) };
         store.SetTokens(properties, new SessionTokens("old-access", "old-refresh", 600));
@@ -87,7 +88,8 @@ public sealed class SessionTicketStoreTests
         var cache = new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions()));
         using var handler = new RefreshHandler(HttpStatusCode.OK) { LoseFirstResponse = loseResponse };
         handler.Release.SetResult();
-        using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.example.test") };
+        using var http = new HttpClient(handler);
+        http.BaseAddress = new Uri("https://api.example.test");
         using var store = new SessionTicketStore(cache, new EphemeralDataProtectionProvider(), new SessionClient(http), clock);
         var properties = new AuthenticationProperties { ExpiresUtc = clock.UtcNow.AddHours(2) };
         store.SetTokens(properties, new SessionTokens("old-access", "old-refresh", 600));
@@ -122,10 +124,11 @@ public sealed class SessionTicketStoreTests
 
     private sealed class RefreshHandler(HttpStatusCode status) : HttpMessageHandler
     {
+        private Guid? _rotationId;
+
         public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public int Count { get; private set; }
         public bool LoseFirstResponse { get; init; }
-        private Guid? _rotationId;
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
@@ -146,7 +149,7 @@ public sealed class SessionTicketStoreTests
             await Release.Task.WaitAsync(cancellationToken);
             return new HttpResponseMessage(status)
             {
-                Content = JsonContent.Create(new { accessToken = "new-access", refreshToken = "new-refresh", expiresIn = 600 })
+                Content = JsonContent.Create(new { accessToken = "new-access", refreshToken = "new-refresh", expiresIn = 600 }),
             };
         }
     }

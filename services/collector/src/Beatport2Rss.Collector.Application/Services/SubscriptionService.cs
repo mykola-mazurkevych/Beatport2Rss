@@ -35,7 +35,7 @@ internal sealed class SubscriptionService(
         {
             SubscriptionType.Artist => await GetArtistSubscriptionAsync(beatportId.Value, cancellationToken),
             SubscriptionType.Label => await GetLabelSubscriptionAsync(beatportId.Value, cancellationToken),
-            _ => Result.Unprocessable($"Subscription type '{subscriptionType}' is not supported")
+            _ => Result.Unprocessable($"Subscription type '{subscriptionType}' is not supported"),
         };
 
         if (beatportSubscriptionResult.IsFailed)
@@ -52,7 +52,7 @@ internal sealed class SubscriptionService(
                     beatportSubscription.Type,
                     beatportId),
                 cancellationToken);
-        
+
         var subscriptionCreated = new SubscriptionCreated(
             Id: Guid.CreateVersion7(),
             OccurredAt: clock.UtcNow,
@@ -83,7 +83,7 @@ internal sealed class SubscriptionService(
                 artistResult.Value.Name,
                 artistResult.Value.Image.Uri,
                 artistResult.Value.Website,
-                artistResult.Value.Bio)
+                artistResult.Value.Bio),
         };
     }
 
@@ -101,7 +101,7 @@ internal sealed class SubscriptionService(
                 labelResult.Value.Name,
                 labelResult.Value.Image.Uri,
                 Website: null,
-                Bio: null)
+                Bio: null),
         };
     }
 

@@ -1,6 +1,5 @@
 ﻿using Beatport2Rss.Api.Jobs.Jobs;
 
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 using Quartz;
@@ -11,7 +10,7 @@ public static class ServiceCollectionExtensions
 {
     extension(IServiceCollection services)
     {
-        public IServiceCollection AddJobs(IConfiguration configuration) =>
+        public IServiceCollection AddJobs() =>
             services
                 .AddQuartz(configurator =>
                 {

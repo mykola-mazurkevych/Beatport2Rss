@@ -32,7 +32,7 @@ Func<IServiceCollection, IConfigurationRoot, IServiceCollection> addMigrator = s
     ServiceName.Api => Beatport2Rss.Api.Infrastructure.ServiceCollectionExtensions.AddMigrator,
     ServiceName.Builder => Beatport2Rss.Builder.Infrastructure.ServiceCollectionExtensions.AddMigrator,
     ServiceName.Collector => Beatport2Rss.Collector.Infrastructure.ServiceCollectionExtensions.AddMigrator,
-    _ => throw new NotSupportedException($"Service {serviceName} is not supported")
+    _ => throw new NotSupportedException($"Service {serviceName} is not supported"),
 };
 
 var serviceProvider = addMigrator(serviceCollection, configurationRoot)

@@ -46,8 +46,10 @@ public sealed class RssFeedDocumentContentGeneratorTests
         fixture.Feed.AddSubscription(label.Id);
         var release = fixture.CreateRelease(label.Id,
             [Ref(artist), Ref(guest), Ref(remixer, ArtistType.Remixer)],
-            [fixture.CreateTrack(2, [Ref(artist), Ref(guest), Ref(remixer, ArtistType.Remixer)], TimeSpan.FromMinutes(65)),
-             fixture.CreateTrack(1, [Ref(artist)], TimeSpan.FromMinutes(5) + TimeSpan.FromSeconds(7))]);
+            [
+                fixture.CreateTrack(2, [Ref(artist), Ref(guest), Ref(remixer, ArtistType.Remixer)], TimeSpan.FromMinutes(65)),
+                fixture.CreateTrack(1, [Ref(artist)], TimeSpan.FromMinutes(5) + TimeSpan.FromSeconds(7)),
+            ]);
 
         var content = await fixture.Generator.GenerateAsync(
             fixture.Feed, [release], fixture.Subscriptions, fixture.Tags, TestContext.Current.CancellationToken);
@@ -101,9 +103,13 @@ public sealed class RssFeedDocumentContentGeneratorTests
         var other = fixture.AddSubscription("Alpha", SubscriptionType.Artist);
         var remixer = fixture.AddSubscription("Beta", SubscriptionType.Artist, fixture.AddTag("Remix").Id);
         var label = fixture.AddSubscription("Label", SubscriptionType.Label);
-        var release = fixture.CreateRelease(label.Id, [Ref(artist), Ref(other)],
-            [fixture.CreateTrack(2, [Ref(other), Ref(artist)]),
-             fixture.CreateTrack(1, [Ref(other, ArtistType.Remixer), Ref(artist), Ref(other), Ref(remixer, ArtistType.Remixer)])]);
+        var release = fixture.CreateRelease(
+            label.Id,
+            [Ref(artist), Ref(other)],
+            [
+                fixture.CreateTrack(2, [Ref(other), Ref(artist)]),
+                fixture.CreateTrack(1, [Ref(other, ArtistType.Remixer), Ref(artist), Ref(other), Ref(remixer, ArtistType.Remixer)]),
+            ]);
 
         var item = await ItemAsync(fixture, release);
 
@@ -119,7 +125,9 @@ public sealed class RssFeedDocumentContentGeneratorTests
         var first = fixture.AddSubscription("First", SubscriptionType.Artist);
         var second = fixture.AddSubscription("Second", SubscriptionType.Artist);
         var label = fixture.AddSubscription("Label", SubscriptionType.Label);
-        var release = fixture.CreateRelease(label.Id, [Ref(first), Ref(second)],
+        var release = fixture.CreateRelease(
+            label.Id,
+            [Ref(first), Ref(second)],
             [fixture.CreateTrack(1, [Ref(first)]), fixture.CreateTrack(2, [Ref(second)])]);
 
         var item = await ItemAsync(fixture, release);
@@ -138,7 +146,9 @@ public sealed class RssFeedDocumentContentGeneratorTests
         var fixture = new Fixture();
         var artist = fixture.AddSubscription("Artist", SubscriptionType.Artist);
         var label = fixture.AddSubscription("Label", SubscriptionType.Label);
-        var release = fixture.CreateRelease(label.Id, [Ref(artist)],
+        var release = fixture.CreateRelease(
+            label.Id,
+            [Ref(artist)],
             [fixture.CreateTrack(1, [Ref(artist)]), fixture.CreateTrack(2, [Ref(artist, ArtistType.Remixer)])]);
 
         var item = await ItemAsync(fixture, release);
@@ -177,8 +187,12 @@ public sealed class RssFeedDocumentContentGeneratorTests
     {
         var fixture = new Fixture();
         var label = fixture.AddSubscription("Label", SubscriptionType.Label);
-        var release = fixture.CreateRelease(label.Id, [], [fixture.CreateTrack(1, [])],
-            new Uri(beatportAddress, UriKind.RelativeOrAbsolute), new Uri(imageAddress));
+        var release = fixture.CreateRelease(
+            label.Id,
+            [],
+            [fixture.CreateTrack(1, [])],
+            new Uri(beatportAddress, UriKind.RelativeOrAbsolute),
+            new Uri(imageAddress));
 
         var item = await ItemAsync(fixture, release);
 
@@ -220,13 +234,18 @@ public sealed class RssFeedDocumentContentGeneratorTests
     {
         var fixture = new Fixture();
         var visible = fixture.AddTag("Visible");
-        var excluded = Tag.Create(TagId.Create(Guid.NewGuid()), Now,
-            UserId.Create(Guid.NewGuid()), TagName.Create("Other user's tag"));
+        var excluded = Tag.Create(
+            TagId.Create(Guid.NewGuid()),
+            Now,
+            UserId.Create(Guid.NewGuid()),
+            TagName.Create("Other user's tag"));
         fixture.Tags.Add(excluded);
         var missingTagId = TagId.Create(Guid.NewGuid());
         var artist = fixture.AddSubscription("Artist", SubscriptionType.Artist, excluded.Id, visible.Id);
         var label = fixture.AddSubscription("Label", SubscriptionType.Label, excluded.Id, missingTagId);
-        var release = fixture.CreateRelease(label.Id, [Ref(artist)],
+        var release = fixture.CreateRelease(
+            label.Id,
+            [Ref(artist)],
             [fixture.CreateTrack(1, [Ref(artist)])]);
 
         var html = (await ItemAsync(fixture, release)).Element("description")!.Value;
@@ -252,9 +271,15 @@ public sealed class RssFeedDocumentContentGeneratorTests
         public RssFeedDocumentContentGenerator Generator { get; } =
             new(Options.Create(new RssFeedOptions { Website = Website }), new TemplateLoader());
 
-        public Feed Feed { get; } = Feed.Create(FeedId.Create(Guid.NewGuid()), Now,
-            UserId.Create(Guid.NewGuid()), FeedName.Create("My feed"), Slug.Create("my-feed"),
-            AuthorName.Create("Author"), "Beatport releases feed built by Author", FeedStatus.Active);
+        public Feed Feed { get; } = Feed.Create(
+            FeedId.Create(Guid.NewGuid()),
+            Now,
+            UserId.Create(Guid.NewGuid()),
+            FeedName.Create("My feed"),
+            Slug.Create("my-feed"),
+            AuthorName.Create("Author"),
+            "Beatport releases feed built by Author",
+            FeedStatus.Active);
 
         public List<Subscription> Subscriptions { get; } = [];
         public List<Tag> Tags { get; } = [];
@@ -268,8 +293,12 @@ public sealed class RssFeedDocumentContentGeneratorTests
 
         public Subscription AddSubscription(string name, SubscriptionType type, params TagId[] tags)
         {
-            var subscription = Subscription.Create(SubscriptionId.Create(Guid.NewGuid()), Now,
-                type, SubscriptionName.Create(name), BeatportId.Create(Subscriptions.Count + 1));
+            var subscription = Subscription.Create(
+                SubscriptionId.Create(Guid.NewGuid()),
+                Now,
+                type,
+                SubscriptionName.Create(name),
+                BeatportId.Create(Subscriptions.Count + 1));
             foreach (var tagId in tags)
             {
                 subscription.AddTag(tagId);
@@ -282,9 +311,16 @@ public sealed class RssFeedDocumentContentGeneratorTests
         public Track CreateTrack(int number, IReadOnlyCollection<(SubscriptionId ArtistId, ArtistType Type)> artists, TimeSpan? length = null)
         {
             var trackId = TrackId.Create(Guid.NewGuid());
-            return Track.Create(trackId, Now, _releaseId, number, TrackName.Create($"Track <{number}>"),
-                MixName.Create("Original Mix"), length ?? TimeSpan.FromMinutes(5),
-                new Uri("https://example.com/sample.mp3"), GenreId.Create(Guid.NewGuid()),
+            return Track.Create(
+                trackId,
+                Now,
+                _releaseId,
+                number,
+                TrackName.Create($"Track <{number}>"),
+                MixName.Create("Original Mix"),
+                length ?? TimeSpan.FromMinutes(5),
+                new Uri("https://example.com/sample.mp3"),
+                GenreId.Create(Guid.NewGuid()),
                 artists.Select(artist => TrackArtist.Create(trackId, artist.ArtistId, artist.Type)));
         }
 
@@ -294,10 +330,20 @@ public sealed class RssFeedDocumentContentGeneratorTests
             IReadOnlyCollection<Track> tracks,
             Uri? beatportUri = null,
             Uri? imageUri = null) =>
-            Release.Create(_releaseId, Now, BeatportId.Create(1), BeatportSlug.Create("test"),
+            Release.Create(
+                _releaseId,
+                Now,
+                BeatportId.Create(1),
+                BeatportSlug.Create("test"),
                 beatportUri ?? new Uri("https://www.beatport.com/release/test/1"),
-                ReleaseName.Create("Release & Song"), new DateOnly(2026, 12, 3), labelId,
-                CatalogNumber.Create("CAT01"), imageUri ?? new Uri("https://example.com/image.jpg"),
-                tracks.Count, null, artists.Select(artist => ReleaseArtist.Create(_releaseId, artist.ArtistId, artist.Type)), tracks);
+                ReleaseName.Create("Release & Song"),
+                new DateOnly(2026, 12, 3),
+                labelId,
+                CatalogNumber.Create("CAT01"),
+                imageUri ?? new Uri("https://example.com/image.jpg"),
+                tracks.Count,
+                null,
+                artists.Select(artist => ReleaseArtist.Create(_releaseId, artist.ArtistId, artist.Type)),
+                tracks);
     }
 }

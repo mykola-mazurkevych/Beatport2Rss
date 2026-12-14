@@ -6,7 +6,7 @@ namespace Beatport2Rss.Api.Infrastructure.Services.Health;
 
 internal sealed class DatabaseHealthCheck(ApiDbContext dbContext) : IHealthCheck
 {
-    public async Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context, CancellationToken cancellationToken = new CancellationToken())
+    public async Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context, CancellationToken cancellationToken = default)
     {
         var canConnect = await dbContext.Database.CanConnectAsync(cancellationToken);
 

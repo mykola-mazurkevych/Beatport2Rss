@@ -1,16 +1,14 @@
 using Beatport2Rss.Api.Application.Interfaces.Persistence.Repositories;
 using Beatport2Rss.Api.Application.Interfaces.Services.Security;
 using Beatport2Rss.Api.Application.UseCases.Users.Commands;
-using Beatport2Rss.Api.Domain.Users;
 using Beatport2Rss.Api.Domain.UserPlans;
+using Beatport2Rss.Api.Domain.Users;
 using Beatport2Rss.Common.Domain.Common;
 using Beatport2Rss.Common.EntityFrameworkCore.Persistence.Interfaces;
 using Beatport2Rss.Common.IntegrationEvents;
 using Beatport2Rss.Common.IntegrationEvents.Users;
 using Beatport2Rss.Common.Miscellaneous.Interfaces;
-
 using Moq;
-
 using Xunit;
 
 namespace Beatport2Rss.Api.Application.UnitTests.UseCases.Users.Commands;

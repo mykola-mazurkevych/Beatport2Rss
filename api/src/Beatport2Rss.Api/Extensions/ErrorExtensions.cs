@@ -20,21 +20,8 @@ internal static class ErrorExtensions
                 ValidationError validation => validation.ToAspNetCoreResult(context),
                 UnauthorizedError unauthorized => unauthorized.ToAspNetCoreResult(context),
                 UnprocessableError unprocessable => unprocessable.ToAspNetCoreResult(context),
-                _ => UnhandledError(error, context)
+                _ => UnhandledError(error, context),
             };
-    }
-
-    private static IResult UnhandledError(IError error, HttpContext context)
-    {
-        var logger = context.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(ErrorExtensions).FullName!);
-        ErrorMappingLogger.UnhandledError(logger, error.GetType().FullName ?? error.GetType().Name, context.TraceIdentifier);
-        return Results.Problem(
-            detail: "Unhandled error",
-            instance: context.Request.Path,
-            statusCode: (int)HttpStatusCode.InternalServerError,
-            title: "Internal Server Error",
-            type: "https://datatracker.ietf.org/doc/html/rfc9110#status.500",
-            extensions: new Dictionary<string, object?> { { ResponseExtensionNames.TraceId, context.TraceIdentifier } });
     }
 
     extension(UnprocessableError unprocessable)
@@ -108,6 +95,19 @@ internal static class ErrorExtensions
                 title: "Bad Request",
                 type: "https://datatracker.ietf.org/doc/html/rfc9110#status.400",
                 extensions: new Dictionary<string, object?> { { ResponseExtensionNames.TraceId, context.TraceIdentifier } });
+    }
+
+    private static IResult UnhandledError(IError error, HttpContext context)
+    {
+        var logger = context.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(ErrorExtensions).FullName!);
+        ErrorMappingLogger.UnhandledError(logger, error.GetType().FullName ?? error.GetType().Name, context.TraceIdentifier);
+        return Results.Problem(
+            detail: "Unhandled error",
+            instance: context.Request.Path,
+            statusCode: (int)HttpStatusCode.InternalServerError,
+            title: "Internal Server Error",
+            type: "https://datatracker.ietf.org/doc/html/rfc9110#status.500",
+            extensions: new Dictionary<string, object?> { { ResponseExtensionNames.TraceId, context.TraceIdentifier } });
     }
 }
 

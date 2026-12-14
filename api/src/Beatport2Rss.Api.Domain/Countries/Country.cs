@@ -25,5 +25,4 @@ public sealed class Country :
             CreatedAt = createdAt,
             Name = name,
         };
-
 }

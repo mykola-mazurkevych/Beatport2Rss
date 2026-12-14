@@ -33,7 +33,7 @@ internal sealed class BeatportAccessTokenInterceptor(
             ExecutablePath = executablePath,
             Headless = headless,
             Browser = SupportedBrowser.Chrome,
-            Args = ["--no-sandbox", "--disable-setuid-sandbox", "--disable-dev-shm-usage"]
+            Args = ["--no-sandbox", "--disable-setuid-sandbox", "--disable-dev-shm-usage"],
         };
         await using var browser = await Puppeteer.LaunchAsync(launchOptions);
 
@@ -86,6 +86,8 @@ internal sealed class BeatportAccessTokenInterceptor(
             : (accessToken, expiresIn);
     }
 }
+
+#pragma warning disable SA1204 // Static elements should appear before instance elements
 
 internal static partial class BeatportAccessTokenInterceptorLogMessages
 {

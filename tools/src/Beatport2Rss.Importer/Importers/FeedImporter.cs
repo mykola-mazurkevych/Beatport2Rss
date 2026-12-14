@@ -15,7 +15,7 @@ internal sealed class FeedImporter(IServiceScopeFactory scopeFactory) :
     {
         var feedModels = await LoadLegacyDataAsync<FeedModel>(
             context.LegacyDatabaseConnectionString,
-            commandText: 
+            commandText:
             """
             SELECT
                 F.Name,

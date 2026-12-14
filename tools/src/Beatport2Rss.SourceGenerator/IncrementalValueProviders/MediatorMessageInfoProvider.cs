@@ -28,7 +28,7 @@ internal static class MediatorMessageInfoProvider
                     {
                         return new MessageInfo(
                             recordSymbol.Name,
-                            Namespace:recordSymbol.ContainingNamespace.ToDisplayString(),
+                            Namespace: recordSymbol.ContainingNamespace.ToDisplayString(),
                             Interfaces: new EquatableArray<NamedTypeInfo>([.. recordSymbol.Interfaces.Select(NamedTypeInfo.Create)]));
                     }
                 }

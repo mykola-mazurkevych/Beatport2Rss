@@ -56,7 +56,7 @@ public sealed class CreateSubscriptionCommandTests
             new TransientHttpError("Unavailable", HttpStatusCode.ServiceUnavailable),
             new RequestTimeoutError("Timeout"),
             new TooManyRequestsError("Rate limited"),
-            new NotFoundError("Missing")
+            new NotFoundError("Missing"),
         };
         var cancellationToken = TestContext.Current.CancellationToken;
         var service = new StubSubscriptionService((_, _, _) => Task.FromResult(Result.Fail(errors[errorIndex])));

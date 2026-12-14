@@ -27,9 +27,16 @@ public sealed class EmailConfirmedHandlerTests
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         var message = new EmailConfirmed(Guid.NewGuid(), DateTimeOffset.UtcNow, Guid.NewGuid(), "User@example.test");
-        var user = User.Create(UserId.Create(message.UserId), message.OccurredAt,
-            EmailAddress.Create(message.EmailAddress), PasswordHash.Create("hash"),
-            null, null, UserStatus.Pending, null, UserPlanIds.Demo);
+        var user = User.Create(
+            UserId.Create(message.UserId),
+            message.OccurredAt,
+            EmailAddress.Create(message.EmailAddress),
+            PasswordHash.Create("hash"),
+            null,
+            null,
+            UserStatus.Pending,
+            null,
+            UserPlanIds.Demo);
         var repository = new Mock<IUserCommandRepository>(MockBehavior.Strict);
         repository.Setup(value => value.FindAsync(UserId.Create(message.UserId), cancellationToken)).ReturnsAsync(user);
         var unitOfWork = new Mock<IUnitOfWork>(MockBehavior.Strict);
@@ -45,9 +52,13 @@ public sealed class EmailConfirmedHandlerTests
         repository.VerifyNoOtherCalls();
         Assert.Equal(UserStatus.Active, user.Status);
         unitOfWork.Verify(value => value.SaveChangesAsync(cancellationToken), Times.Once);
-        mediator.Verify(value => value.Send(It.Is<UpdateUserStatusCommand>(command =>
-            command.UserId == user.Id && command.IsActive &&
-            command.EmailAddress == message.EmailAddress), cancellationToken), Times.Once);
+        mediator.Verify(
+            value => value.Send(
+                It.Is<UpdateUserStatusCommand>(command =>
+                    command.UserId == user.Id && command.IsActive &&
+                    command.EmailAddress == message.EmailAddress),
+                cancellationToken),
+            Times.Once);
     }
 
     [Theory]
@@ -62,9 +73,16 @@ public sealed class EmailConfirmedHandlerTests
         var cancellationToken = TestContext.Current.CancellationToken;
         var message = new EmailConfirmed(Guid.NewGuid(), DateTimeOffset.UtcNow, Guid.NewGuid(), "user@example.test");
         var user = userExists
-            ? User.Create(UserId.Create(message.UserId), message.OccurredAt,
-                EmailAddress.Create(currentEmail), PasswordHash.Create("hash"),
-                null, null, status, null, UserPlanIds.Demo)
+            ? User.Create(
+                UserId.Create(message.UserId),
+                message.OccurredAt,
+                EmailAddress.Create(currentEmail),
+                PasswordHash.Create("hash"),
+                null,
+                null,
+                status,
+                null,
+                UserPlanIds.Demo)
             : null;
         var repository = new Mock<IUserCommandRepository>(MockBehavior.Strict);
         repository.Setup(value => value.FindAsync(UserId.Create(message.UserId), cancellationToken)).ReturnsAsync(user);
@@ -90,7 +108,8 @@ public sealed class EmailConfirmedHandlerTests
 
         await EmailConfirmedHandler.Handle(
             new EmailConfirmed(Guid.NewGuid(), DateTimeOffset.UtcNow, Guid.NewGuid(), "user@example.test"),
-            mediator.Object, cancellationToken);
+            mediator.Object,
+            cancellationToken);
 
         mediator.Verify(value => value.Send(It.IsAny<UpdateUserStatusCommand>(), cancellationToken), Times.Once);
     }
@@ -106,7 +125,8 @@ public sealed class EmailConfirmedHandlerTests
 
         var thrown = await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => EmailConfirmedHandler.Handle(
             new EmailConfirmed(Guid.NewGuid(), DateTimeOffset.UtcNow, Guid.NewGuid(), "user@example.test"),
-            mediator.Object, cancellationToken));
+            mediator.Object,
+            cancellationToken));
 
         Assert.Same(failure, thrown);
     }

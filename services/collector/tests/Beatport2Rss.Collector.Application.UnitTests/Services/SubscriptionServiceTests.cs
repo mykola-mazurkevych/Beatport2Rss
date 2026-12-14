@@ -119,7 +119,7 @@ public sealed class SubscriptionServiceTests
             new TransientHttpError("Unavailable", HttpStatusCode.ServiceUnavailable),
             new RequestTimeoutError("Timeout"),
             new TooManyRequestsError("Rate limited"),
-            new NotFoundError("Missing")
+            new NotFoundError("Missing"),
         };
         var client = new Mock<IBeatportClient>(MockBehavior.Strict);
         client.Setup(value => value.GetAsync<BeatportArtistDto>(42, cancellationToken)).ReturnsAsync(Result.Fail<BeatportArtistDto?>(errors));

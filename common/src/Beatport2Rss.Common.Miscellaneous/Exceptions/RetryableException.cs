@@ -6,11 +6,13 @@ public sealed class RetryableException : Exception
     {
     }
 
-    public RetryableException(string? message) : base(message)
+    public RetryableException(string? message)
+        : base(message)
     {
     }
 
-    public RetryableException(string? message, Exception? innerException) : base(message, innerException)
+    public RetryableException(string? message, Exception? innerException)
+        : base(message, innerException)
     {
     }
 }

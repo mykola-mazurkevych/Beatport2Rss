@@ -97,7 +97,6 @@ public sealed class CollectReleasesCommandHandler(
 
             foreach (var releaseBeatportId in releaseBeatportIdsToCollect)
             {
-
                 var beatportReleaseResult = await beatportClient.GetAsync<BeatportReleaseDto>(releaseBeatportId.Value, cancellationToken);
                 if (beatportReleaseResult.IsFailed)
                 {
@@ -158,16 +157,17 @@ public sealed class CollectReleasesCommandHandler(
                     beatportRelease.Image.Uri,
                     beatportRelease.TracksCount,
                     [
-                        .. beatportTracks.Select(beatportTrack => new ReleaseCollectedTrack(
-                            beatportTrack.Id,
-                            beatportTrack.Number,
-                            beatportTrack.Name,
-                            beatportTrack.MixName,
-                            [.. beatportTrack.Artists.Select(artist => artist.Id)],
-                            [.. beatportTrack.Remixers.Select(remixer => remixer.Id)],
-                            Length: TimeSpan.FromMilliseconds(beatportTrack.LengthMilliseconds),
-                            beatportTrack.SampleUri,
-                            beatportTrack.Genre.Id))
+                        .. beatportTracks.Select(beatportTrack =>
+                            new ReleaseCollectedTrack(
+                                beatportTrack.Id,
+                                beatportTrack.Number,
+                                beatportTrack.Name,
+                                beatportTrack.MixName,
+                                [.. beatportTrack.Artists.Select(artist => artist.Id)],
+                                [.. beatportTrack.Remixers.Select(remixer => remixer.Id)],
+                                Length: TimeSpan.FromMilliseconds(beatportTrack.LengthMilliseconds),
+                                beatportTrack.SampleUri,
+                                beatportTrack.Genre.Id)),
                     ]);
                 await integrationEventOutbox.EnqueueAsync(releaseCollected, cancellationToken);
             }
@@ -189,7 +189,7 @@ public sealed class CollectReleasesCommandHandler(
         {
             SubscriptionType.Artist => "artist_id",
             SubscriptionType.Label => "label_id",
-            _ => throw new NotSupportedException($"Subscription type {subscription.Type} is not supported")
+            _ => throw new NotSupportedException($"Subscription type {subscription.Type} is not supported"),
         };
 
         var queryParameters = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase)
@@ -232,7 +232,7 @@ public sealed class CollectReleasesCommandHandler(
     {
         var subscriptions = new HashSet<(SubscriptionType Type, BeatportId BeatportId)>
         {
-            (SubscriptionType.Label, BeatportId.Create(beatportRelease.Label.Id))
+            (SubscriptionType.Label, BeatportId.Create(beatportRelease.Label.Id)),
         };
         subscriptions.UnionWith(beatportRelease.Artists.Select(artist => (SubscriptionType.Artist, BeatportId.Create(artist.Id))));
         subscriptions.UnionWith(beatportRelease.Remixers.Select(remixer => (SubscriptionType.Artist, BeatportId.Create(remixer.Id))));

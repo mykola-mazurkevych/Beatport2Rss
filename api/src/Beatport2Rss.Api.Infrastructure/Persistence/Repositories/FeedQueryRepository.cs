@@ -26,7 +26,7 @@ internal sealed class FeedQueryRepository(
                 Slug = feedQueryModel.Slug,
                 AuthorName = feedQueryModel.AuthorName,
                 IsActive = feedQueryModel.IsActive,
-                SubscriptionsCount = feedQueryModel.SubscriptionsCount
+                SubscriptionsCount = feedQueryModel.SubscriptionsCount,
             });
 
     public Task<bool> ExistsAsync(

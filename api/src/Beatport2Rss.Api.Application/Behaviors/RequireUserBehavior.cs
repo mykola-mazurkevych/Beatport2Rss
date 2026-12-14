@@ -13,12 +13,6 @@ using Mediator;
 
 namespace Beatport2Rss.Api.Application.Behaviors;
 
-file static class ErrorMessages
-{
-    public const string Forbidden = "The user is not active to perform this action.";
-    public const string NotSupported = "User status '{0}' is not supported.";
-}
-
 internal abstract class RequireUserBehavior<TMessage, TResult>(
     IUserQueryRepository userQueryRepository)
     where TMessage : IMessage, IRequireActiveUser
@@ -35,7 +29,7 @@ internal abstract class RequireUserBehavior<TMessage, TResult>(
         {
             UserStatus.Inactive => (TResult)Result.Forbidden(ErrorMessages.Forbidden),
             UserStatus.Pending or UserStatus.Active => await next(message, cancellationToken),
-            _ => throw new NotSupportedException(string.Format(CultureInfo.InvariantCulture, ErrorMessages.NotSupported, userStatusDetails.Status))
+            _ => throw new NotSupportedException(string.Format(CultureInfo.InvariantCulture, ErrorMessages.NotSupported, userStatusDetails.Status)),
         };
     }
 }
@@ -56,7 +50,15 @@ internal abstract class RequireUserBehavior<TMessage, TResult, TResponse>(
         {
             UserStatus.Inactive => (TResult)Result.Forbidden(ErrorMessages.Forbidden),
             UserStatus.Pending or UserStatus.Active => await next(message, cancellationToken),
-            _ => throw new NotSupportedException(string.Format(CultureInfo.InvariantCulture, ErrorMessages.NotSupported, userStatusDetails.Status))
+            _ => throw new NotSupportedException(string.Format(CultureInfo.InvariantCulture, ErrorMessages.NotSupported, userStatusDetails.Status)),
         };
     }
+}
+
+#pragma warning disable SA1204 // Static elements should appear before instance elements
+
+file static class ErrorMessages
+{
+    public const string Forbidden = "The user is not active to perform this action.";
+    public const string NotSupported = "User status '{0}' is not supported.";
 }

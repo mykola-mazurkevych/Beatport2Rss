@@ -27,7 +27,7 @@ public readonly record struct RefreshTokenHash :
     {
         unchecked
         {
-            return _value.Aggregate(17, (current, b) => current * 31 + b);
+            return _value.Aggregate(17, (current, b) => (current * 31) + b);
         }
     }
 }

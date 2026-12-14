@@ -1,3 +1,5 @@
+// ReSharper disable UnusedMember.Global
+
 using System.Net;
 
 using Beatport2Rss.Builder.Domain.Subscriptions;
@@ -13,5 +15,5 @@ internal sealed class EncodedSubscription(
 {
     public string Name => WebUtility.HtmlEncode(subscription.Name.Value);
 
-    public string Tags => subscription.FormatTags(tags); // TODO: rename FormatTags
+    public string Tags => subscription.GetTags(tags);
 }

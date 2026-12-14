@@ -8,11 +8,6 @@ using Mediator;
 
 namespace Beatport2Rss.Api.Application.Behaviors;
 
-file static class ErrorMessages
-{
-    public const string NotFound = "Feed with slug '{0}' was not found.";
-}
-
 internal abstract class RequireFeedBehavior<TMessage, TResult>(
     IFeedQueryRepository feedQueryRepository)
     where TMessage : IMessage, IRequireUser, IRequireFeed
@@ -47,4 +42,11 @@ internal abstract class RequireFeedBehavior<TMessage, TResult, TResponse>(
             ? await next(message, cancellationToken)
             : (TResult)Result.NotFound(ErrorMessages.NotFound, message.FeedSlug);
     }
+}
+
+#pragma warning disable SA1204 // Static elements should appear before instance elements
+
+file static class ErrorMessages
+{
+    public const string NotFound = "Feed with slug '{0}' was not found.";
 }

@@ -26,7 +26,7 @@ internal static class FeedEndpoints
                 .WithTags("Feeds");
 
             groupBuilder
-                .MapGet("", ListFeedsEndpointHandler.Handle)
+                .MapGet(string.Empty, ListFeedsEndpointHandler.Handle)
                 .WithName(FeedEndpointNames.List)
                 .WithDescription("List of feeds")
                 .WithSummary("List")
@@ -37,7 +37,7 @@ internal static class FeedEndpoints
                 .Produces<ProblemDetails>(StatusCodes.Status500InternalServerError, MediaTypeNames.Application.ProblemJson);
 
             groupBuilder
-                .MapPost("", CreateFeedEndpointHandler.Handle)
+                .MapPost(string.Empty, CreateFeedEndpointHandler.Handle)
                 .WithName(FeedEndpointNames.Create)
                 .WithDescription("Create a new feed")
                 .WithSummary("Create")

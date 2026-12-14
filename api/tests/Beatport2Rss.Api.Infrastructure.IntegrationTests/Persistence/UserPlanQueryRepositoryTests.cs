@@ -1,6 +1,8 @@
-using Beatport2Rss.Api.Domain.UserPlans;
-using Beatport2Rss.Api.Application.ReadModels.UserPlans;
+using System.Text.Json;
+
 using Beatport2Rss.Api.Application.Querying.Paging;
+using Beatport2Rss.Api.Application.ReadModels.UserPlans;
+using Beatport2Rss.Api.Domain.UserPlans;
 using Beatport2Rss.Api.Infrastructure.Extensions;
 using Beatport2Rss.Api.Infrastructure.Persistence;
 using Beatport2Rss.Api.Infrastructure.Persistence.QueryModels;
@@ -14,7 +16,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Migrations.Operations;
 using Npgsql;
-using System.Text.Json;
 using Xunit;
 
 namespace Beatport2Rss.Api.Infrastructure.IntegrationTests.Persistence;
@@ -102,7 +103,7 @@ public sealed class UserPlanQueryRepositoryTests
             Name = UserPlanName.Create("Demo"),
             MaxFeedsPerUser = 1,
             MaxSubscriptionsPerFeed = 10,
-            CreatedAt = DateTimeOffset.UtcNow
+            CreatedAt = DateTimeOffset.UtcNow,
         };
         var nextPageSql = plans.Paginate(definition, PaginationDirection.Forward, reference).Query.Take(1).ToQueryString();
         var previousPageSql = plans.Paginate(definition, PaginationDirection.Backward, reference).Query.Take(1).ToQueryString();
@@ -139,7 +140,7 @@ public sealed class UserPlanPostgresPagingTests(PostgresFixture postgres)
         var connection = new NpgsqlConnectionStringBuilder(postgres.ConnectionString)
         {
             Database = $"user_plan_paging_test_{Guid.NewGuid():N}",
-            Pooling = false
+            Pooling = false,
         };
         var options = new DbContextOptionsBuilder<ApiDbContext>().UseNpgsql(connection.ConnectionString).Options;
         await using var db = new ApiDbContext(options);

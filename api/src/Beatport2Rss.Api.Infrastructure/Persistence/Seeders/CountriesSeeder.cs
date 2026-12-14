@@ -98,8 +98,7 @@ internal static class CountriesSeeder
             var country = Country.Create(
                 countryCode,
                 DateTimeOffset.UtcNow,
-                CountryName.Create(countryArray[IndexCountryName])
-            );
+                CountryName.Create(countryArray[IndexCountryName]));
             countriesToSeed.Add(country);
         }
 

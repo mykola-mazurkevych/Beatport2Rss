@@ -88,8 +88,8 @@
 
 @code {
     private readonly RegistrationFormModel _model = new();
-    private EditContext _editContext = default!;
-    private ValidationMessageStore _validationMessages = default!;
+    private EditContext _editContext = null!;
+    private ValidationMessageStore _validationMessages = null!;
     private string? _feedback;
     private bool _registered;
     private bool _submitting;

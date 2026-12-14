@@ -7,11 +7,11 @@ using Beatport2Rss.Api.Endpoints.Rss;
 using Beatport2Rss.Api.Endpoints.Sessions;
 using Beatport2Rss.Api.Endpoints.Subscriptions;
 using Beatport2Rss.Api.Endpoints.Tags;
-using Beatport2Rss.Api.Endpoints.Users;
 using Beatport2Rss.Api.Endpoints.UserPlans;
+using Beatport2Rss.Api.Endpoints.Users;
 using Beatport2Rss.Api.Infrastructure;
-using Beatport2Rss.Api.Middlewares;
 using Beatport2Rss.Api.Jobs;
+using Beatport2Rss.Api.Middlewares;
 
 using Microsoft.AspNetCore.HttpOverrides;
 
@@ -23,7 +23,7 @@ builder.Services
     .AddApplication(builder.Configuration)
     .AddInfrastructure(builder.Configuration)
     .ConfigureHttpJsonOptions(JsonOptionsConfiguration.Configure)
-    .AddJobs(builder.Configuration)
+    .AddJobs()
     .AddProblemDetails(options => options.CustomizeProblemDetails = context => context.ProblemDetails.Extensions[ResponseExtensionNames.TraceId] = context.HttpContext.TraceIdentifier)
     .AddApiVersioning(ApiVersioningConfiguration.Configure)
     .AddApiExplorer(options =>
@@ -77,6 +77,6 @@ app
     .BuildUserEndpoints(versionSet)
     .BuildUserPlanEndpoints(versionSet);
 
-app.MapGet("", () => "Hello, Beatport2Rss!");
+app.MapGet(string.Empty, () => "Hello, Beatport2Rss!");
 
 app.Run();

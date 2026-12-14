@@ -135,6 +135,7 @@ public sealed class EmailConfirmationConcurrencyTests(PostgresFixture postgres)
                 await Assert.ThrowsAsync<InvalidOperationException>(async () =>
                     await services.GetRequiredService<IMediator>().Send(new ConfirmEmailConfirmationCommand(id, true), token));
             }
+
             setup.ChangeTracker.Clear();
             Assert.Null((await setup.EmailConfirmations.SingleAsync(token)).ConfirmedAt);
             Assert.Equal(0, await EventCountAsync(setup, token));
@@ -192,8 +193,16 @@ public sealed class EmailConfirmationConcurrencyTests(PostgresFixture postgres)
         var userId = UserId.Create(Guid.NewGuid());
         var email = EmailAddress.Create("user@example.test");
         var id = EmailConfirmationId.Create(Guid.NewGuid());
-        context.Users.Add(User.Create(userId, Now, email, PasswordHash.Create("hash"),
-            null, null, UserStatus.Pending, null, UserPlanIds.Demo));
+        context.Users.Add(User.Create(
+            userId,
+            Now,
+            email,
+            PasswordHash.Create("hash"),
+            null,
+            null,
+            UserStatus.Pending,
+            null,
+            UserPlanIds.Demo));
         context.EmailConfirmations.Add(EmailConfirmation.Create(id, Now, userId, email, Now.AddHours(24)));
         await context.SaveChangesAsync(token);
         await context.Database.ExecuteSqlRawAsync("CREATE TABLE api.test_confirmation_events (id uuid PRIMARY KEY)", token);
@@ -227,10 +236,10 @@ public sealed class EmailConfirmationConcurrencyTests(PostgresFixture postgres)
 
     private sealed class BarrierRepository(IEmailConfirmationCommandRepository inner, ReadBarrier barrier) : IEmailConfirmationCommandRepository
     {
-        public Task AddAsync(EmailConfirmation confirmation, CancellationToken cancellationToken = default) =>
-            inner.AddAsync(confirmation, cancellationToken);
+        public Task AddAsync(EmailConfirmation emailConfirmation, CancellationToken cancellationToken = default) =>
+            inner.AddAsync(emailConfirmation, cancellationToken);
 
-        public void Update(EmailConfirmation confirmation) => inner.Update(confirmation);
+        public void Update(EmailConfirmation emailConfirmation) => inner.Update(emailConfirmation);
 
         public async Task<EmailConfirmation?> FindAsync(EmailConfirmationId id, CancellationToken cancellationToken = default)
         {
@@ -281,6 +290,7 @@ public sealed class EmailConfirmationConcurrencyTests(PostgresFixture postgres)
             {
                 throw new InvalidOperationException("save failed");
             }
+
             await context.Database.CommitTransactionAsync(cancellationToken);
         }
     }

@@ -11,9 +11,9 @@ using Microsoft.Extensions.Options;
 
 using Resend;
 
-using EmailMessage = Beatport2Rss.Common.Email.Models.EmailMessage;
-
 using Xunit;
+
+using EmailMessage = Beatport2Rss.Common.Email.Models.EmailMessage;
 
 namespace Beatport2Rss.Common.Email.UnitTests.Options;
 

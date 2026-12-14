@@ -7,14 +7,14 @@ internal sealed record RssFeedOptions :
 {
     public static bool ValidateOnStart => true;
 
-    public static IEnumerable<(Func<RssFeedOptions, bool> validate, string reason)> Validations =>
+    public static IEnumerable<(Func<RssFeedOptions, bool> Validate, string Reason)> Validations =>
     [
         (
             options =>
                 options.Website is { IsAbsoluteUri: true } uri &&
                 (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps),
             "website is not valid"
-        )
+        ),
     ];
 
     public required Uri Website { get; init; }

@@ -32,7 +32,7 @@ builder.Services
     .AddSingleton<IBeatportAccessTokenInterceptor, BeatportAccessTokenInterceptor>()
     .AddSingleton<IChromiumDownloader, ChromiumDownloader>()
     .AddResiliencePipeline(
-        AccessTokenProvider.ResiliencePipelineKey, 
+        AccessTokenProvider.ResiliencePipelineKey,
         pipeline =>
         {
             pipeline.AddRetry(new RetryStrategyOptions { MaxRetryAttempts = 3 });

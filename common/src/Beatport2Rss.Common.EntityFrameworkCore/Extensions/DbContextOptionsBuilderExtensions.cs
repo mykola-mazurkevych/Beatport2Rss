@@ -8,7 +8,8 @@ public static class DbContextOptionsBuilderExtensions
 
     extension(DbContextOptionsBuilder builder)
     {
-        public DbContextOptionsBuilder UseNpgsql(string? connectionString,
+        public DbContextOptionsBuilder UseNpgsql(
+            string? connectionString,
             string? schema) =>
             builder.UseNpgsql(
                 connectionString,

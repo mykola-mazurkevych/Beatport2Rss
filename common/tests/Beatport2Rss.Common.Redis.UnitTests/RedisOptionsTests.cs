@@ -40,7 +40,7 @@ public sealed class RedisOptionsTests
             ["RedisOptions:Host"] = "localhost",
             ["RedisOptions:Port"] = "6379",
             ["RedisOptions:Password"] = password,
-            ["RedisOptions:KeyPrefix"] = "test:web:"
+            ["RedisOptions:KeyPrefix"] = "test:web:",
         };
         var key = $"RedisOptions:{field}";
         if (invalidValue is null)

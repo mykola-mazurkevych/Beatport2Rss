@@ -3,14 +3,14 @@ using System.Security.Claims;
 using System.Text;
 using System.Text.Json;
 
+using Beatport2Rss.Api.Application.Dtos.UserPlans;
+using Beatport2Rss.Api.Application.Querying.Paging;
 using Beatport2Rss.Api.Application.UseCases.Sessions.Queries;
 using Beatport2Rss.Api.Application.UseCases.Subscriptions.Commands;
 using Beatport2Rss.Api.Application.UseCases.UserPlans.Queries;
-using Beatport2Rss.Api.Application.Dtos.UserPlans;
-using Beatport2Rss.Api.Application.Querying.Paging;
 using Beatport2Rss.Api.Domain.Sessions;
-using Beatport2Rss.Api.Domain.Users;
 using Beatport2Rss.Api.Domain.UserPlans;
+using Beatport2Rss.Api.Domain.Users;
 using Beatport2Rss.Api.Endpoints.EmailConfirmations;
 using Beatport2Rss.Api.Endpoints.Feeds;
 using Beatport2Rss.Api.Endpoints.Feeds.Requests;
@@ -19,17 +19,14 @@ using Beatport2Rss.Api.Endpoints.Sessions;
 using Beatport2Rss.Api.Endpoints.Subscriptions;
 using Beatport2Rss.Api.Endpoints.Subscriptions.Requests;
 using Beatport2Rss.Api.Endpoints.Tags;
-using Beatport2Rss.Api.Endpoints.Users;
 using Beatport2Rss.Api.Endpoints.UserPlans;
+using Beatport2Rss.Api.Endpoints.Users;
 using Beatport2Rss.Api.Infrastructure.Extensions;
 using Beatport2Rss.Common.Domain.Common;
 using Beatport2Rss.Common.Domain.Feeds;
 using Beatport2Rss.Common.Domain.Subscriptions;
-
 using FluentResults;
-
 using Mediator;
-
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -37,9 +34,7 @@ using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
-
 using Moq;
-
 using Xunit;
 
 namespace Beatport2Rss.Api.IntegrationTests;
@@ -53,9 +48,11 @@ public sealed class OpenApiContractTests
         using var client = CreateClient(app);
         using var response = await client.GetAsync(new Uri("/user-plans?size=2&next=cursor", UriKind.Relative), TestContext.Current.CancellationToken);
         response.EnsureSuccessStatusCode();
-        Mock.Get(app.Services.GetRequiredService<IMediator>()).Verify(value => value.Send(
-            It.Is<ListUserPlansQuery>(query => query.Pagination.Size == 2 && query.Pagination.Next == "cursor"),
-            It.IsAny<CancellationToken>()), Times.Once);
+        Mock.Get(app.Services.GetRequiredService<IMediator>()).Verify(
+            value => value.Send(
+                It.Is<ListUserPlansQuery>(query => query.Pagination.Size == 2 && query.Pagination.Next == "cursor"),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
         Assert.Equal("10", response.Headers.GetValues("X-Page-Size").Single());
         Assert.Equal("1", response.Headers.GetValues("X-Page-Total-Items-Count").Single());
         Assert.False(response.Headers.Contains("X-Page-Next"));
@@ -72,8 +69,15 @@ public sealed class OpenApiContractTests
         await using var app = await StartAppAsync();
         var options = app.Services.GetRequiredService<IOptions<Microsoft.AspNetCore.Http.Json.JsonOptions>>().Value.SerializerOptions;
         var id = Guid.NewGuid();
-        var session = new GetSessionResponse(SessionId.Create(id), DateTimeOffset.UtcNow,
-            EmailAddress.Create("user@example.test"), null, null, null, null, false);
+        var session = new GetSessionResponse(
+            SessionId.Create(id),
+            DateTimeOffset.UtcNow,
+            EmailAddress.Create("user@example.test"),
+            null,
+            null,
+            null,
+            null,
+            false);
 
         var json = JsonSerializer.SerializeToElement(session, options);
 
@@ -140,7 +144,8 @@ public sealed class OpenApiContractTests
         Mock.Get(app.Services.GetRequiredService<IMediator>()).Verify(
             mediator => mediator.Send(
                 It.Is<RequestSubscriptionCommand>(command => command.Type == expected && command.BeatportId.Value == 123),
-                It.IsAny<CancellationToken>()), Times.Once);
+                It.IsAny<CancellationToken>()),
+            Times.Once);
     }
 
     [Theory]
@@ -186,8 +191,11 @@ public sealed class OpenApiContractTests
         response.EnsureSuccessStatusCode();
         using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
         var paths = document.RootElement.GetProperty("paths");
-        Assert.Contains("case-insensitive", paths.GetProperty("/subscriptions").GetProperty("post")
-            .GetProperty("description").GetString(), StringComparison.Ordinal);
+        Assert.Contains(
+            "case-insensitive",
+            paths.GetProperty("/subscriptions").GetProperty("post")
+                .GetProperty("description").GetString(),
+            StringComparison.Ordinal);
         var feedParameters = paths.GetProperty("/feeds").GetProperty("get").GetProperty("parameters");
         Assert.Contains(feedParameters.EnumerateArray(),
             parameter => parameter.GetProperty("name").GetString() == "Api-Version" &&
@@ -200,7 +208,7 @@ public sealed class OpenApiContractTests
             ("/email-confirmations/{id}", "get"),
             ("/email-confirmations/{id}", "put"),
             ("/user-plans", "get"),
-            ("/feeds/{slug}/rss", "get")
+            ("/feeds/{slug}/rss", "get"),
         })
         {
             var operation = paths.GetProperty(path).GetProperty(method);
@@ -211,7 +219,7 @@ public sealed class OpenApiContractTests
         {
             ("/feeds", "post"),
             ("/email-confirmations", "post"),
-            ("/users/current", "get")
+            ("/users/current", "get"),
         })
         {
             var security = paths.GetProperty(path).GetProperty(method).GetProperty("security");
@@ -224,7 +232,7 @@ public sealed class OpenApiContractTests
             ("/tags", "get"),
             ("/subscriptions", "get"),
             ("/subscriptions/{slug}", "get"),
-            ("/email-confirmations/{id}", "get")
+            ("/email-confirmations/{id}", "get"),
         })
         {
             var responses = paths.GetProperty(path).GetProperty(method).GetProperty("responses");
@@ -316,7 +324,7 @@ public sealed class OpenApiContractTests
             ("/tags", "post", "201"),
             ("/sessions", "post", "201"),
             ("/feeds/{slug}", "put", "302"),
-            ("/tags/{slug}/name", "put", "302")
+            ("/tags/{slug}/name", "put", "302"),
         })
         {
             Assert.True(paths.GetProperty(path).GetProperty(method).GetProperty("responses")
@@ -371,6 +379,7 @@ public sealed class OpenApiContractTests
             {
                 context.User = principal;
             }
+
             return next(context);
         });
         app.UseAuthorization();

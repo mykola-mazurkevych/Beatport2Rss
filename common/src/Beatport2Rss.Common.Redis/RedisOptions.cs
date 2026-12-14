@@ -10,7 +10,7 @@ public sealed record RedisOptions :
 
     public static bool ValidateOnStart => true;
 
-    public static IEnumerable<(Func<RedisOptions, bool> validate, string reason)> Validations =>
+    public static IEnumerable<(Func<RedisOptions, bool> Validate, string Reason)> Validations =>
     [
         (
             options => Uri.CheckHostName(options.Host) != UriHostNameType.Unknown,
@@ -56,7 +56,7 @@ public sealed record RedisOptions :
                     segment.Length > 0 &&
                     segment.All(character => char.IsAsciiLetterOrDigit(character) || character is '-' or '_');
             },
-            "RedisOptions:KeyPrefix must use the format environment:service: with letters, digits, hyphens, or underscores.")
+            "RedisOptions:KeyPrefix must use the format environment:service: with letters, digits, hyphens, or underscores."),
     ];
 
     public required string Host { get; init; }

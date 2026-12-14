@@ -11,7 +11,7 @@ namespace Beatport2Rss.Api.Domain.Sessions;
 public readonly record struct RefreshToken :
     IValueObject
 {
-    public const int Length = ExactLengthConstants.RefreshToken;
+    private const int Length = ExactLengthConstants.RefreshToken;
 
     private RefreshToken(string value) => Value = value;
 
