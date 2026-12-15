@@ -105,4 +105,4 @@ See [Redis operations](docs/operations.md#redis-operations) for secret handling,
 - [Technical context](CONTEXT.md) covers architecture, domain behavior, and the repository layout.
 - [Agent instructions](AGENTS.md) cover rules for working in the repository.
 - [Operations](docs/operations.md) covers service upgrades, Redis, email delivery, and the legacy importer.
-- [Architecture decision records](docs/adr/) explain API versioning and result mapping.
+- [Architecture decision records](docs/adr/) explain API versioning, result mapping, refresh-token rotation, and SQL views for read models.

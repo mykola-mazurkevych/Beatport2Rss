@@ -6,7 +6,7 @@ Use the [build and test commands](README.md#build-and-tests) to validate code ch
 
 ## Persistence changes
 
-- Keep existing versioned SQL view resources intact. Reference the appropriate versions in EF migration `Up` and `Down` methods. Version `v00` drops the view.
+- Keep existing versioned SQL view resources intact. Reference the appropriate versions in EF migration `Up` and `Down` methods. Version `v00` drops the view. See [ADR 0004](docs/adr/0004-versioned-sql-views-for-read-models.md).
 
 - Preserve existing user data and the stable IDs in `UserPlanIds` when changing plan migrations or seeding.
 

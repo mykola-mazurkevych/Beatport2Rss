@@ -60,7 +60,7 @@ An API user belongs to a user plan and owns feeds, tags, sessions, and email con
 
 When applying the user-plan schema change, the migration inserts both built-in plans using the stable IDs in `UserPlanIds`, then assigns every existing user the Demo plan before making `Users.UserPlanId` required. Preserve all existing user data. The application seeder runs after migrations and idempotently ensures both plans exist.
 
-The user-plan query model reads from `api.vwUserPlans`. The existing `AddedUserPlansView` migration creates the view in `Up` and drops it in `Down`.
+Query repositories expose read models through application interfaces. The current PostgreSQL implementation maps those models to versioned SQL views, such as `api.vwUserPlans`. See [ADR 0004](docs/adr/0004-versioned-sql-views-for-read-models.md) for the CQRS separation and migration strategy.
 
 ## API versioning
 
@@ -112,6 +112,9 @@ Compose defines the application health checks; images run without Compose do not
 The application and migrator images run as the non-root .NET `app` user. The interceptor still launches Chromium with its sandbox disabled.
 
 ## Web sessions
+
+See [ADR 0003](docs/adr/0003-refresh-token-rotation.md) for refresh-token
+rotation, retry behavior, and Web session coordination.
 
 
 Serve Web over HTTPS for the Secure, HttpOnly browser-session cookie. Sign in at `/login` to access `/app`. Web stores protected authentication tickets and API tokens in Redis. Compose persists the Data Protection key ring in the `web-keys` volume mounted at `/keys`. Restrict access to this volume and use encrypted storage in production. Losing the keys invalidates existing tickets.
