@@ -35,13 +35,13 @@
   <data name="LoginUnavailable" xml:space="preserve"><value>Sign-in is unavailable. Please try again later.</value></data>
   <data name="LogoutTitle" xml:space="preserve"><value>Sign out</value></data>
   <data name="AccountNavigation" xml:space="preserve"><value>Account navigation</value></data>
-  <data name="Overview" xml:space="preserve"><value>Overview</value></data>
-  <data name="Feeds" xml:space="preserve"><value>RSS feeds</value></data>
+  <data name="Feeds" xml:space="preserve"><value>Feeds</value></data>
+  <data name="MyFeeds" xml:space="preserve"><value>My Feeds</value></data>
+  <data name="PublicFeeds" xml:space="preserve"><value>Public Feeds</value></data>
   <data name="Subscriptions" xml:space="preserve"><value>Subscriptions</value></data>
   <data name="Tags" xml:space="preserve"><value>Tags</value></data>
   <data name="MyPlan" xml:space="preserve"><value>My plan</value></data>
   <data name="Settings" xml:space="preserve"><value>Settings</value></data>
-  <data name="OverviewMessage" xml:space="preserve"><value>Subscribe to artists and labels on Beatport, organize subscriptions with tags and build your own RSS feeds.</value></data>
   <data name="BackToHome" xml:space="preserve"><value>Back to home</value></data>
   <data name="NotFoundTitle" xml:space="preserve"><value>Page not found</value></data>
   <data name="NotFoundMessage" xml:space="preserve"><value>The page you are looking for may have moved or no longer exists.</value></data>

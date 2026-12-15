@@ -35,13 +35,13 @@
   <data name="LoginUnavailable" xml:space="preserve"><value>Вхід тимчасово недоступний. Спробуйте пізніше.</value></data>
   <data name="LogoutTitle" xml:space="preserve"><value>Вийти</value></data>
   <data name="AccountNavigation" xml:space="preserve"><value>Навігація кабінетом</value></data>
-  <data name="Overview" xml:space="preserve"><value>Огляд</value></data>
   <data name="Feeds" xml:space="preserve"><value>RSS-фіди</value></data>
+  <data name="MyFeeds" xml:space="preserve"><value>Мої фіди</value></data>
+  <data name="PublicFeeds" xml:space="preserve"><value>Публічні фіди</value></data>
   <data name="Subscriptions" xml:space="preserve"><value>Підписки</value></data>
   <data name="Tags" xml:space="preserve"><value>Теги</value></data>
   <data name="MyPlan" xml:space="preserve"><value>Мій тариф</value></data>
   <data name="Settings" xml:space="preserve"><value>Налаштування</value></data>
-  <data name="OverviewMessage" xml:space="preserve"><value>Підписуйтеся на виконавців і лейбли на Beatport, упорядковуйте підписки за допомогою тегів і створюйте власні RSS-фіди.</value></data>
   <data name="BackToHome" xml:space="preserve"><value>На головну</value></data>
   <data name="NotFoundTitle" xml:space="preserve"><value>Сторінку не знайдено</value></data>
   <data name="NotFoundMessage" xml:space="preserve"><value>Можливо, сторінку переміщено або видалено.</value></data>

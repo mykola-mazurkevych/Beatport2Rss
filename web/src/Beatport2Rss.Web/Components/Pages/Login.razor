@@ -58,7 +58,7 @@
     {
         if (Context.User.Identity?.IsAuthenticated == true)
         {
-            Navigation.NavigateTo("/app", forceLoad: true);
+            Navigation.NavigateTo(AppRoutes.Index, forceLoad: true);
         }
     }
 
@@ -89,7 +89,7 @@
         Store.SetTokens(properties, result.Tokens);
         await Context.SignInAsync(new ClaimsPrincipal(identity), properties);
         var destination = ReturnUrl is not null && RedirectHttpResult.IsLocalUrl(ReturnUrl)
-            && ReturnUrl.StartsWith("/app/", StringComparison.Ordinal) ? ReturnUrl : "/app";
+            && ReturnUrl.StartsWith(AppRoutes.Index + "/", StringComparison.OrdinalIgnoreCase) ? ReturnUrl : AppRoutes.Index;
         Navigation.NavigateTo(destination, forceLoad: true);
     }
 }
