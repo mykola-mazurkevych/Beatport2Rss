@@ -1,6 +1,7 @@
 @inherits LayoutComponentBase
 @layout MainLayout
 @inject IStringLocalizer<PublicPages> Text
+@inject NavigationManager Navigation
 
 <div class="workspace">
     <aside>
@@ -8,13 +9,25 @@
             <p class="account">@context.User.Identity?.Name</p>
         </AuthorizeView>
         <nav aria-label="@Text["AccountNavigation"]">
-            <NavLink href="/app" Match="NavLinkMatch.All">@Text["Overview"]</NavLink>
-            <NavLink href="/app/feeds">@Text["Feeds"]</NavLink>
-            <NavLink href="/app/subscriptions">@Text["Subscriptions"]</NavLink>
-            <NavLink href="/app/tags">@Text["Tags"]</NavLink>
-            <NavLink href="/app/plan">@Text["MyPlan"]</NavLink>
-            <NavLink href="/app/settings">@Text["Settings"]</NavLink>
+            <details open="@IsFeedPage">
+                <summary>@Text["Feeds"]</summary>
+                <ul>
+                    <li><a href="@AppRoutes.MyFeeds" aria-current="@CurrentPage(AppRoutes.MyFeeds)">@Text[AppRoutes.TitleKey(AppRoutes.MyFeeds)]</a></li>
+                    <li><a href="@AppRoutes.PublicFeeds" aria-current="@CurrentPage(AppRoutes.PublicFeeds)">@Text[AppRoutes.TitleKey(AppRoutes.PublicFeeds)]</a></li>
+                </ul>
+            </details>
+            <a href="@AppRoutes.Tags" aria-current="@CurrentPage(AppRoutes.Tags)">@Text[AppRoutes.TitleKey(AppRoutes.Tags)]</a>
+            <a href="@AppRoutes.Subscriptions" aria-current="@CurrentPage(AppRoutes.Subscriptions)">@Text[AppRoutes.TitleKey(AppRoutes.Subscriptions)]</a>
         </nav>
     </aside>
     <section>@Body</section>
 </div>
+
+@code {
+    private bool IsFeedPage => IsCurrentPage(AppRoutes.MyFeeds) || IsCurrentPage(AppRoutes.PublicFeeds);
+
+    private bool IsCurrentPage(string path) =>
+        string.Equals(AppRoutes.CurrentPath(Navigation), path, StringComparison.OrdinalIgnoreCase);
+
+    private string? CurrentPage(string path) => IsCurrentPage(path) ? "page" : null;
+}
