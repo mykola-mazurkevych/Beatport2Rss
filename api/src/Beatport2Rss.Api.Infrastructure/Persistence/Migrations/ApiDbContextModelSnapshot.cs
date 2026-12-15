@@ -139,6 +139,9 @@ partial class ApiDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset>("CreatedAt")
                     .HasColumnType("timestamp with time zone");
 
+                b.Property<int?>("IdleTimeoutInDays")
+                    .HasColumnType("integer");
+
                 b.Property<string>("IpAddress")
                     .HasMaxLength(45)
                     .HasColumnType("character varying(45)");
@@ -413,6 +416,9 @@ partial class ApiDbContextModelSnapshot : ModelSnapshot
             {
                 b.Property<Guid>("Id")
                     .HasColumnType("uuid");
+
+                b.Property<DateTimeOffset?>("AbsoluteExpiresAt")
+                    .HasColumnType("timestamp with time zone");
 
                 b.Property<DateTimeOffset>("CreatedAt")
                     .HasColumnType("timestamp with time zone");

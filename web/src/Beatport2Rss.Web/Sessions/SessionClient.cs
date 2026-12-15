@@ -31,6 +31,9 @@ internal sealed class SessionClient(HttpClient httpClient)
     public Task<SessionResult> GetCurrentAsync(string accessToken, CancellationToken cancellationToken) =>
         SendAsync(HttpMethod.Get, "sessions/current", null, accessToken, cancellationToken);
 
+    public Task<SessionResult> RecordActivityAsync(string accessToken, CancellationToken cancellationToken) =>
+        SendAsync(HttpMethod.Put, "sessions/current/activity", null, accessToken, cancellationToken);
+
     private async Task<SessionResult> SendAsync(
         HttpMethod method,
         string path,
@@ -69,9 +72,10 @@ internal sealed class SessionClient(HttpClient httpClient)
                 };
             }
 
-            if (method == HttpMethod.Delete)
+            if (method == HttpMethod.Delete || path == "sessions/current/activity")
             {
-                return response.IsSuccessStatusCode ? SessionResult.Success : SessionResult.Unavailable;
+                var succeeded = response.IsSuccessStatusCode || (response.StatusCode == HttpStatusCode.NotFound && method == HttpMethod.Delete);
+                return succeeded ? SessionResult.Success : SessionResult.Unavailable;
             }
 
             if ((method == HttpMethod.Post && response.StatusCode == HttpStatusCode.Created)

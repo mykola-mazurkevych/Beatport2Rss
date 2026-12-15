@@ -112,12 +112,23 @@ public sealed partial class LoginTests : IAsyncLifetime
 
             if (stayActive)
             {
+                await WaitUntilAsync(() => api.ActivityRequests == 1, cancellationToken);
+                var expectedActivityRequests = 1;
                 foreach (var day in new[] { 4, 6, 8, 9 })
                 {
                     clock.UtcNow = started.AddDays(day);
                     using var active = await restartedClient.GetAsync(app, cancellationToken);
                     Assert.Equal(HttpStatusCode.OK, active.StatusCode);
+                    expectedActivityRequests++;
+                    await WaitUntilAsync(() => api.ActivityRequests == expectedActivityRequests, cancellationToken);
                 }
+            }
+            else if (!revoke)
+            {
+                clock.UtcNow = started.AddDays(2);
+                using var missing = await restartedClient.GetAsync(new Uri("/app/missing", UriKind.Relative), cancellationToken);
+                Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
+                Assert.Equal(0, api.ActivityRequests);
             }
 
             clock.UtcNow = revoke ? started.AddDays(1).AddMinutes(1) : started.AddDays(stayActive ? 10 : 3);
@@ -146,6 +157,7 @@ public sealed partial class LoginTests : IAsyncLifetime
     [InlineData(HttpStatusCode.ServiceUnavailable, false, false)]
     [InlineData(HttpStatusCode.Unauthorized, false, false)]
     [InlineData(HttpStatusCode.NoContent, true, true)]
+    [InlineData(HttpStatusCode.ServiceUnavailable, false, true)]
     public async Task Login_RecoversFromOutage_AndLogoutEndsLocalSession(HttpStatusCode firstDeletion, bool refreshDue, bool rememberMe)
     {
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -239,7 +251,16 @@ public sealed partial class LoginTests : IAsyncLifetime
 
         using var logout = await client.PostAsync(new Uri("/logout", UriKind.Relative), logoutForm, cancellationToken);
         Assert.Equal(HttpStatusCode.Redirect, logout.StatusCode);
-        Assert.Equal(firstDeletion != HttpStatusCode.ServiceUnavailable, _api.Deleted);
+        await WaitUntilAsync(() => _api.DeleteAttempts > 0, cancellationToken);
+        if (firstDeletion == HttpStatusCode.ServiceUnavailable)
+        {
+            Assert.False(_api.Deleted);
+        }
+        else
+        {
+            await WaitUntilAsync(() => _api.Deleted, cancellationToken);
+        }
+
         var expectedAttempts = refreshDue ? 2 : firstDeletion == HttpStatusCode.Unauthorized ? 1 : 0;
         Assert.Equal(expectedAttempts, _api.RefreshAttempts);
         _api.Unavailable = false;
@@ -250,6 +271,7 @@ public sealed partial class LoginTests : IAsyncLifetime
         replay.Headers.Add("Cookie", cookie.Split(';')[0]);
         using var replayResponse = await client.SendAsync(replay, cancellationToken);
         Assert.Equal(HttpStatusCode.Redirect, replayResponse.StatusCode);
+        await WaitUntilAsync(() => _api.Deleted, cancellationToken);
         Assert.Equal(expectedAttempts, _api.RefreshAttempts);
     }
 
@@ -258,6 +280,16 @@ public sealed partial class LoginTests : IAsyncLifetime
         var match = TokenPattern().Match(page);
         Assert.True(match.Success);
         return match.Groups[1].Value;
+    }
+
+    private static async Task WaitUntilAsync(Func<bool> condition, CancellationToken cancellationToken)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(15));
+        while (!condition())
+        {
+            await Task.Delay(20, timeout.Token);
+        }
     }
 
     [GeneratedRegex("name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"")]
@@ -281,6 +313,8 @@ public sealed partial class LoginTests : IAsyncLifetime
         public int IdleTimeoutInDays { get; init; } = 30;
         public DateTimeOffset AbsoluteExpiresAt { get; init; } = DateTimeOffset.UtcNow.AddDays(90);
         public int RefreshAttempts { get; private set; }
+        public int ActivityRequests { get; private set; }
+        public int DeleteAttempts { get; private set; }
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
@@ -310,11 +344,23 @@ public sealed partial class LoginTests : IAsyncLifetime
                 };
             }
 
-            Assert.Equal("/sessions/current", request.RequestUri!.AbsolutePath);
+            if (request.RequestUri!.AbsolutePath == "/sessions/current/activity")
+            {
+                Assert.Equal(HttpMethod.Put, request.Method);
+                ActivityRequests++;
+                return new HttpResponseMessage(HttpStatusCode.NoContent);
+            }
+
+            Assert.Equal("/sessions/current", request.RequestUri.AbsolutePath);
             Assert.Equal($"Bearer {_accessToken}", request.Headers.Authorization?.ToString());
             if (request.Method == HttpMethod.Put)
             {
                 RefreshAttempts++;
+            }
+
+            if (request.Method == HttpMethod.Delete)
+            {
+                DeleteAttempts++;
             }
 
             if (Unavailable)

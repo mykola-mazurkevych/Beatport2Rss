@@ -27,6 +27,8 @@ if (builder.Configuration["DataProtectionKeyPath"] is { Length: > 0 } keyPath)
 
 builder.Services.AddMiscellaneous();
 builder.Services.AddSingleton<SessionTicketStore>();
+builder.Services.AddSingleton<SessionRevocationQueue>();
+builder.Services.AddHostedService(services => services.GetRequiredService<SessionRevocationQueue>());
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
     {
@@ -197,27 +199,18 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.UseAntiforgery();
 
-app.MapPost("/logout", async (HttpContext context, IAntiforgery antiforgery, SessionClient client) =>
+app.MapPost("/logout", async (HttpContext context, IAntiforgery antiforgery, SessionTicketStore store, SessionRevocationQueue queue) =>
 {
     if (!await antiforgery.IsRequestValidAsync(context))
     {
         return Results.BadRequest();
     }
 
-    var authentication = await context.AuthenticateAsync();
+    var revocationKey = await store.EnqueueLogoutAsync(context, queue);
     await context.SignOutAsync();
-    if (authentication.Properties?.Items["access_token"] is { } token)
+    if (revocationKey is not null)
     {
-        var deletion = await client.DeleteAsync(token, CancellationToken.None);
-        if (deletion.IsRejected && authentication.Properties.Items["refresh_token"] is { } refreshToken)
-        {
-            // An expired access token may need renewal for remote revocation, after local sign-out.
-            var renewal = await client.RefreshAsync(token, refreshToken, authentication.Properties.Items["rotation_id"]!, CancellationToken.None);
-            if (renewal.Tokens is { } tokens)
-            {
-                await client.DeleteAsync(tokens.AccessToken, CancellationToken.None);
-            }
-        }
+        context.Response.OnCompleted(() => queue.ProcessAsync(revocationKey, CancellationToken.None));
     }
 
     return Results.LocalRedirect("/");

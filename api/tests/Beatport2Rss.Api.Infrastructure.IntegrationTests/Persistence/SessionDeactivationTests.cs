@@ -6,6 +6,7 @@ using Beatport2Rss.Api.Infrastructure.Persistence.Repositories;
 using Beatport2Rss.Api.Infrastructure.Persistence.Seeders;
 using Beatport2Rss.Common.Domain.Common;
 using Beatport2Rss.Common.Domain.Users;
+using Beatport2Rss.Common.Miscellaneous.Interfaces;
 using Beatport2Rss.Common.Testing;
 
 using Microsoft.EntityFrameworkCore;
@@ -19,18 +20,79 @@ namespace Beatport2Rss.Api.Infrastructure.IntegrationTests.Persistence;
 [Collection("PostgreSQL")]
 public sealed class SessionDeactivationTests(PostgresFixture postgres)
 {
+    [Fact]
+    public async Task PersistentActivity_UpdatesTheSessionView_WithoutRevivingExpiredSessions()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var options = CreateOptions();
+        await using var context = new ApiDbContext(options);
+        try
+        {
+            await context.Database.MigrateAsync(cancellationToken);
+            await UserPlansSeeder.SeedAsync(context.UserPlans, cancellationToken);
+            var start = DateTimeOffset.UtcNow;
+            var user = User.Create(
+                UserId.Create(Guid.NewGuid()),
+                start,
+                EmailAddress.Create("activity@example.test"),
+                PasswordHash.Create("hash"),
+                null,
+                null,
+                UserStatus.Active,
+                null,
+                UserPlanIds.Demo);
+            var session = Session.Create(
+                SessionId.Create(Guid.NewGuid()),
+                start,
+                user.Id,
+                RefreshTokenHash.Create(new byte[32]),
+                start.AddDays(30),
+                null,
+                null,
+                absoluteExpiration: start.AddDays(5),
+                idleTimeoutInDays: 3);
+            context.Users.Add(user);
+            var idleSession = Session.Create(
+                SessionId.Create(Guid.NewGuid()),
+                start,
+                user.Id,
+                RefreshTokenHash.Create(new byte[32]),
+                start.AddDays(30),
+                null,
+                null,
+                absoluteExpiration: start.AddDays(5),
+                idleTimeoutInDays: 3);
+            context.Sessions.AddRange(session, idleSession);
+            await context.SaveChangesAsync(cancellationToken);
+            context.ChangeTracker.Clear();
+
+            var clock = new TestClock { UtcNow = start.AddDays(2) };
+            var commands = new SessionCommandRepository(clock, context);
+            var queries = new SessionQueryRepository(clock, context.SessionQueryModels.AsNoTracking());
+            Assert.True(await queries.ExistsAsync(user.Id, session.Id, cancellationToken));
+            Assert.True(await commands.RecordActivityAsync(session.Id, cancellationToken));
+            clock.UtcNow = start.AddDays(4);
+            Assert.False(await queries.ExistsAsync(user.Id, idleSession.Id, cancellationToken));
+            Assert.False(await commands.RecordActivityAsync(idleSession.Id, cancellationToken));
+            Assert.True(await commands.RecordActivityAsync(session.Id, cancellationToken));
+            Assert.True(await queries.ExistsAsync(user.Id, session.Id, cancellationToken));
+            clock.UtcNow = start.AddDays(5);
+            Assert.False(await queries.ExistsAsync(user.Id, session.Id, cancellationToken));
+            Assert.False(await commands.RecordActivityAsync(session.Id, cancellationToken));
+        }
+        finally
+        {
+            await context.Database.EnsureDeletedAsync(CancellationToken.None);
+        }
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task Deactivation_RevokesPersistentSessionsEvenAfterReactivation(bool concurrentSignIn)
     {
         var cancellationToken = TestContext.Current.CancellationToken;
-        var connection = new NpgsqlConnectionStringBuilder(postgres.ConnectionString)
-        {
-            Database = $"session_deactivation_test_{Guid.NewGuid():N}",
-            Pooling = false,
-        };
-        var options = new DbContextOptionsBuilder<ApiDbContext>().UseNpgsql(connection.ConnectionString).Options;
+        var options = CreateOptions();
         await using var context = new ApiDbContext(options);
         try
         {
@@ -129,5 +191,22 @@ public sealed class SessionDeactivationTests(PostgresFixture postgres)
             await deactivation;
             await deactivationContext.Database.CloseConnectionAsync();
         }
+    }
+
+    private DbContextOptions<ApiDbContext> CreateOptions()
+    {
+        var connection = new NpgsqlConnectionStringBuilder(postgres.ConnectionString)
+        {
+            Database = $"session_test_{Guid.NewGuid():N}",
+            Pooling = false,
+        };
+        return new DbContextOptionsBuilder<ApiDbContext>().UseNpgsql(connection.ConnectionString).Options;
+    }
+
+    private sealed class TestClock : IClock
+    {
+        public DateTimeOffset UtcNow { get; set; }
+
+        public DateOnly UtcToday => DateOnly.FromDateTime(UtcNow.UtcDateTime);
     }
 }

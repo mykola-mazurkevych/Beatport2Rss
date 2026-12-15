@@ -5,6 +5,7 @@ using Beatport2Rss.Common.Miscellaneous.Interfaces;
 
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Caching.Distributed;
 
@@ -18,6 +19,7 @@ internal sealed class SessionTicketStore(
 {
     private const string IdleExpirationKey = "idle_expiration";
     private const string IdleTimeoutInDaysKey = "idle_timeout_days";
+    private static readonly object LogoutKey = new();
 
     private readonly IDataProtector _protector = protectionProvider.CreateProtector(nameof(SessionTicketStore));
 
@@ -61,7 +63,7 @@ internal sealed class SessionTicketStore(
 
     public Task<AuthenticationTicket?> RetrieveAsync(string key, HttpContext httpContext, CancellationToken cancellationToken) =>
         HttpMethods.IsPost(httpContext.Request.Method) && httpContext.Request.Path.StartsWithSegments("/logout", StringComparison.OrdinalIgnoreCase)
-            ? ReadAsync(key, cancellationToken)
+            ? ReadForLogoutAsync(key, httpContext, cancellationToken)
             : RetrieveCoreAsync(key, httpContext, cancellationToken);
 
     public Task<AuthenticationTicket?> RetrieveAsync(string key, CancellationToken cancellationToken) =>
@@ -74,6 +76,33 @@ internal sealed class SessionTicketStore(
         try
         {
             await cache.RemoveAsync(key);
+        }
+        finally
+        {
+            gate.Release();
+        }
+    }
+
+    public async Task<string?> EnqueueLogoutAsync(HttpContext context, SessionRevocationQueue queue)
+    {
+        if (context.Items[LogoutKey] is not string key)
+        {
+            return null;
+        }
+
+        var gate = GetLock(key);
+        await gate.WaitAsync();
+        try
+        {
+            var ticket = await ReadAsync(key, CancellationToken.None);
+            if (ticket is null)
+            {
+                return null;
+            }
+
+            await queue.EnqueueAsync(key, ticket);
+            await cache.RemoveAsync(key, CancellationToken.None);
+            return key;
         }
         finally
         {
@@ -125,13 +154,23 @@ internal sealed class SessionTicketStore(
         return idle < deadline ? idle : deadline;
     }
 
+    private static bool IsActivityCandidate(HttpContext context) =>
+        HttpMethods.IsGet(context.Request.Method)
+        && context.GetEndpoint()?.Metadata.GetMetadata<IAuthorizeData>() is not null
+        && !context.Request.Headers.ContainsKey("Purpose")
+        && !context.Request.Headers.ContainsKey("Sec-Purpose")
+        && (!context.Request.Headers.TryGetValue("Sec-Fetch-Dest", out var destination) || destination == "document");
+
     private async Task<AuthenticationTicket?> RetrieveCoreAsync(string key, HttpContext? context, CancellationToken cancellationToken)
     {
-        var ticket = await ReadAsync(key, cancellationToken);
         var isAppRequest = context?.Request.Path.StartsWithSegments("/app", StringComparison.OrdinalIgnoreCase) == true;
-        if (ticket is null || (!NeedsRefresh(ticket) && !(ticket.Properties.IsPersistent && isAppRequest)))
+        if (!isAppRequest)
         {
-            return ticket;
+            var current = await ReadAsync(key, cancellationToken);
+            if (current is null || !NeedsRefresh(current))
+            {
+                return current;
+            }
         }
 
         var gate = GetLock(key);
@@ -139,7 +178,7 @@ internal sealed class SessionTicketStore(
         try
         {
             // Another request may already have rotated the refresh token.
-            ticket = await ReadAsync(key, cancellationToken);
+            var ticket = await ReadAsync(key, cancellationToken);
             if (ticket is null)
             {
                 return null;
@@ -153,8 +192,7 @@ internal sealed class SessionTicketStore(
                     properties.Items["access_token"]!, properties.Items["refresh_token"]!, properties.Items["rotation_id"]!, CancellationToken.None);
                 if (result.IsRejected)
                 {
-                    await cache.RemoveAsync(key, CancellationToken.None);
-                    return null;
+                    return await RejectTicketAsync(key);
                 }
 
                 if (result.Tokens is null)
@@ -182,8 +220,7 @@ internal sealed class SessionTicketStore(
                 var validation = await client.GetCurrentAsync(properties.Items["access_token"]!, cancellationToken);
                 if (validation.IsRejected)
                 {
-                    await cache.RemoveAsync(key, CancellationToken.None);
-                    return null;
+                    return await RejectTicketAsync(key);
                 }
 
                 if (validation.IsUnavailable)
@@ -198,12 +235,9 @@ internal sealed class SessionTicketStore(
                     return null;
                 }
 
-                if (HttpMethods.IsGet(context.Request.Method)
-                    && !context.Request.Headers.ContainsKey("Purpose")
-                    && !context.Request.Headers.ContainsKey("Sec-Purpose"))
+                if (IsActivityCandidate(context))
                 {
-                    SetIdleExpiration(properties, now);
-                    await RenewAsync(key, ticket);
+                    context.Response.OnCompleted(() => RecordActivityAsync(key, context));
                 }
             }
 
@@ -215,7 +249,62 @@ internal sealed class SessionTicketStore(
         }
     }
 
+    private async Task<AuthenticationTicket?> ReadForLogoutAsync(string key, HttpContext context, CancellationToken cancellationToken)
+    {
+        var ticket = await ReadAsync(key, cancellationToken);
+        if (ticket is not null)
+        {
+            context.Items[LogoutKey] = key;
+        }
+
+        return ticket;
+    }
+
+    private async Task RecordActivityAsync(string key, HttpContext context)
+    {
+        if (context.Response.StatusCode != StatusCodes.Status200OK || context.RequestAborted.IsCancellationRequested)
+        {
+            return;
+        }
+
+        var gate = GetLock(key);
+        await gate.WaitAsync();
+        try
+        {
+            var ticket = await ReadAsync(key, CancellationToken.None);
+            if (ticket is null)
+            {
+                return;
+            }
+
+            var now = clock.UtcNow;
+            var result = await client.RecordActivityAsync(ticket.Properties.Items["access_token"]!, CancellationToken.None);
+            if (result.IsRejected)
+            {
+                await cache.RemoveAsync(key, CancellationToken.None);
+            }
+            else if (!result.IsUnavailable)
+            {
+                SetIdleExpiration(ticket.Properties, now);
+                if (GetExpiration(ticket.Properties) > clock.UtcNow)
+                {
+                    await RenewAsync(key, ticket);
+                }
+            }
+        }
+        finally
+        {
+            gate.Release();
+        }
+    }
+
     private SemaphoreSlim GetLock(string key) => _locks[(uint)StringComparer.Ordinal.GetHashCode(key) % _locks.Length];
+
+    private async Task<AuthenticationTicket?> RejectTicketAsync(string key)
+    {
+        await cache.RemoveAsync(key, CancellationToken.None);
+        return null;
+    }
 
     private bool NeedsRefresh(AuthenticationTicket ticket) =>
         clock.UtcNow.ToUnixTimeSeconds() >= long.Parse(ticket.Properties.Items["refresh_after"]!, CultureInfo.InvariantCulture);

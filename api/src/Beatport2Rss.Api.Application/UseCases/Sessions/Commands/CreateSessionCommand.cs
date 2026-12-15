@@ -83,7 +83,8 @@ internal sealed class CreateSessionCommandHandler(
             expiresAt,
             command.UserAgent,
             command.IpAddress,
-            policy?.AbsoluteExpiresAt);
+            policy?.AbsoluteExpiresAt,
+            policy?.IdleTimeoutInDays);
 
         await sessionCommandRepository.AddAsync(session, cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);

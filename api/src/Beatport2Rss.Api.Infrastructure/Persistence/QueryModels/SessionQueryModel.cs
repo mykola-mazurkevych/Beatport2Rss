@@ -14,5 +14,6 @@ internal sealed record SessionQueryModel(
     string? LastName,
     string? UserAgent,
     string? IpAddress,
-    DateTimeOffset RefreshTokenExpiresAt) :
+    DateTimeOffset RefreshTokenExpiresAt,
+    DateTimeOffset? AbsoluteExpiresAt) :
     IQueryModel<SessionId>;

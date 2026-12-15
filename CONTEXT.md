@@ -113,11 +113,13 @@ The application and migrator images run as the non-root .NET `app` user. The int
 
 ## Web sessions
 
+Account deactivation through the API revokes existing persistent sessions. Reactivating the account leaves those sessions revoked.
+
 See [ADR 0003](docs/adr/0003-refresh-token-rotation.md) for refresh-token
 rotation, retry behavior, and Web session coordination.
 
 
-Serve Web over HTTPS for the Secure, HttpOnly sign-in cookie. Sign in at `/login` to access `/app`. The default is a browser-session cookie, which some browsers may restore. Selecting **Remember me** keeps the cookie across browser restarts. Web expires a persistent session at the earlier of its configured inactivity deadline and absolute expiration. Automatic token refresh and prefetch requests leave the inactivity deadline unchanged. The API also caps the session's credentials at the absolute expiration.
+Serve Web over HTTPS for the Secure, HttpOnly sign-in cookie. Sign in at `/login` to access `/app`. The default is a browser-session cookie, which some browsers may restore. Selecting **Remember me** keeps the cookie across browser restarts. Web and API expire a persistent session at the earlier of its inactivity deadline and absolute expiration. Web reports successful navigation to protected pages as activity. Automatic token refresh and prefetch requests leave the inactivity deadline unchanged.
 
 Web stores protected authentication tickets and API tokens in Redis. Compose persists the Data Protection key ring in the `web-keys` volume mounted at `/keys`. Preserve both Redis data and the key ring when replacing the Web container. Restrict access to the key volume and use encrypted storage in production. Losing the ticket or the keys invalidates the Web session.
 

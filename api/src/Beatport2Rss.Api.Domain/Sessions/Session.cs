@@ -23,6 +23,7 @@ public sealed class Session :
     public RefreshTokenHash RefreshTokenHash { get; private set; }
     public DateTimeOffset RefreshTokenExpiresAt { get; private set; }
     public DateTimeOffset? AbsoluteExpiresAt { get; private set; }
+    public int? IdleTimeoutInDays { get; private set; }
 
     public string? UserAgent { get; private set; }
     public string? IpAddress { get; private set; }
@@ -35,7 +36,8 @@ public sealed class Session :
         DateTimeOffset refreshTokenExpiresAt,
         string? userAgent,
         string? ipAddress,
-        DateTimeOffset? absoluteExpiration = null) =>
+        DateTimeOffset? absoluteExpiration = null,
+        int? idleTimeoutInDays = null) =>
         new()
         {
             Id = id,
@@ -43,7 +45,10 @@ public sealed class Session :
             UserId = userId,
             RefreshTokenHash = refreshTokenHash,
             AbsoluteExpiresAt = absoluteExpiration,
-            RefreshTokenExpiresAt = absoluteExpiration ?? refreshTokenExpiresAt,
+            IdleTimeoutInDays = idleTimeoutInDays,
+            RefreshTokenExpiresAt = absoluteExpiration is { } deadline && idleTimeoutInDays is { } days
+                ? createdAt.AddDays(Math.Min(days, (deadline - createdAt).TotalDays))
+                : absoluteExpiration ?? refreshTokenExpiresAt,
             UserAgent = userAgent,
             IpAddress = ipAddress,
         };
@@ -52,7 +57,9 @@ public sealed class Session :
     {
         RefreshTokenHash = refreshTokenHash;
 
-        // Web enforces inactivity independently of refresh token rotation.
-        RefreshTokenExpiresAt = AbsoluteExpiresAt ?? refreshTokenExpiresAt;
+        if (AbsoluteExpiresAt is null)
+        {
+            RefreshTokenExpiresAt = refreshTokenExpiresAt;
+        }
     }
 }

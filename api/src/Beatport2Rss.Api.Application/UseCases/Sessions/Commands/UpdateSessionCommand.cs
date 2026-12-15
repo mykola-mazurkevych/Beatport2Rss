@@ -46,7 +46,7 @@ internal sealed class UpdateSessionCommandHandler(
         CancellationToken cancellationToken = default)
     {
         var session = await sessionCommandRepository.FindAsync(command.SessionId, cancellationToken);
-        if (session is null || session.AbsoluteExpiresAt <= clock.UtcNow)
+        if (session is null)
         {
             return Result.Unauthorized("The session is invalid or has expired.");
         }
@@ -60,7 +60,8 @@ internal sealed class UpdateSessionCommandHandler(
         var nextHash = refreshTokenService.Hash(newRefreshToken);
         var retry = nextHash == session.RefreshTokenHash;
 
-        if (session.RefreshTokenExpiresAt < clock.UtcNow || (!retry && refreshTokenHash != session.RefreshTokenHash))
+        var now = clock.UtcNow;
+        if (session.AbsoluteExpiresAt <= now || session.RefreshTokenExpiresAt <= now || (!retry && refreshTokenHash != session.RefreshTokenHash))
         {
             sessionCommandRepository.Delete(session);
             await unitOfWork.SaveChangesAsync(cancellationToken);
@@ -72,7 +73,6 @@ internal sealed class UpdateSessionCommandHandler(
         if (!retry)
         {
             session.Refresh(nextHash, expiresAt);
-            sessionCommandRepository.Update(session);
             await unitOfWork.SaveChangesAsync(cancellationToken);
         }
 

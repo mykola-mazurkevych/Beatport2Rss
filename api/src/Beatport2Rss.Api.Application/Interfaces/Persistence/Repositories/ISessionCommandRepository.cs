@@ -17,7 +17,7 @@ public interface ISessionCommandRepository
         Session session,
         CancellationToken cancellationToken = default);
 
-    void Update(Session session);
+    Task<bool> RecordActivityAsync(SessionId sessionId, CancellationToken cancellationToken = default);
 
     void Delete(Session session);
 

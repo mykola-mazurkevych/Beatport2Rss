@@ -10,8 +10,8 @@ namespace Beatport2Rss.Api.Infrastructure.Persistence.Repositories;
 
 internal sealed class SessionCommandRepository(
     IClock clock,
-    DbSet<Session> sessions) :
-    CommandRepository<Session, SessionId>(sessions),
+    ApiDbContext context) :
+    CommandRepository<Session, SessionId>(context.Sessions),
     ISessionCommandRepository
 {
     public Task<Session> LoadAsync(
@@ -25,6 +25,27 @@ internal sealed class SessionCommandRepository(
         Session session,
         CancellationToken cancellationToken) =>
         AddAsync(session, cancellationToken);
+
+    public async Task<bool> RecordActivityAsync(SessionId sessionId, CancellationToken cancellationToken = default)
+    {
+        var now = clock.UtcNow;
+        var updated = await context.Sessions
+            .Where(session => session.Id == sessionId
+                && session.IdleTimeoutInDays != null
+                && session.AbsoluteExpiresAt > now
+                && session.RefreshTokenExpiresAt > now)
+            .ExecuteUpdateAsync(
+                update => update.SetProperty(
+                    session => session.RefreshTokenExpiresAt,
+                    session => now.AddDays(session.IdleTimeoutInDays!.Value) <= session.RefreshTokenExpiresAt
+                        ? session.RefreshTokenExpiresAt
+                        : now.AddDays(session.IdleTimeoutInDays!.Value) < session.AbsoluteExpiresAt
+                            ? now.AddDays(session.IdleTimeoutInDays!.Value)
+                            : session.AbsoluteExpiresAt!.Value),
+                cancellationToken);
+
+        return updated > 0;
+    }
 
     public Task DeleteAsync(
         UserId userId,

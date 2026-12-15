@@ -188,7 +188,8 @@ public sealed class SessionAuthenticationTests
             expiry,
             null,
             null,
-            absoluteExpiration: rememberMe ? createdAt.AddDays(90) : null);
+            absoluteExpiration: rememberMe ? createdAt.AddDays(90) : null,
+            idleTimeoutInDays: rememberMe ? 30 : null);
         sessions.Setup(value => value.FindAsync(sessionId, cancellationToken)).ReturnsAsync(session);
 
         var attempt = new UpdateSessionCommand(sessionId, original.Value, Guid.NewGuid());
@@ -197,7 +198,7 @@ public sealed class SessionAuthenticationTests
         var committedExpiry = session.RefreshTokenExpiresAt;
         if (rememberMe)
         {
-            Assert.Equal(createdAt.AddDays(90), committedExpiry);
+            Assert.Equal(createdAt.AddDays(30), committedExpiry);
         }
 
         var retry = await mediator.Send(attempt, cancellationToken);

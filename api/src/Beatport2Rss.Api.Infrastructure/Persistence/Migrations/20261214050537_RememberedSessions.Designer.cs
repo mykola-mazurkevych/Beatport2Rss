@@ -137,6 +137,9 @@ partial class _20261214050537_RememberedSessions
                 b.Property<DateTimeOffset>("CreatedAt")
                     .HasColumnType("timestamp with time zone");
 
+                b.Property<int?>("IdleTimeoutInDays")
+                    .HasColumnType("integer");
+
                 b.Property<string>("IpAddress")
                     .HasMaxLength(45)
                     .HasColumnType("character varying(45)");
@@ -411,6 +414,9 @@ partial class _20261214050537_RememberedSessions
             {
                 b.Property<Guid>("Id")
                     .HasColumnType("uuid");
+
+                b.Property<DateTimeOffset?>("AbsoluteExpiresAt")
+                    .HasColumnType("timestamp with time zone");
 
                 b.Property<DateTimeOffset>("CreatedAt")
                     .HasColumnType("timestamp with time zone");
