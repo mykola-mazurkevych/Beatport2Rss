@@ -37,6 +37,10 @@ docker compose down
 
 ## Frontend
 
+After sign-in, `/app` opens My Feeds at `/app/feeds`. The signed-in menu
+also links to Public Feeds (`/app/feeds/public`), Tags (`/app/tags`), and
+Subscriptions (`/app/subscriptions`). These destinations currently show placeholders.
+
 The Blazor frontend is located in `web/src/Beatport2Rss.Web` and is also included in the normal full-stack Compose startup. To run only the web service, use the commands below from the `docker` directory:
 
 ```powershell

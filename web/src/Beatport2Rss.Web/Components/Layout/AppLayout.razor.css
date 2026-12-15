@@ -17,14 +17,32 @@ nav {
     gap: 0.35rem;
 }
 
-nav ::deep a {
+nav a,
+summary {
     border-radius: 0.45rem;
     padding: 0.65rem 0.9rem;
     text-decoration: none;
 }
 
-nav ::deep a.active,
-nav ::deep a:hover {
+summary {
+    cursor: pointer;
+}
+
+nav ul {
+    display: grid;
+    gap: 0.35rem;
+    list-style: none;
+    margin: 0.35rem 0 0;
+    padding-inline-start: 1rem;
+}
+
+nav li a {
+    display: block;
+}
+
+nav a[aria-current="page"],
+nav a:hover,
+summary:hover {
     background: var(--color-surface);
     color: var(--color-accent);
 }

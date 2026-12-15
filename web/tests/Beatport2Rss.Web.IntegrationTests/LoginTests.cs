@@ -35,11 +35,12 @@ public sealed partial class LoginTests : IAsyncLifetime
     }
 
     [Theory]
-    [InlineData(HttpStatusCode.NoContent, false)]
-    [InlineData(HttpStatusCode.NoContent, true)]
-    [InlineData(HttpStatusCode.ServiceUnavailable, false)]
-    [InlineData(HttpStatusCode.Unauthorized, false)]
-    public async Task Login_RecoversFromOutage_AndLogoutEndsLocalSession(HttpStatusCode firstDeletion, bool refreshDue)
+    [InlineData(HttpStatusCode.NoContent, false, null)]
+    [InlineData(HttpStatusCode.NoContent, true, "/APP/feeds/public/?culture=en")]
+    [InlineData(HttpStatusCode.ServiceUnavailable, false, "/app/tags")]
+    [InlineData(HttpStatusCode.Unauthorized, false, "/app/subscriptions")]
+    public async Task Login_RecoversFromOutage_AndLogoutEndsLocalSession(
+        HttpStatusCode firstDeletion, bool refreshDue, string? protectedPath)
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         var clock = new TestClock();
@@ -59,9 +60,14 @@ public sealed partial class LoginTests : IAsyncLifetime
             AllowAutoRedirect = false,
         });
 
-        using var challenge = await client.GetAsync(new Uri("/app/feeds", UriKind.Relative), cancellationToken);
-        Assert.Equal(HttpStatusCode.Redirect, challenge.StatusCode);
-        var login = challenge.Headers.Location!;
+        var login = new Uri("/login", UriKind.Relative);
+        if (protectedPath is not null)
+        {
+            using var challenge = await client.GetAsync(new Uri(protectedPath, UriKind.Relative), cancellationToken);
+            Assert.Equal(HttpStatusCode.Redirect, challenge.StatusCode);
+            login = challenge.Headers.Location!;
+        }
+
         var page = await client.GetStringAsync(login, cancellationToken);
         var token = GetToken(page);
         using var rejectedForm = new FormUrlEncodedContent(new Dictionary<string, string>
@@ -85,7 +91,8 @@ public sealed partial class LoginTests : IAsyncLifetime
         });
         using var response = await client.PostAsync(login, form, cancellationToken);
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.EndsWith("/app/feeds", response.Headers.Location!.ToString(), StringComparison.Ordinal);
+        var destination = new Uri(client.BaseAddress!, response.Headers.Location!);
+        Assert.Equal(protectedPath ?? "/app", destination.PathAndQuery);
         var cookie = Assert.Single(response.Headers.GetValues("Set-Cookie"), value => value.Contains(".AspNetCore.Cookies=", StringComparison.Ordinal));
         Assert.Contains("httponly", cookie, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("secure", cookie, StringComparison.OrdinalIgnoreCase);
@@ -106,6 +113,34 @@ public sealed partial class LoginTests : IAsyncLifetime
         Assert.Equal(refreshDue ? 2 : 0, _api.RefreshAttempts);
         Assert.Contains("listener@example.test", feeds, StringComparison.Ordinal);
         Assert.DoesNotContain("test-refresh", feeds, StringComparison.Ordinal);
+
+        using var appEntry = await client.GetAsync(new Uri("/app", UriKind.Relative), cancellationToken);
+        Assert.Equal(HttpStatusCode.Redirect, appEntry.StatusCode);
+        Assert.EndsWith("/app/feeds", appEntry.Headers.Location!.ToString(), StringComparison.Ordinal);
+
+        (string Path, string Link, string Heading, bool Expanded)[] destinations =
+        [
+            ("/app/feeds", "/app/feeds", "My Feeds", true),
+            ("/APP/feeds/public/", "/app/feeds/public", "Public Feeds", true),
+            ("/app/tags", "/app/tags", "Tags", false),
+            ("/app/subscriptions", "/app/subscriptions", "Subscriptions", false),
+        ];
+
+        foreach (var (path, link, heading, expanded) in destinations)
+        {
+            var markup = await client.GetStringAsync(new Uri(path, UriKind.Relative), cancellationToken);
+            Assert.Contains($"<h1>{heading}</h1>", markup, StringComparison.Ordinal);
+            Assert.Contains($"href=\"{link}\" aria-current=\"page\"", markup, StringComparison.Ordinal);
+            Assert.Equal(1, Regex.Count(markup, "aria-current=\"page\""));
+            Assert.Equal(expanded, markup.Contains("<details open", StringComparison.Ordinal));
+            foreach (var (_, menuLink, _, _) in destinations)
+            {
+                Assert.Contains($"href=\"{menuLink}\"", markup, StringComparison.Ordinal);
+            }
+        }
+
+        var publicFeeds = await client.GetStringAsync(new Uri("/app/feeds/public?culture=uk&ui-culture=uk", UriKind.Relative), cancellationToken);
+        Assert.Contains("<h1>Публічні фіди</h1>", WebUtility.HtmlDecode(publicFeeds), StringComparison.Ordinal);
 
         using var invalid = await client.PostAsync(new Uri("/logout", UriKind.Relative), null, cancellationToken);
         Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);

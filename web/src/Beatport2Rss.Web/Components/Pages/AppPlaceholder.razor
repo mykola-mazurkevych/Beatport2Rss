@@ -1,0 +1,26 @@
+@attribute [Route(AppRoutes.MyFeeds)]
+@attribute [Route(AppRoutes.PublicFeeds)]
+@attribute [Route(AppRoutes.Subscriptions)]
+@attribute [Route(AppRoutes.Tags)]
+@attribute [Route(AppRoutes.Plan)]
+@attribute [Route(AppRoutes.Settings)]
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@layout AppLayout
+@inject NavigationManager Navigation
+@inject IStringLocalizer<PublicPages> Text
+
+<PageTitle>@Text[Title]</PageTitle>
+<h1>@Text[Title]</h1>
+<p>@Text["ComingSoon"]</p>
+
+@code {
+    private string Title => AppRoutes.CurrentPage(Navigation) switch
+    {
+        AppRoutes.PublicFeeds => "PublicFeeds",
+        AppRoutes.Subscriptions => "Subscriptions",
+        AppRoutes.Tags => "Tags",
+        AppRoutes.Plan => "MyPlan",
+        AppRoutes.Settings => "Settings",
+        _ => "MyFeeds"
+    };
+}
