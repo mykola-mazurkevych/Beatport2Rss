@@ -1,0 +1,87 @@
+# Operations
+
+## PostgreSQL upgrade
+
+PostgreSQL is pinned to 19.0. For an existing 18.7 Compose installation, migrate the cluster before starting the updated stack. The application migrators apply schema changes after PostgreSQL starts. Use the following sequence for a dump and restore. See the [PostgreSQL 19 upgrade guide](https://www.postgresql.org/docs/19/upgrading.html).
+
+Run the upgrade from the `docker` directory using the included Compose overrides.
+
+- `postgres-18.yml` selects 18.7 and mounts the existing `beatport2rss_postgresql-data` volume. Confirm the volume name with `docker inspect postgresql` and set `POSTGRES_18_VOLUME` if your installation uses a different name.
+- The base Compose configuration selects the separate `beatport2rss_postgresql-19-data` volume. Confirm that the target volume is fresh before restoring. Keep the same `POSTGRES_19_VOLUME` value for subsequent starts if you customized it.
+- `postgres-restore.yml` is used only for initial setup. Set `POSTGRES_UPGRADE_USER` to a temporary superuser name absent from the source cluster and set `POSTGRES_UPGRADE_PASSWORD` to a unique password in your shell environment.
+
+Stop the application services and suspend any external database writers. Start 18.7 on its existing volume and dump the cluster, including all databases and roles. Run the following in PowerShell 7.3 or newer, first setting `$PSNativeCommandArgumentPassing = 'Standard'`, and stop if any command fails. Use a protected backup location outside the repository in place of `BACKUP_PATH` because the dump can contain password hashes and application data.
+
+```powershell
+docker compose stop api builder collector
+docker compose -f docker-compose.yml -f postgres-18.yml up -d --wait postgres
+$sourceUser = docker compose exec -T postgres printenv POSTGRES_USER
+if (-not $sourceUser) { $sourceUser = 'postgres' }
+docker compose exec -T -e 'PGOPTIONS=-c standard_conforming_strings=on' postgres pg_dumpall -U $sourceUser -f /tmp/postgres-18.sql
+docker cp postgresql:/tmp/postgres-18.sql BACKUP_PATH
+docker compose -f docker-compose.yml -f postgres-18.yml stop postgres
+```
+
+Start only PostgreSQL 19.0 on the new volume and restore the dump before starting any application migrators. The `docker cp` steps preserve the dump encoding across PowerShell versions.
+
+```powershell
+docker compose -f docker-compose.yml -f postgres-restore.yml up -d --wait postgres
+docker cp BACKUP_PATH postgresql:/tmp/postgres-18.sql
+docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U $env:POSTGRES_UPGRADE_USER -d postgres -f /tmp/postgres-18.sql
+```
+
+Verify the restored databases, roles, and representative data. Using a restored superuser, disable login for the temporary restore role. Start the stack with `docker compose up -d --build` and verify that all three application migrators complete and the services can read and write data.
+
+Keep the original 18.7 volume and verified dump until the upgrade is accepted. To roll back before accepting writes on 19.0, stop the stack and start it again with `docker compose -f docker-compose.yml -f postgres-18.yml up -d`. Account for any writes made on 19.0 before rolling back after cutover.
+
+## RabbitMQ upgrade
+
+RabbitMQ uses a fixed hostname and a persistent volume so its node data remains available when the container is recreated. If an existing volume was created with a different hostname, back up and migrate its RabbitMQ data before switching to the fixed hostname; changing the hostname alone starts a different node.
+
+When upgrading an existing RabbitMQ 3.13 volume, do not start it directly with the 4.4 image. Stop publishers and consumers, back up the stopped broker's data, and follow the supported upgrade path through RabbitMQ 4.2 before 4.4. Check broker health and enable all stable feature flags before each upgrade, preserving the hostname and volume. RabbitMQ 3.13 with Khepri enabled requires a different migration strategy. See the [RabbitMQ upgrade guide](https://www.rabbitmq.com/docs/upgrade) and [Erlang compatibility matrix](https://www.rabbitmq.com/docs/which-erlang). Downgrading an upgraded volume is not a supported rollback; keep a verified backup.
+
+## Redis operations
+
+For local setup, see [Redis password](../README.md#redis-password).
+
+Compose reads `REDIS_PASSWORD` from `.env` and mounts it as a secret. Redis uses the mounted value to generate an ACL entry. Restrict access to the plaintext `.env` file and avoid sharing output from `docker compose config --environment`, which can expose its values. In production, inject `REDIS_PASSWORD` into Compose from the deployment secret store. Supply the same password to authorized clients through their configuration secret provider, using `RedisOptions__Password` for an environment variable. Recreate Redis and restart clients when rotating the shared password. The bundled Redis listens on `redis:6379` on the internal `redis-internal` network with no host port. Attach consuming Compose services to that network and retain any networks they already need. For a production Redis endpoint across hosts, use private connectivity and a TLS-enabled endpoint with `RedisOptions__UseTls=true`.
+
+`REDIS_MAXMEMORY` defaults to `128mb` and `REDIS_CONTAINER_MEMORY` defaults to `512m`. Size the Redis limit for peak live entries and keep additional container memory for allocator overhead, buffers, and copy-on-write during AOF rewrites. Redis rejects writes that would exceed its configured limit under `noeviction`. Monitor memory usage, rejected writes, and available disk space.
+
+The `redis-data` volume persists AOF data across container restarts and replacements. Redis restarts unless explicitly stopped. The once-per-second fsync policy can lose roughly the last second of writes after a crash. For a consistent offline backup, stop Redis and snapshot the entire volume, including the AOF manifest and its files, then start Redis again. To recover, restore a known-good snapshot to a replacement volume while Redis is stopped, point the deployment at that volume, start Redis, and verify health and expected keys before resuming traffic. Avoid removing the data volume during ordinary teardown.
+
+## Email delivery
+
+Email confirmation delivery is disabled by default. Configure these API options through the corresponding Compose variables:
+
+| Option | Environment variable | Purpose |
+| --- | --- | --- |
+| `IsEnabled` | `EMAIL_CONFIRMATION_IS_ENABLED` | Enable confirmation creation and delivery. |
+| `LifetimeInHours` | `EMAIL_CONFIRMATION_LIFETIME_IN_HOURS` | Link lifetime, from 24 to 168 hours inclusive. |
+| `From` | `EMAIL_CONFIRMATION_FROM` | Sender address on a domain verified with Resend. |
+| `Uri` | `EMAIL_CONFIRMATION_URI` | Public absolute HTTP(S) URL of the web page, ending in `/confirm-email`, without the ID, credentials, query, or fragment. |
+
+Supply a valid `RESEND_API_TOKEN` and verify the sender domain with Resend before enabling delivery. Even when delivery is disabled, the options must pass validation. For local use, the public URI must be reachable by the email recipient; a Compose service name is not a public address. The sender appends the confirmation ID to produce `/confirm-email/{id}`. Subject, HTML, and plain-text content come from Scriban templates embedded in API Application under `EmailTemplates/Confirmation/`; no provider-managed template is required.
+
+Confirmation IDs are secret link credentials: restrict access to confirmation records, message storage, backups, dead letters, and provider idempotency keys. Configure external access logs and telemetry to redact the full `/email-confirmations/{id}` and `/confirm-email/{id}` paths, and do not enable provider link tracking.
+
+## Persistent session settings
+
+Set both required API settings, `PersistentSessionOptions:IdleTimeoutInDays` and `PersistentSessionOptions:AbsoluteLifetimeInDays`. For Compose, set `PERSISTENT_SESSION_IDLE_TIMEOUT_IN_DAYS` and `PERSISTENT_SESSION_ABSOLUTE_LIFETIME_IN_DAYS`. The example environment file uses 30 and 90 days. The API supplies the idle timeout and absolute expiration to Web during sign-in. Configuration changes apply to new persistent sessions.
+
+## Legacy importer
+
+Run `dotnet run --project tools/src/Beatport2Rss.Importer` and provide the legacy SQL Server
+connection string and source and destination user IDs when prompted. Use a read-only account
+for the legacy database. The importer uses the API application commands and needs
+`ConnectionStrings:ApiDbContext`, `RabbitMQOptions`, `EmailConfirmationOptions`, and `PersistentSessionOptions` through
+the shared .NET user secrets or environment variables. The API database account needs write
+access to the API and Wolverine messaging schemas.
+
+Feeds, tags, subscriptions, and their relationships are imported for the specified user.
+Already-existing feeds, tags, and relationships are ignored when the API reports a conflict.
+Existing feeds and tags are matched by name; new ones receive API-generated slugs.
+Subscription creation is asynchronous and requires the Collector and RabbitMQ to be running.
+The importer does not wait for subscriptions to appear: relationships whose subscriptions are
+not yet available in the API are reported and can be imported by running the tool again.
+Other command errors are reported. The importer does not check Builder or Collector projections.
