@@ -12,11 +12,18 @@ internal static class AppRoutes
     public const string Plan = Index + "/plan";
     public const string Settings = Index + "/settings";
 
-    private static readonly string[] Pages = [MyFeeds, PublicFeeds, Tags, Subscriptions, Plan, Settings];
-
-    public static string? CurrentPage(NavigationManager navigation)
+    private static readonly Dictionary<string, string> PageTitles = new(StringComparer.OrdinalIgnoreCase)
     {
-        var path = navigation.ToAbsoluteUri(navigation.Uri).AbsolutePath.TrimEnd('/');
-        return Array.Find(Pages, page => string.Equals(page, path, StringComparison.OrdinalIgnoreCase));
-    }
+        [MyFeeds] = "MyFeeds",
+        [PublicFeeds] = "PublicFeeds",
+        [Tags] = "Tags",
+        [Subscriptions] = "Subscriptions",
+        [Plan] = "MyPlan",
+        [Settings] = "Settings",
+    };
+
+    public static string CurrentPath(NavigationManager navigation) =>
+        navigation.ToAbsoluteUri(navigation.Uri).AbsolutePath.TrimEnd('/');
+
+    public static string TitleKey(string path) => PageTitles[path];
 }

@@ -14,13 +14,5 @@
 <p>@Text["ComingSoon"]</p>
 
 @code {
-    private string Title => AppRoutes.CurrentPage(Navigation) switch
-    {
-        AppRoutes.PublicFeeds => "PublicFeeds",
-        AppRoutes.Subscriptions => "Subscriptions",
-        AppRoutes.Tags => "Tags",
-        AppRoutes.Plan => "MyPlan",
-        AppRoutes.Settings => "Settings",
-        _ => "MyFeeds"
-    };
+    private string Title => AppRoutes.TitleKey(AppRoutes.CurrentPath(Navigation));
 }

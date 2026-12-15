@@ -14,7 +14,7 @@
         <div class="header-actions">
             <AuthorizeView>
                 <Authorized>
-                    <a class="header-register" href="/app">@Text["MyFeeds"]</a>
+                    <a class="header-register" href="@AppRoutes.Index">@Text[AppRoutes.TitleKey(AppRoutes.MyFeeds)]</a>
                     <form method="post" action="/logout">
                         <AntiforgeryToken />
                         <button type="submit">@Text["LogoutTitle"]</button>
