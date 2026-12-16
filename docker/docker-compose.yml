@@ -232,9 +232,6 @@ services:
       context: ..
       dockerfile: api/src/Beatport2Rss.Api/Dockerfile
     container_name: api
-    secrets:
-      - source: web_session_activity_key
-        target: WebSessionActivityKey
     ports:
       - "${API_PORT}:8080"
     environment:
@@ -257,6 +254,7 @@ services:
       - JwtOptions__ExpiresIn=${JWT_EXPIRES_IN}
       - RefreshTokenOptions__RotationKey=${REFRESH_TOKEN_ROTATION_KEY}
       - RefreshTokenOptions__ExpiresIn=${REFRESH_TOKEN_EXPIRES_IN}
+      - WebSessionActivityKey=${WEB_SESSION_ACTIVITY_KEY:?Set WEB_SESSION_ACTIVITY_KEY}
       - PersistentSessionOptions__IdleTimeoutInDays=${PERSISTENT_SESSION_IDLE_TIMEOUT_IN_DAYS:?Set PERSISTENT_SESSION_IDLE_TIMEOUT_IN_DAYS}
       - PersistentSessionOptions__AbsoluteLifetimeInDays=${PERSISTENT_SESSION_ABSOLUTE_LIFETIME_IN_DAYS:?Set PERSISTENT_SESSION_ABSOLUTE_LIFETIME_IN_DAYS}
       - ResendOptions__ApiToken=${RESEND_API_TOKEN}
@@ -285,11 +283,6 @@ services:
   web:
     <<: *redis-client
     container_name: web
-    secrets:
-      - source: redis_password
-        target: RedisOptions__Password
-      - source: web_session_activity_key
-        target: WebSessionActivityKey
     build:
       context: ..
       dockerfile: web/src/Beatport2Rss.Web/Dockerfile
@@ -297,6 +290,7 @@ services:
       <<: *redis-environment
       ASPNETCORE_ENVIRONMENT: Production
       ApiBaseUrl: http://api:8080
+      WebSessionActivityKey: ${WEB_SESSION_ACTIVITY_KEY:?Set WEB_SESSION_ACTIVITY_KEY}
       DataProtectionKeyPath: /keys
     depends_on:
       redis:
@@ -328,5 +322,3 @@ networks:
 secrets:
   redis_password:
     environment: REDIS_PASSWORD
-  web_session_activity_key:
-    environment: WEB_SESSION_ACTIVITY_KEY
