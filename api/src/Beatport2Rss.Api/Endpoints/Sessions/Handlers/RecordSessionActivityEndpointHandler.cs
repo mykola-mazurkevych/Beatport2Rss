@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 
 using Beatport2Rss.Api.Application.UseCases.Sessions.Commands;
+using Beatport2Rss.Api.Constants;
 using Beatport2Rss.Api.Extensions;
 using Beatport2Rss.Common.FluentResults.Extensions;
 
@@ -27,7 +28,7 @@ internal static class RecordSessionActivityEndpointHandler
             return Results.Problem(statusCode: StatusCodes.Status503ServiceUnavailable);
         }
 
-        var supplied = context.Request.Headers["X-Web-Session-Activity-Key"];
+        var supplied = context.Request.Headers[RequestHeaderNames.WebSessionActivityKey];
         if (supplied.Count != 1 || !CryptographicOperations.FixedTimeEquals(
             Encoding.UTF8.GetBytes(key), Encoding.UTF8.GetBytes(supplied.ToString())))
         {
