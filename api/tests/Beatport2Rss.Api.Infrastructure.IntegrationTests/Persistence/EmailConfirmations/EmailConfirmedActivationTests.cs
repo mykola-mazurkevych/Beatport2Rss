@@ -10,6 +10,8 @@ using Beatport2Rss.Common.Domain.Common;
 using Beatport2Rss.Common.Domain.Users;
 using Beatport2Rss.Common.EntityFrameworkCore.Persistence.Interfaces;
 using Beatport2Rss.Common.IntegrationEvents.EmailConfirmations;
+using Beatport2Rss.Common.Miscellaneous;
+using Beatport2Rss.Common.Miscellaneous.Interfaces;
 using Beatport2Rss.Common.Testing;
 
 using Mediator;
@@ -170,6 +172,9 @@ public sealed class EmailConfirmedActivationTests(PostgresFixture postgres)
                 ["EmailConfirmationOptions:Uri"] = "https://example.test/confirm-email",
             }).Build())
             .AddSingleton<IUserCommandRepository>(new UserCommandRepository(context))
+            .AddMiscellaneous()
+            .AddSingleton<ISessionCommandRepository>(provider => new SessionCommandRepository(provider.GetRequiredService<IClock>(), context))
+            .AddSingleton<IDatabaseTransaction>(new DatabaseTransaction(context))
             .AddSingleton<IUnitOfWork>(new ContextUnitOfWork(context))
             .BuildServiceProvider();
 

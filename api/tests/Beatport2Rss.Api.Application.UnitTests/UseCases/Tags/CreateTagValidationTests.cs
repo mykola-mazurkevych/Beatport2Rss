@@ -200,6 +200,8 @@ public sealed class CreateTagValidationTests
             .AddSingleton(slugGenerator?.Object ?? new Mock<ISlugGenerator>(MockBehavior.Strict).Object)
             .AddSingleton(clock?.Object ?? new Mock<IClock>(MockBehavior.Strict).Object)
             .AddSingleton(new Mock<IUserCommandRepository>(MockBehavior.Strict).Object)
+            .AddSingleton(Mock.Of<ISessionCommandRepository>())
+            .AddSingleton(Mock.Of<IDatabaseTransaction>())
             .BuildServiceProvider();
     }
 

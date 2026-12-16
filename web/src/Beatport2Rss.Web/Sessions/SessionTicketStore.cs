@@ -100,8 +100,7 @@ internal sealed class SessionTicketStore(
                 return null;
             }
 
-            await queue.EnqueueAsync(key, ticket);
-            await cache.RemoveAsync(key, CancellationToken.None);
+            await queue.EnqueueAndRemoveTicketAsync(key, ticket);
             return key;
         }
         finally

@@ -1,3 +1,5 @@
+using System.Linq.Expressions;
+
 using Beatport2Rss.Api.Domain.Sessions;
 using Beatport2Rss.Common.Domain.Users;
 
@@ -17,7 +19,9 @@ public interface ISessionCommandRepository
         Session session,
         CancellationToken cancellationToken = default);
 
-    Task<bool> RecordActivityAsync(SessionId sessionId, CancellationToken cancellationToken = default);
+    Task<Session?> FindForUpdateAsync(SessionId sessionId, CancellationToken cancellationToken = default);
+
+    Task DeleteAsync(Expression<Func<Session, bool>> predicate, CancellationToken cancellationToken = default);
 
     void Delete(Session session);
 

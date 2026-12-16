@@ -48,7 +48,7 @@ public sealed class UpdateUserStatusCommandHandlerTests
             unitOfWork.Setup(value => value.SaveChangesAsync(cancellationToken)).Returns(Task.CompletedTask);
         }
 
-        var handler = new UpdateUserStatusCommandHandler(repository.Object, unitOfWork.Object);
+        var handler = new UpdateUserStatusCommandHandler(repository.Object, unitOfWork.Object, Mock.Of<ISessionCommandRepository>(), Mock.Of<IDatabaseTransaction>());
 
         var result = await handler.Handle(new UpdateUserStatusCommand(userId, true, email), cancellationToken);
 
@@ -70,7 +70,7 @@ public sealed class UpdateUserStatusCommandHandlerTests
         var repository = new Mock<IUserCommandRepository>(MockBehavior.Strict);
         repository.Setup(value => value.FindAsync(userId, cancellationToken)).ReturnsAsync((User?)null);
         var unitOfWork = new Mock<IUnitOfWork>(MockBehavior.Strict);
-        var handler = new UpdateUserStatusCommandHandler(repository.Object, unitOfWork.Object);
+        var handler = new UpdateUserStatusCommandHandler(repository.Object, unitOfWork.Object, Mock.Of<ISessionCommandRepository>(), Mock.Of<IDatabaseTransaction>());
 
         var result = await handler.Handle(
             new UpdateUserStatusCommand(userId, true, "user@example.test"), cancellationToken);
@@ -102,14 +102,20 @@ public sealed class UpdateUserStatusCommandHandlerTests
             null,
             UserPlanIds.Demo);
         var repository = new Mock<IUserCommandRepository>(MockBehavior.Strict);
-        repository.Setup(value => value.FindAsync(userId, cancellationToken)).ReturnsAsync(user);
+        repository.Setup(value => value.FindForUpdateAsync(userId, cancellationToken)).ReturnsAsync(user);
         var unitOfWork = new Mock<IUnitOfWork>(MockBehavior.Strict);
+        var sessions = new Mock<ISessionCommandRepository>(MockBehavior.Strict);
+        var transaction = new Mock<IDatabaseTransaction>(MockBehavior.Strict);
+        transaction.Setup(value => value.ExecuteAsync(It.IsAny<Func<Task<FluentResults.Result>>>(), cancellationToken))
+            .Returns((Func<Task<FluentResults.Result>> operation, CancellationToken _) => operation());
         if (updates)
         {
-            repository.Setup(value => value.SaveDeactivationAsync(userId, cancellationToken)).Returns(Task.CompletedTask);
+            unitOfWork.Setup(value => value.SaveChangesAsync(cancellationToken)).Returns(Task.CompletedTask);
+            sessions.Setup(value => value.DeleteAsync(It.IsAny<System.Linq.Expressions.Expression<Func<Beatport2Rss.Api.Domain.Sessions.Session, bool>>>(), cancellationToken))
+                .Returns(Task.CompletedTask);
         }
 
-        var handler = new UpdateUserStatusCommandHandler(repository.Object, unitOfWork.Object);
+        var handler = new UpdateUserStatusCommandHandler(repository.Object, unitOfWork.Object, sessions.Object, transaction.Object);
 
         var result = await handler.Handle(
             new UpdateUserStatusCommand(userId, false, "User@example.test"), cancellationToken);
@@ -119,7 +125,8 @@ public sealed class UpdateUserStatusCommandHandlerTests
         Assert.Equal(updates ? UserStatus.Inactive : initialStatus, user.Status);
         repository.VerifyAll();
         repository.VerifyNoOtherCalls();
-        unitOfWork.VerifyNoOtherCalls();
+        unitOfWork.VerifyAll();
+        sessions.VerifyAll();
     }
 
     [Fact]
@@ -143,7 +150,7 @@ public sealed class UpdateUserStatusCommandHandlerTests
         repository.Setup(value => value.FindAsync(userId, cancellationToken)).ReturnsAsync(user);
         var unitOfWork = new Mock<IUnitOfWork>(MockBehavior.Strict);
         unitOfWork.Setup(value => value.SaveChangesAsync(cancellationToken)).ThrowsAsync(failure);
-        var handler = new UpdateUserStatusCommandHandler(repository.Object, unitOfWork.Object);
+        var handler = new UpdateUserStatusCommandHandler(repository.Object, unitOfWork.Object, Mock.Of<ISessionCommandRepository>(), Mock.Of<IDatabaseTransaction>());
 
         var thrown = await Assert.ThrowsAsync<InvalidOperationException>(async () => await handler.Handle(
             new UpdateUserStatusCommand(userId, true, email.Value), cancellationToken));

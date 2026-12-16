@@ -119,11 +119,11 @@ See [ADR 0003](docs/adr/0003-refresh-token-rotation.md) for refresh-token
 rotation, retry behavior, and Web session coordination.
 
 
-Serve Web over HTTPS for the Secure, HttpOnly sign-in cookie. Sign in at `/login` to access `/app`. The default is a browser-session cookie, which some browsers may restore. Selecting **Remember me** keeps the cookie across browser restarts. Web and API expire a persistent session at the earlier of its inactivity deadline and absolute expiration. Web reports successful navigation to protected pages as activity. Automatic token refresh and prefetch requests leave the inactivity deadline unchanged.
+Serve Web over HTTPS for the Secure, HttpOnly sign-in cookie. Sign in at `/login` to access `/app`. The default is a browser-session cookie, which some browsers may restore. Selecting **Remember me** keeps the cookie across browser restarts. Web and API expire a persistent session at the earlier of its inactivity deadline and absolute expiration. Web reports successful navigation to protected pages as activity. The API requires the Web service credential alongside the user session token. Automatic token refresh and prefetch requests leave the inactivity deadline unchanged.
 
 Web stores protected authentication tickets and API tokens in Redis. Compose persists the Data Protection key ring in the `web-keys` volume mounted at `/keys`. Preserve both Redis data and the key ring when replacing the Web container. Restrict access to the key volume and use encrypted storage in production. Losing the ticket or the keys invalidates the Web session.
 
-Run one Web instance at a time. Each request checks whether the access token needs renewal. Web serializes refreshes locally and re-reads the ticket before rotating tokens. Multiple instances require distributed coordination ([#155](https://github.com/mykola-mazurkevych/Beatport2Rss/issues/155)). Logout removes the local ticket and requests revocation of the current API session.
+Run one Web instance at a time. Each request checks whether the access token needs renewal. Web serializes refreshes locally and re-reads the ticket before rotating tokens. Multiple instances require distributed coordination ([#155](https://github.com/mykola-mazurkevych/Beatport2Rss/issues/155)). Logout atomically removes the local ticket and queues API revocation in Redis.
 
 ## Redis integration
 

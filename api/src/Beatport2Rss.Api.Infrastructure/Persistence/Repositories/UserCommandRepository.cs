@@ -1,5 +1,3 @@
-using System.Data;
-
 using Beatport2Rss.Api.Application.Interfaces.Persistence.Repositories;
 using Beatport2Rss.Api.Domain.Users;
 using Beatport2Rss.Common.Domain.Common;
@@ -51,23 +49,11 @@ internal sealed class UserCommandRepository(ApiDbContext context) :
         CancellationToken cancellationToken) =>
         AddAsync(user, cancellationToken);
 
-    public async Task SaveDeactivationAsync(UserId userId, CancellationToken cancellationToken = default)
+    public async Task<User?> FindForUpdateAsync(UserId userId, CancellationToken cancellationToken = default)
     {
-        await using var transaction = context.Database.CurrentTransaction is null
-            ? await context.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken)
-            : null;
-
-        // Serialize deactivation with session inserts that lock the user through the foreign key.
-        await context.Database.ExecuteSqlAsync(
-            $"""SELECT "Id" FROM api."Users" WHERE "Id" = {userId.Value} FOR UPDATE""", cancellationToken);
-        await context.SaveChangesAsync(cancellationToken);
-        await context.Sessions
-            .Where(session => session.UserId == userId && session.AbsoluteExpiresAt != null)
-            .ExecuteDeleteAsync(cancellationToken);
-
-        if (transaction is not null)
-        {
-            await transaction.CommitAsync(cancellationToken);
-        }
+        var rows = await context.Users.FromSql(
+            $"""SELECT *, xmin FROM api."Users" WHERE "Id" = {userId.Value} FOR UPDATE""")
+            .ToListAsync(cancellationToken);
+        return rows.SingleOrDefault();
     }
 }

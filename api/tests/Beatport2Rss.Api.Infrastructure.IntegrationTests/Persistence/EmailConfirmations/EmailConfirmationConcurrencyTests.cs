@@ -12,6 +12,7 @@ using Beatport2Rss.Common.Domain.Users;
 using Beatport2Rss.Common.EntityFrameworkCore.Persistence.Interfaces;
 using Beatport2Rss.Common.IntegrationEvents;
 using Beatport2Rss.Common.IntegrationEvents.EmailConfirmations;
+using Beatport2Rss.Common.Miscellaneous;
 using Beatport2Rss.Common.Miscellaneous.Interfaces;
 using Beatport2Rss.Common.Testing;
 
@@ -230,6 +231,9 @@ public sealed class EmailConfirmationConcurrencyTests(PostgresFixture postgres)
             .AddApplication(configuration)
             .AddSingleton<IEmailConfirmationCommandRepository>(barrier is null ? repository : new BarrierRepository(repository, barrier))
             .AddSingleton<IUserCommandRepository>(new UserCommandRepository(context))
+            .AddMiscellaneous()
+            .AddSingleton<ISessionCommandRepository>(provider => new SessionCommandRepository(provider.GetRequiredService<IClock>(), context))
+            .AddSingleton<IDatabaseTransaction>(new DatabaseTransaction(context))
             .AddSingleton<IIntegrationEventOutbox>(new TransactionalTestOutbox(context, failEnqueue))
             .AddSingleton<IUnitOfWork>(new TransactionalTestUnitOfWork(context, failSave))
             .AddSingleton<IClock>(new FixedClock())

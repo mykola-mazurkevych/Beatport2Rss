@@ -1,3 +1,5 @@
+using Beatport2Rss.Api.Application.UseCases.Sessions.Commands;
+using Beatport2Rss.Api.Application.UseCases.Users.Commands;
 using Beatport2Rss.Api.Domain.Sessions;
 using Beatport2Rss.Api.Domain.UserPlans;
 using Beatport2Rss.Api.Domain.Users;
@@ -6,6 +8,7 @@ using Beatport2Rss.Api.Infrastructure.Persistence.Repositories;
 using Beatport2Rss.Api.Infrastructure.Persistence.Seeders;
 using Beatport2Rss.Common.Domain.Common;
 using Beatport2Rss.Common.Domain.Users;
+using Beatport2Rss.Common.EntityFrameworkCore.Persistence.Interfaces;
 using Beatport2Rss.Common.Miscellaneous.Interfaces;
 using Beatport2Rss.Common.Testing;
 
@@ -67,18 +70,19 @@ public sealed class SessionDeactivationTests(PostgresFixture postgres)
             context.ChangeTracker.Clear();
 
             var clock = new TestClock { UtcNow = start.AddDays(2) };
-            var commands = new SessionCommandRepository(clock, context);
+            var commands = new RecordSessionActivityCommandHandler(
+                new SessionCommandRepository(clock, context), new DatabaseTransaction(context), new TestUnitOfWork(context), clock);
             var queries = new SessionQueryRepository(clock, context.SessionQueryModels.AsNoTracking());
             Assert.True(await queries.ExistsAsync(user.Id, session.Id, cancellationToken));
-            Assert.True(await commands.RecordActivityAsync(session.Id, cancellationToken));
+            Assert.True((await commands.Handle(new RecordSessionActivityCommand(session.Id), cancellationToken)).IsSuccess);
             clock.UtcNow = start.AddDays(4);
             Assert.False(await queries.ExistsAsync(user.Id, idleSession.Id, cancellationToken));
-            Assert.False(await commands.RecordActivityAsync(idleSession.Id, cancellationToken));
-            Assert.True(await commands.RecordActivityAsync(session.Id, cancellationToken));
+            Assert.False((await commands.Handle(new RecordSessionActivityCommand(idleSession.Id), cancellationToken)).IsSuccess);
+            Assert.True((await commands.Handle(new RecordSessionActivityCommand(session.Id), cancellationToken)).IsSuccess);
             Assert.True(await queries.ExistsAsync(user.Id, session.Id, cancellationToken));
             clock.UtcNow = start.AddDays(5);
             Assert.False(await queries.ExistsAsync(user.Id, session.Id, cancellationToken));
-            Assert.False(await commands.RecordActivityAsync(session.Id, cancellationToken));
+            Assert.False((await commands.Handle(new RecordSessionActivityCommand(session.Id), cancellationToken)).IsSuccess);
         }
         finally
         {
@@ -117,28 +121,30 @@ public sealed class SessionDeactivationTests(PostgresFixture postgres)
                 now.AddDays(30),
                 null,
                 null,
-                absoluteExpiration: now.AddDays(90));
+                absoluteExpiration: now.AddDays(90),
+                idleTimeoutInDays: 30);
             var regularSession = Session.Create(SessionId.Create(Guid.NewGuid()), now, user.Id, RefreshTokenHash.Create(new byte[32]), now.AddDays(30), null, null);
             context.Users.Add(user);
             context.Sessions.AddRange(session, regularSession);
             await context.SaveChangesAsync(cancellationToken);
 
-            user.UpdateStatus(false);
-            var repository = new UserCommandRepository(context);
+            context.ChangeTracker.Clear();
+            var clock = new TestClock { UtcNow = now };
+            var handler = new UpdateUserStatusCommandHandler(new UserCommandRepository(context), new TestUnitOfWork(context), new SessionCommandRepository(clock, context), new DatabaseTransaction(context));
+            var command = new UpdateUserStatusCommand(user.Id, false, user.EmailAddress.Value);
             if (concurrentSignIn)
             {
-                await DeactivateDuringSignInAsync(options, context, repository, user.Id, cancellationToken);
+                await DeactivateDuringSignInAsync(options, context, handler, command, cancellationToken);
             }
             else
             {
-                await repository.SaveDeactivationAsync(user.Id, cancellationToken);
+                Assert.True((await handler.Handle(command, cancellationToken)).IsSuccess);
             }
 
             Assert.Equal(UserStatus.Inactive, await context.Users.Select(value => value.Status).SingleAsync(cancellationToken));
             Assert.Equal(regularSession.Id, (await context.Sessions.SingleAsync(cancellationToken)).Id);
 
-            user.UpdateStatus(true);
-            await context.SaveChangesAsync(cancellationToken);
+            Assert.True((await handler.Handle(command with { IsActive = true }, cancellationToken)).IsSuccess);
             Assert.Equal(regularSession.Id, (await context.Sessions.SingleAsync(cancellationToken)).Id);
         }
         finally
@@ -150,8 +156,8 @@ public sealed class SessionDeactivationTests(PostgresFixture postgres)
     private static async Task DeactivateDuringSignInAsync(
         DbContextOptions<ApiDbContext> options,
         ApiDbContext deactivationContext,
-        UserCommandRepository repository,
-        UserId userId,
+        UpdateUserStatusCommandHandler handler,
+        UpdateUserStatusCommand command,
         CancellationToken cancellationToken)
     {
         await using var loginContext = new ApiDbContext(options);
@@ -160,19 +166,20 @@ public sealed class SessionDeactivationTests(PostgresFixture postgres)
         loginContext.Sessions.Add(Session.Create(
             SessionId.Create(Guid.NewGuid()),
             now,
-            userId,
+            command.UserId,
             RefreshTokenHash.Create(new byte[32]),
             now.AddDays(30),
             null,
             null,
-            absoluteExpiration: now.AddDays(90)));
+            absoluteExpiration: now.AddDays(90),
+            idleTimeoutInDays: 30));
         await loginContext.SaveChangesAsync(cancellationToken);
 
         await deactivationContext.Database.OpenConnectionAsync(cancellationToken);
         var deactivationPid = ((NpgsqlConnection)deactivationContext.Database.GetDbConnection()).ProcessID;
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(TimeSpan.FromSeconds(10));
-        var deactivation = repository.SaveDeactivationAsync(userId, timeout.Token);
+        var deactivation = handler.Handle(command, timeout.Token).AsTask();
         try
         {
             while (!deactivation.IsCompleted && !await loginContext.Database.SqlQuery<bool>(
@@ -188,7 +195,7 @@ public sealed class SessionDeactivationTests(PostgresFixture postgres)
         finally
         {
             await loginTransaction.DisposeAsync();
-            await deactivation;
+            Assert.True((await deactivation).IsSuccess);
             await deactivationContext.Database.CloseConnectionAsync();
         }
     }
@@ -201,6 +208,11 @@ public sealed class SessionDeactivationTests(PostgresFixture postgres)
             Pooling = false,
         };
         return new DbContextOptionsBuilder<ApiDbContext>().UseNpgsql(connection.ConnectionString).Options;
+    }
+
+    private sealed class TestUnitOfWork(ApiDbContext context) : IUnitOfWork
+    {
+        public Task SaveChangesAsync(CancellationToken cancellationToken = default) => context.SaveChangesAsync(cancellationToken);
     }
 
     private sealed class TestClock : IClock

@@ -232,6 +232,9 @@ services:
       context: ..
       dockerfile: api/src/Beatport2Rss.Api/Dockerfile
     container_name: api
+    secrets:
+      - source: web_session_activity_key
+        target: WebSessionActivityKey
     ports:
       - "${API_PORT}:8080"
     environment:
@@ -282,6 +285,11 @@ services:
   web:
     <<: *redis-client
     container_name: web
+    secrets:
+      - source: redis_password
+        target: RedisOptions__Password
+      - source: web_session_activity_key
+        target: WebSessionActivityKey
     build:
       context: ..
       dockerfile: web/src/Beatport2Rss.Web/Dockerfile
@@ -320,3 +328,5 @@ networks:
 secrets:
   redis_password:
     environment: REDIS_PASSWORD
+  web_session_activity_key:
+    environment: WEB_SESSION_ACTIVITY_KEY

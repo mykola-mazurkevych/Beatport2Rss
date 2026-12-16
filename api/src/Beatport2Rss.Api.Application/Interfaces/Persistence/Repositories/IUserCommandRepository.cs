@@ -34,7 +34,7 @@ public interface IUserCommandRepository
 
     void Update(User user);
 
-    Task SaveDeactivationAsync(UserId userId, CancellationToken cancellationToken = default);
+    Task<User?> FindForUpdateAsync(UserId userId, CancellationToken cancellationToken = default);
 
     void Delete(User user);
 }

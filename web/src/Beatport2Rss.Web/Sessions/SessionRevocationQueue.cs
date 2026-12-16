@@ -21,8 +21,18 @@ internal sealed partial class SessionRevocationQueue(
     private readonly IDataProtector _protector = dataProtection.CreateProtector(nameof(SessionRevocationQueue));
     private readonly SemaphoreSlim _gate = new(1);
 
-    public Task EnqueueAsync(string key, AuthenticationTicket ticket) =>
-        connection.GetDatabase().HashSetAsync(_queue, key, _protector.Protect(TicketSerializer.Default.Serialize(ticket)));
+    public async Task EnqueueAndRemoveTicketAsync(string key, AuthenticationTicket ticket)
+    {
+        var transaction = connection.GetDatabase().CreateTransaction();
+        var enqueue = transaction.HashSetAsync(_queue, key, Protect(ticket));
+        var remove = transaction.KeyDeleteAsync(redisOptions.Value.KeyPrefix + key);
+        if (!await transaction.ExecuteAsync())
+        {
+            throw new InvalidOperationException("The Redis logout transaction did not execute.");
+        }
+
+        await Task.WhenAll(enqueue, remove);
+    }
 
     public async Task ProcessAsync(string key, CancellationToken cancellationToken)
     {
@@ -67,7 +77,7 @@ internal sealed partial class SessionRevocationQueue(
                     properties.Items["access_token"] = tokens.AccessToken;
                     properties.Items["refresh_token"] = tokens.RefreshToken;
                     properties.Items["rotation_id"] = Guid.NewGuid().ToString("D");
-                    await EnqueueAsync(key, ticket);
+                    await database.HashSetAsync(_queue, key, Protect(ticket));
                     result = await client.DeleteAsync(tokens.AccessToken, cancellationToken);
                 }
                 else
@@ -111,6 +121,8 @@ internal sealed partial class SessionRevocationQueue(
             }
         }
     }
+
+    private byte[] Protect(AuthenticationTicket ticket) => _protector.Protect(TicketSerializer.Default.Serialize(ticket));
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "A queued session revocation could not be decrypted.")]
     private partial void LogUnreadableEntry();

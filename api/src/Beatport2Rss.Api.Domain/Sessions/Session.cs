@@ -37,8 +37,14 @@ public sealed class Session :
         string? userAgent,
         string? ipAddress,
         DateTimeOffset? absoluteExpiration = null,
-        int? idleTimeoutInDays = null) =>
-        new()
+        int? idleTimeoutInDays = null)
+    {
+        if (absoluteExpiration.HasValue != idleTimeoutInDays.HasValue)
+        {
+            throw new ArgumentException("Specify the absolute expiration and idle timeout together.");
+        }
+
+        return new Session
         {
             Id = id,
             CreatedAt = createdAt,
@@ -52,6 +58,24 @@ public sealed class Session :
             UserAgent = userAgent,
             IpAddress = ipAddress,
         };
+    }
+
+    public bool TryRecordActivity(DateTimeOffset now)
+    {
+        if (AbsoluteExpiresAt is not { } deadline || IdleTimeoutInDays is not { } days
+            || deadline <= now || RefreshTokenExpiresAt <= now)
+        {
+            return false;
+        }
+
+        var expiration = (deadline - now).TotalDays <= days ? deadline : now.AddDays(days);
+        if (expiration > RefreshTokenExpiresAt)
+        {
+            RefreshTokenExpiresAt = expiration;
+        }
+
+        return true;
+    }
 
     public void Refresh(RefreshTokenHash refreshTokenHash, DateTimeOffset refreshTokenExpiresAt)
     {

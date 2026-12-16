@@ -31,14 +31,23 @@ internal sealed class UpdateUserStatusCommandValidator :
 
 internal sealed class UpdateUserStatusCommandHandler(
     IUserCommandRepository userCommandRepository,
-    IUnitOfWork unitOfWork) :
+    IUnitOfWork unitOfWork,
+    ISessionCommandRepository sessions,
+    IDatabaseTransaction transaction) :
     ICommandHandler<UpdateUserStatusCommand, Result>
 {
-    public async ValueTask<Result> Handle(
+    public async ValueTask<Result> Handle(UpdateUserStatusCommand command, CancellationToken cancellationToken) =>
+        command.IsActive
+            ? await UpdateAsync(command, cancellationToken)
+            : await transaction.ExecuteAsync(() => UpdateAsync(command, cancellationToken), cancellationToken);
+
+    private async Task<Result> UpdateAsync(
         UpdateUserStatusCommand command,
         CancellationToken cancellationToken)
     {
-        var user = await userCommandRepository.FindAsync(command.UserId, cancellationToken);
+        var user = command.IsActive
+            ? await userCommandRepository.FindAsync(command.UserId, cancellationToken)
+            : await userCommandRepository.FindForUpdateAsync(command.UserId, cancellationToken);
         if (user is null)
         {
             return Result.NotFound("User not found");
@@ -56,13 +65,10 @@ internal sealed class UpdateUserStatusCommandHandler(
         }
 
         user.UpdateStatus(command.IsActive);
-        if (command.IsActive)
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+        if (!command.IsActive)
         {
-            await unitOfWork.SaveChangesAsync(cancellationToken);
-        }
-        else
-        {
-            await userCommandRepository.SaveDeactivationAsync(user.Id, cancellationToken);
+            await sessions.DeleteAsync(session => session.UserId == user.Id && session.AbsoluteExpiresAt != null, cancellationToken);
         }
 
         //// TODO: send integration event about user status change?

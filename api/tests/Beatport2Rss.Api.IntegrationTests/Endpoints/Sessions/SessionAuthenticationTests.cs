@@ -93,6 +93,57 @@ public sealed class SessionAuthenticationTests
     }
 
     [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public void CreateSession_RejectsIncompletePolicy(bool hasAbsoluteDeadline, bool hasIdleTimeout)
+    {
+        var now = DateTimeOffset.UtcNow;
+
+        Assert.Throws<ArgumentException>(() => Session.Create(
+            SessionId.Create(Guid.NewGuid()),
+            now,
+            UserId.Create(Guid.NewGuid()),
+            RefreshTokenHash.Create(new byte[32]),
+            now.AddDays(30),
+            null,
+            null,
+            absoluteExpiration: hasAbsoluteDeadline ? now.AddDays(90) : null,
+            idleTimeoutInDays: hasIdleTimeout ? 30 : null));
+    }
+
+    [Theory]
+    [InlineData(null, StatusCodes.Status403Forbidden)]
+    [InlineData("incorrect", StatusCodes.Status403Forbidden)]
+    [InlineData("web-key", StatusCodes.Status204NoContent)]
+    public async Task RecordSessionActivity_RequiresTheWebCredential(string? credential, int expectedStatus)
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(
+            new Dictionary<string, string?> { ["WebSessionActivityKey"] = "web-key" }).Build();
+        var sessionId = SessionId.Create(Guid.NewGuid());
+        var context = new DefaultHttpContext
+        {
+            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(JwtRegisteredClaimNames.Sid, sessionId.Value.ToString())], "test")),
+        };
+        if (credential is not null)
+        {
+            context.Request.Headers["X-Web-Session-Activity-Key"] = credential;
+        }
+
+        var mediator = new Mock<IMediator>(MockBehavior.Strict);
+        if (expectedStatus == StatusCodes.Status204NoContent)
+        {
+            mediator.Setup(value => value.Send(new RecordSessionActivityCommand(sessionId), cancellationToken))
+                .ReturnsAsync(FluentResults.Result.Ok());
+        }
+
+        var result = await RecordSessionActivityEndpointHandler.Handle(mediator.Object, configuration, context, cancellationToken);
+
+        Assert.Equal(expectedStatus, Assert.IsAssignableFrom<IStatusCodeHttpResult>(result).StatusCode);
+        mediator.VerifyAll();
+    }
+
+    [Theory]
     [InlineData("{}")]
     [InlineData("""{"rotationId":null}""")]
     [InlineData("""{"rotationId":"00000000-0000-0000-0000-000000000000"}""")]

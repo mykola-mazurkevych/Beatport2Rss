@@ -12,6 +12,7 @@ using Beatport2Rss.Common.Domain.Users;
 using Beatport2Rss.Common.EntityFrameworkCore.Persistence.Interfaces;
 using Beatport2Rss.Common.IntegrationEvents;
 using Beatport2Rss.Common.IntegrationEvents.EmailConfirmations;
+using Beatport2Rss.Common.Miscellaneous;
 using Beatport2Rss.Common.Miscellaneous.Interfaces;
 
 using Mediator;
@@ -61,6 +62,9 @@ public sealed class EmailConfirmationCreationTests
                 ["EmailConfirmationOptions:Uri"] = "https://example.test/confirm-email",
             }).Build())
             .AddSingleton<IUserCommandRepository>(new UserCommandRepository(context))
+            .AddMiscellaneous()
+            .AddSingleton<ISessionCommandRepository>(provider => new SessionCommandRepository(provider.GetRequiredService<IClock>(), context))
+            .AddSingleton<IDatabaseTransaction>(new DatabaseTransaction(context))
             .AddSingleton<IUnitOfWork>(new ContextUnitOfWork(context));
         await using var provider = services.BuildServiceProvider();
 
@@ -114,6 +118,9 @@ public sealed class EmailConfirmationCreationTests
                 new EmailConfirmationCommandRepository(context.EmailConfirmations))
             .AddSingleton<IUserCommandRepository>(
                 new UserCommandRepository(context))
+            .AddMiscellaneous()
+            .AddSingleton<ISessionCommandRepository>(provider => new SessionCommandRepository(provider.GetRequiredService<IClock>(), context))
+            .AddSingleton<IDatabaseTransaction>(new DatabaseTransaction(context))
             .AddSingleton<IIntegrationEventOutbox>(outbox)
             .AddSingleton<IUnitOfWork>(new ContextUnitOfWork(context))
             .AddSingleton<IClock>(new FixedClock(now));

@@ -69,6 +69,8 @@ public sealed class UpdateCurrentUserStatusEndpointTests
         });
         builder.Services.AddApplication(builder.Configuration);
         builder.Services.AddSingleton(repository.Object);
+        builder.Services.AddSingleton(Mock.Of<ISessionCommandRepository>());
+        builder.Services.AddSingleton(Mock.Of<IDatabaseTransaction>());
         builder.Services.AddSingleton(unitOfWork.Object);
         await using var app = builder.Build();
         var versionSet = app.NewApiVersionSet().HasApiVersion(new ApiVersion(1)).Build();

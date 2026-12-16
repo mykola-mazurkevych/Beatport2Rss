@@ -2,7 +2,6 @@ using System.Net.Mime;
 
 using Asp.Versioning.Builder;
 
-using Beatport2Rss.Api.Application.UseCases.Sessions.Commands;
 using Beatport2Rss.Api.Application.UseCases.Sessions.Queries;
 using Beatport2Rss.Api.Endpoints.Sessions.Handlers;
 using Beatport2Rss.Api.Endpoints.Sessions.Requests;
@@ -70,14 +69,13 @@ internal static class SessionEndpoints
                 .Produces<ProblemDetails>(StatusCodes.Status500InternalServerError, MediaTypeNames.Application.ProblemJson);
 
             groupBuilder
-                .MapPut("/current/activity", async (HttpContext context, IMediator mediator, CancellationToken cancellationToken) =>
-                    await mediator.Send(new RecordSessionActivityCommand(context.User.SessionId), cancellationToken)
-                        ? Results.NoContent()
-                        : Results.Unauthorized())
+                .MapPut("/current/activity", RecordSessionActivityEndpointHandler.Handle)
                 .WithName("Sessions.RecordActivity")
                 .WithSummary("Record Session Activity")
                 .Produces(StatusCodes.Status204NoContent)
-                .Produces(StatusCodes.Status401Unauthorized);
+                .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized, MediaTypeNames.Application.ProblemJson)
+                .Produces<ProblemDetails>(StatusCodes.Status403Forbidden, MediaTypeNames.Application.ProblemJson)
+                .Produces<ProblemDetails>(StatusCodes.Status503ServiceUnavailable, MediaTypeNames.Application.ProblemJson);
 
             groupBuilder
                 .MapDelete("/current", DeleteCurrentSessionEndpointHandler.Handle)

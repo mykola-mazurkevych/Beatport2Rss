@@ -26,25 +26,12 @@ internal sealed class SessionCommandRepository(
         CancellationToken cancellationToken) =>
         AddAsync(session, cancellationToken);
 
-    public async Task<bool> RecordActivityAsync(SessionId sessionId, CancellationToken cancellationToken = default)
+    public async Task<Session?> FindForUpdateAsync(SessionId sessionId, CancellationToken cancellationToken = default)
     {
-        var now = clock.UtcNow;
-        var updated = await context.Sessions
-            .Where(session => session.Id == sessionId
-                && session.IdleTimeoutInDays != null
-                && session.AbsoluteExpiresAt > now
-                && session.RefreshTokenExpiresAt > now)
-            .ExecuteUpdateAsync(
-                update => update.SetProperty(
-                    session => session.RefreshTokenExpiresAt,
-                    session => now.AddDays(session.IdleTimeoutInDays!.Value) <= session.RefreshTokenExpiresAt
-                        ? session.RefreshTokenExpiresAt
-                        : now.AddDays(session.IdleTimeoutInDays!.Value) < session.AbsoluteExpiresAt
-                            ? now.AddDays(session.IdleTimeoutInDays!.Value)
-                            : session.AbsoluteExpiresAt!.Value),
-                cancellationToken);
-
-        return updated > 0;
+        var rows = await context.Sessions.FromSql(
+            $"""SELECT * FROM api."Sessions" WHERE "Id" = {sessionId.Value} FOR UPDATE""")
+            .ToListAsync(cancellationToken);
+        return rows.SingleOrDefault();
     }
 
     public Task DeleteAsync(

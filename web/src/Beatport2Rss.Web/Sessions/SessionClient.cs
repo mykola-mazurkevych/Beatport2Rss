@@ -4,7 +4,7 @@ using System.Text.Json;
 
 namespace Beatport2Rss.Web.Sessions;
 
-internal sealed class SessionClient(HttpClient httpClient)
+internal sealed class SessionClient(HttpClient httpClient, IConfiguration? configuration = null)
 {
     public async Task<SessionResult> CreateAsync(string emailAddress, string password, bool rememberMe, CancellationToken cancellationToken)
     {
@@ -43,6 +43,11 @@ internal sealed class SessionClient(HttpClient httpClient)
     {
         using var request = new HttpRequestMessage(method, path);
         request.Headers.Add("Api-Version", "1.0");
+        if (path == "sessions/current/activity" && configuration?["WebSessionActivityKey"] is { Length: > 0 } key)
+        {
+            request.Headers.Add("X-Web-Session-Activity-Key", key);
+        }
+
         if (accessToken is not null)
         {
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
@@ -56,6 +61,11 @@ internal sealed class SessionClient(HttpClient httpClient)
         try
         {
             using var response = await httpClient.SendAsync(request, cancellationToken);
+            if (path == "sessions/current/activity" && response.StatusCode == HttpStatusCode.Forbidden)
+            {
+                return SessionResult.Unavailable;
+            }
+
             if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden or HttpStatusCode.BadRequest)
             {
                 return SessionResult.Rejected;

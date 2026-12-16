@@ -69,9 +69,9 @@ Confirmation IDs are secret link credentials: restrict access to confirmation re
 
 Set both required API settings, `PersistentSessionOptions:IdleTimeoutInDays` and `PersistentSessionOptions:AbsoluteLifetimeInDays`. For Compose, set `PERSISTENT_SESSION_IDLE_TIMEOUT_IN_DAYS` and `PERSISTENT_SESSION_ABSOLUTE_LIFETIME_IN_DAYS`. The example environment file uses 30 and 90 days. The API supplies the idle timeout and absolute expiration to Web during sign-in. Configuration changes apply to new persistent sessions.
 
-Web reports successful protected page navigation to the API. The API extends the inactivity deadline after that activity and checks both deadlines when accepting bearer tokens or rotating refresh tokens.
+Set a randomly generated WEB_SESSION_ACTIVITY_KEY in Compose. API and Web receive the same secret as WebSessionActivityKey. For other deployments, configure WebSessionActivityKey on both services and protect the Web-to-API connection. Web reports successful protected page navigation to the API with this credential and the user session token. The API extends the inactivity deadline after that activity and checks both deadlines when accepting bearer tokens or rotating refresh tokens.
 
-Logout closes the Web session and saves a protected revocation request in Redis. Web retries remote revocation if the API is temporarily unavailable. Preserve Redis data and the Web Data Protection key ring across restarts so pending revocations can retry.
+Logout removes the Web ticket and saves a protected revocation request in one Redis transaction. Web retries remote revocation if the API is temporarily unavailable. Preserve Redis data and the Web Data Protection key ring across restarts so pending revocations can retry.
 
 ## Legacy importer
 

@@ -41,7 +41,7 @@ public sealed class EmailConfirmedHandlerTests
         repository.Setup(value => value.FindAsync(UserId.Create(message.UserId), cancellationToken)).ReturnsAsync(user);
         var unitOfWork = new Mock<IUnitOfWork>(MockBehavior.Strict);
         unitOfWork.Setup(value => value.SaveChangesAsync(cancellationToken)).Returns(Task.CompletedTask);
-        var commandHandler = new UpdateUserStatusCommandHandler(repository.Object, unitOfWork.Object);
+        var commandHandler = new UpdateUserStatusCommandHandler(repository.Object, unitOfWork.Object, Mock.Of<ISessionCommandRepository>(), Mock.Of<IDatabaseTransaction>());
         var mediator = new Mock<IMediator>(MockBehavior.Strict);
         mediator.Setup(value => value.Send(It.IsAny<UpdateUserStatusCommand>(), cancellationToken))
             .Returns((UpdateUserStatusCommand command, CancellationToken token) => commandHandler.Handle(command, token));
@@ -87,7 +87,7 @@ public sealed class EmailConfirmedHandlerTests
         var repository = new Mock<IUserCommandRepository>(MockBehavior.Strict);
         repository.Setup(value => value.FindAsync(UserId.Create(message.UserId), cancellationToken)).ReturnsAsync(user);
         var unitOfWork = new Mock<IUnitOfWork>(MockBehavior.Strict);
-        var commandHandler = new UpdateUserStatusCommandHandler(repository.Object, unitOfWork.Object);
+        var commandHandler = new UpdateUserStatusCommandHandler(repository.Object, unitOfWork.Object, Mock.Of<ISessionCommandRepository>(), Mock.Of<IDatabaseTransaction>());
         var mediator = new Mock<IMediator>(MockBehavior.Strict);
         mediator.Setup(value => value.Send(It.IsAny<UpdateUserStatusCommand>(), cancellationToken))
             .Returns((UpdateUserStatusCommand command, CancellationToken token) => commandHandler.Handle(command, token));
