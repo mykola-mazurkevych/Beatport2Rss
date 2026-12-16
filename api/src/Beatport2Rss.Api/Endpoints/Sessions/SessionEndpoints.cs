@@ -3,6 +3,7 @@ using System.Net.Mime;
 using Asp.Versioning.Builder;
 
 using Beatport2Rss.Api.Application.UseCases.Sessions.Queries;
+using Beatport2Rss.Api.Endpoints.Sessions.Filters;
 using Beatport2Rss.Api.Endpoints.Sessions.Handlers;
 using Beatport2Rss.Api.Endpoints.Sessions.Requests;
 using Beatport2Rss.Api.Endpoints.Sessions.Responses;
@@ -70,6 +71,7 @@ internal static class SessionEndpoints
 
             groupBuilder
                 .MapPut("/current/activity", RecordSessionActivityEndpointHandler.Handle)
+                .AddEndpointFilter<RequireWebSessionActivityKeyFilter>()
                 .WithName(SessionEndpointNames.RecordActivity)
                 .WithSummary("Record Session Activity")
                 .Produces(StatusCodes.Status204NoContent)

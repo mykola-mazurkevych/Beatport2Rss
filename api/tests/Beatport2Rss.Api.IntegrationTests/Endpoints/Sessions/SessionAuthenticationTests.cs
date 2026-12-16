@@ -10,6 +10,7 @@ using Beatport2Rss.Api.Application.ReadModels.Users;
 using Beatport2Rss.Api.Application.UseCases.Sessions.Commands;
 using Beatport2Rss.Api.Domain.Sessions;
 using Beatport2Rss.Api.Domain.Users;
+using Beatport2Rss.Api.Endpoints.Sessions.Filters;
 using Beatport2Rss.Api.Endpoints.Sessions.Handlers;
 using Beatport2Rss.Api.Endpoints.Sessions.Requests;
 using Beatport2Rss.Api.Infrastructure;
@@ -137,7 +138,10 @@ public sealed class SessionAuthenticationTests
                 .ReturnsAsync(FluentResults.Result.Ok());
         }
 
-        var result = await RecordSessionActivityEndpointHandler.Handle(mediator.Object, configuration, context, cancellationToken);
+        var filter = new RequireWebSessionActivityKeyFilter(configuration);
+        var result = await filter.InvokeAsync(
+            EndpointFilterInvocationContext.Create(context),
+            async _ => await RecordSessionActivityEndpointHandler.Handle(mediator.Object, context, cancellationToken));
 
         Assert.Equal(expectedStatus, Assert.IsAssignableFrom<IStatusCodeHttpResult>(result).StatusCode);
         mediator.VerifyAll();
