@@ -116,7 +116,7 @@ The application and migrator images run as the non-root .NET `app` user. The int
 Account deactivation through the API revokes existing persistent sessions. Reactivating the account leaves those sessions revoked.
 
 See [ADR 0003](docs/adr/0003-refresh-token-rotation.md) for refresh-token
-rotation, retry behavior, and Web session coordination.
+rotation, retry behavior, and Web session coordination. See [ADR 0005](docs/adr/0005-optimistic-concurrency-with-postgresql-xmin.md) for how concurrent writes to sessions are handled.
 
 
 Serve Web over HTTPS for the Secure, HttpOnly sign-in cookie. Sign in at `/login` to access `/app`. The default is a browser-session cookie, which some browsers may restore. Selecting **Remember me** keeps the cookie across browser restarts. Web and API expire a persistent session at the earlier of its inactivity deadline and absolute expiration. Web reports successful navigation to protected pages as activity. The API requires the Web service credential alongside the user session token. Automatic token refresh and prefetch requests leave the inactivity deadline unchanged.

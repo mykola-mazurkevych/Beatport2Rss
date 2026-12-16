@@ -1,5 +1,6 @@
 using Beatport2Rss.Api.Domain.Sessions;
 using Beatport2Rss.Api.Domain.Users;
+using Beatport2Rss.Common.EntityFrameworkCore.Extensions;
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -14,6 +15,7 @@ internal sealed class SessionConfiguration :
         builder.ToTable(nameof(ApiDbContext.Sessions));
 
         builder.HasKey(session => session.Id);
+        builder.HasRowVerion();
 
         builder.Property(session => session.CreatedAt)
             .IsRequired();

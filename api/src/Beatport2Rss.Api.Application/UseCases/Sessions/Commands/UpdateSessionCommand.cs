@@ -41,9 +41,10 @@ internal sealed class UpdateSessionCommandHandler(
     IUnitOfWork unitOfWork) :
     ICommandHandler<UpdateSessionCommand, Result<SessionDto>>
 {
-    public async ValueTask<Result<SessionDto>> Handle(
-        UpdateSessionCommand command,
-        CancellationToken cancellationToken = default)
+    public async ValueTask<Result<SessionDto>> Handle(UpdateSessionCommand command, CancellationToken cancellationToken = default) =>
+        await SessionConcurrency.RetryAsync(() => ExecuteAsync(command, cancellationToken), cancellationToken);
+
+    private async Task<Result<SessionDto>> ExecuteAsync(UpdateSessionCommand command, CancellationToken cancellationToken)
     {
         var session = await sessionCommandRepository.FindAsync(command.SessionId, cancellationToken);
         if (session is null)

@@ -23,8 +23,10 @@ namespace Beatport2Rss.Api.Infrastructure.IntegrationTests.Persistence;
 [Collection("PostgreSQL")]
 public sealed class SessionDeactivationTests(PostgresFixture postgres)
 {
-    [Fact]
-    public async Task PersistentActivity_UpdatesTheSessionView_WithoutRevivingExpiredSessions()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task PersistentActivity_UpdatesTheSessionView_WithoutRevivingExpiredSessions(bool revokeDuringSave)
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         var options = CreateOptions();
@@ -70,11 +72,38 @@ public sealed class SessionDeactivationTests(PostgresFixture postgres)
             context.ChangeTracker.Clear();
 
             var clock = new TestClock { UtcNow = start.AddDays(2) };
-            var commands = new RecordSessionActivityCommandHandler(
-                new SessionCommandRepository(clock, context), new DatabaseTransaction(context), new TestUnitOfWork(context), clock);
+            var rotatedHash = RefreshTokenHash.Create(Enumerable.Repeat((byte)1, 32).ToArray());
+            var unitOfWork = new TestUnitOfWork(context)
+            {
+                BeforeSave = async () =>
+                {
+                    await using var concurrentContext = new ApiDbContext(options);
+                    var concurrentSession = await concurrentContext.Sessions.SingleAsync(value => value.Id == session.Id, cancellationToken);
+                    if (revokeDuringSave)
+                    {
+                        concurrentContext.Sessions.Remove(concurrentSession);
+                    }
+                    else
+                    {
+                        concurrentSession.Refresh(rotatedHash, start.AddDays(30));
+                    }
+
+                    await concurrentContext.SaveChangesAsync(cancellationToken);
+                },
+            };
+            var commands = new RecordSessionActivityCommandHandler(new SessionCommandRepository(clock, context), unitOfWork, clock);
             var queries = new SessionQueryRepository(clock, context.SessionQueryModels.AsNoTracking());
             Assert.True(await queries.ExistsAsync(user.Id, session.Id, cancellationToken));
-            Assert.True((await commands.Handle(new RecordSessionActivityCommand(session.Id), cancellationToken)).IsSuccess);
+            var result = await commands.Handle(new RecordSessionActivityCommand(session.Id), cancellationToken);
+            Assert.Equal(!revokeDuringSave, result.IsSuccess);
+            if (revokeDuringSave)
+            {
+                Assert.False(await queries.ExistsAsync(user.Id, session.Id, cancellationToken));
+                return;
+            }
+
+            var persisted = await context.Sessions.AsNoTracking().SingleAsync(value => value.Id == session.Id, cancellationToken);
+            Assert.Equal(rotatedHash, persisted.RefreshTokenHash);
             clock.UtcNow = start.AddDays(4);
             Assert.False(await queries.ExistsAsync(user.Id, idleSession.Id, cancellationToken));
             Assert.False((await commands.Handle(new RecordSessionActivityCommand(idleSession.Id), cancellationToken)).IsSuccess);
@@ -212,7 +241,20 @@ public sealed class SessionDeactivationTests(PostgresFixture postgres)
 
     private sealed class TestUnitOfWork(ApiDbContext context) : IUnitOfWork
     {
-        public Task SaveChangesAsync(CancellationToken cancellationToken = default) => context.SaveChangesAsync(cancellationToken);
+        private bool _invoked;
+
+        public Func<Task>? BeforeSave { get; init; }
+
+        public async Task SaveChangesAsync(CancellationToken cancellationToken = default)
+        {
+            if (BeforeSave is not null && !_invoked)
+            {
+                _invoked = true;
+                await BeforeSave();
+            }
+
+            await context.SaveChangesAsync(cancellationToken);
+        }
     }
 
     private sealed class TestClock : IClock

@@ -4,8 +4,6 @@ using Beatport2Rss.Common.Domain.Users;
 using Beatport2Rss.Common.EntityFrameworkCore.Persistence.Repositories;
 using Beatport2Rss.Common.Miscellaneous.Interfaces;
 
-using Microsoft.EntityFrameworkCore;
-
 namespace Beatport2Rss.Api.Infrastructure.Persistence.Repositories;
 
 internal sealed class SessionCommandRepository(
@@ -25,14 +23,6 @@ internal sealed class SessionCommandRepository(
         Session session,
         CancellationToken cancellationToken) =>
         AddAsync(session, cancellationToken);
-
-    public async Task<Session?> FindForUpdateAsync(SessionId sessionId, CancellationToken cancellationToken = default)
-    {
-        var rows = await context.Sessions.FromSql(
-            $"""SELECT * FROM api."Sessions" WHERE "Id" = {sessionId.Value} FOR UPDATE""")
-            .ToListAsync(cancellationToken);
-        return rows.SingleOrDefault();
-    }
 
     public Task DeleteAsync(
         UserId userId,

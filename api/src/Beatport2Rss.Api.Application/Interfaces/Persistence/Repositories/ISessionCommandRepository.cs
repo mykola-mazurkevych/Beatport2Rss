@@ -19,8 +19,6 @@ public interface ISessionCommandRepository
         Session session,
         CancellationToken cancellationToken = default);
 
-    Task<Session?> FindForUpdateAsync(SessionId sessionId, CancellationToken cancellationToken = default);
-
     Task DeleteAsync(Expression<Func<Session, bool>> predicate, CancellationToken cancellationToken = default);
 
     void Delete(Session session);

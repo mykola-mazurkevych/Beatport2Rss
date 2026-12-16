@@ -14,15 +14,14 @@ public sealed record RecordSessionActivityCommand(SessionId SessionId) : IComman
 
 internal sealed class RecordSessionActivityCommandHandler(
     ISessionCommandRepository sessions,
-    IDatabaseTransaction transaction,
     IUnitOfWork unitOfWork,
     IClock clock) : ICommandHandler<RecordSessionActivityCommand, Result>
 {
     public async ValueTask<Result> Handle(RecordSessionActivityCommand command, CancellationToken cancellationToken) =>
-        await transaction.ExecuteAsync(
+        await SessionConcurrency.RetryAsync(
             async () =>
             {
-                var session = await sessions.FindForUpdateAsync(command.SessionId, cancellationToken);
+                var session = await sessions.FindAsync(command.SessionId, cancellationToken);
                 if (session is null || !session.TryRecordActivity(clock.UtcNow))
                 {
                     return Result.Unauthorized("The session is invalid or has expired.");
