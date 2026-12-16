@@ -70,7 +70,7 @@ internal static class SessionEndpoints
 
             groupBuilder
                 .MapPut("/current/activity", RecordSessionActivityEndpointHandler.Handle)
-                .WithName("Sessions.RecordActivity")
+                .WithName(SessionEndpointNames.RecordActivity)
                 .WithSummary("Record Session Activity")
                 .Produces(StatusCodes.Status204NoContent)
                 .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized, MediaTypeNames.Application.ProblemJson)
