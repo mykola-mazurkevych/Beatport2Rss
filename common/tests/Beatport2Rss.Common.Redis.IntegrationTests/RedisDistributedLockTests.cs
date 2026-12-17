@@ -24,10 +24,12 @@ public sealed partial class RedisCacheTests
         var isolated = production.Services.GetRequiredService<IDistributedLockProvider>();
         var token = TestContext.Current.CancellationToken;
         var ttl = TimeSpan.FromSeconds(3);
-        var attempts = await Task.WhenAll(
-            first.TryAcquireAsync("feed:42", DistributedLockScope.Shared, TimeSpan.FromSeconds(1), ttl, token),
-            second.TryAcquireAsync("feed:42", DistributedLockScope.Shared, TimeSpan.FromSeconds(1), ttl, token));
-        await using var winner = Assert.Single(attempts.OfType<IDistributedLock>());
+        var firstAttempt = first.AcquireAsync("feed:42", DistributedLockScope.Shared, ttl, token);
+        var secondAttempt = second.AcquireAsync("feed:42", DistributedLockScope.Shared, ttl, token);
+        var winningAttempt = await Task.WhenAny(firstAttempt, secondAttempt);
+        await using var winner = await winningAttempt;
+        var losingAttempt = winningAttempt == firstAttempt ? secondAttempt : firstAttempt;
+        await Assert.ThrowsAsync<DistributedLockAcquisitionTimeoutException>(() => losingAttempt);
 
         await using var otherKey = await AcquireAsync(second, "feed:43", ttl);
         await using var otherEnvironment = await AcquireAsync(isolated, "feed:42", ttl);
@@ -47,8 +49,8 @@ public sealed partial class RedisCacheTests
         await using var lease = await AcquireAsync(first, "renew", ttl);
         await Task.Delay(ttl + TimeSpan.FromMilliseconds(100), token);
 
-        Assert.Null(await second.TryAcquireAsync(
-            "renew", DistributedLockScope.Shared, TimeSpan.FromMilliseconds(250), ttl, token));
+        await Assert.ThrowsAsync<DistributedLockAcquisitionTimeoutException>(() =>
+            second.AcquireAsync("renew", DistributedLockScope.Shared, ttl, token));
         Assert.False(lease.LeaseLost.IsCancellationRequested);
 
         await lease.DisposeAsync();
@@ -86,8 +88,8 @@ public sealed partial class RedisCacheTests
         var ttl = TimeSpan.FromSeconds(3);
         await using var owner = await AcquireAsync(provider, "cancel", ttl);
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-        var pending = provider.TryAcquireAsync(
-            "cancel", DistributedLockScope.Shared, TimeSpan.FromSeconds(10), ttl, cancellation.Token);
+        var pending = provider.AcquireAsync(
+            "cancel", DistributedLockScope.Shared, ttl, cancellation.Token);
         await cancellation.CancelAsync();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => pending);
     }
@@ -104,9 +106,10 @@ public sealed partial class RedisCacheTests
         await _redis.PauseAsync(token);
         try
         {
-            var failure = await Record.ExceptionAsync(() => provider.TryAcquireAsync(
-                "uncertain", DistributedLockScope.Shared, TimeSpan.FromMilliseconds(250), ttl, token));
+            var failure = await Record.ExceptionAsync(() => provider.AcquireAsync(
+                "uncertain", DistributedLockScope.Shared, ttl, token));
             Assert.True(failure is TimeoutException or RedisException);
+            Assert.IsNotType<DistributedLockAcquisitionTimeoutException>(failure);
             await WaitUntilAsync(() => Task.FromResult(lease.LeaseLost.IsCancellationRequested), token);
         }
         finally
@@ -119,11 +122,7 @@ public sealed partial class RedisCacheTests
         await using var recovered = await AcquireAsync(provider, "uncertain", ttl);
     }
 
-    private static async Task<IDistributedLock> AcquireAsync(
-        IDistributedLockProvider provider, string resource, TimeSpan ttl, DistributedLockScope scope = DistributedLockScope.Shared)
-    {
-        var lease = await provider.TryAcquireAsync(
-            resource, scope, TimeSpan.FromSeconds(2), ttl, TestContext.Current.CancellationToken);
-        return Assert.IsAssignableFrom<IDistributedLock>(lease);
-    }
+    private static Task<IDistributedLock> AcquireAsync(
+        IDistributedLockProvider provider, string resource, TimeSpan ttl, DistributedLockScope scope = DistributedLockScope.Shared) =>
+        provider.AcquireAsync(resource, scope, ttl, TestContext.Current.CancellationToken);
 }

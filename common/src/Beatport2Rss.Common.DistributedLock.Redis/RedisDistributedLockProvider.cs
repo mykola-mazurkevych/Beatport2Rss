@@ -11,27 +11,27 @@ namespace Beatport2Rss.Common.DistributedLock.Redis;
 
 internal sealed class RedisDistributedLockProvider(
     IConnectionMultiplexer connection,
-    IOptions<RedisOptions> options) : IDistributedLockProvider
+    IOptions<RedisOptions> options,
+    IOptions<RedisDistributedLockOptions> lockOptions) : IDistributedLockProvider
 {
     private static readonly TimeSpan CleanupTimeout = TimeSpan.FromSeconds(2);
     private static readonly TimeSpan MaxTimerDuration = TimeSpan.FromMilliseconds(int.MaxValue);
 
-    public async Task<IDistributedLock?> TryAcquireAsync(
+    public async Task<IDistributedLock> AcquireAsync(
         string resourceKey,
         DistributedLockScope scope,
-        TimeSpan acquisitionTimeout,
         TimeSpan leaseTtl,
         CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(resourceKey);
-        ArgumentOutOfRangeException.ThrowIfLessThan(acquisitionTimeout, TimeSpan.FromMilliseconds(1));
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(acquisitionTimeout, MaxTimerDuration);
         ArgumentOutOfRangeException.ThrowIfLessThan(leaseTtl, TimeSpan.FromMilliseconds(1));
         ArgumentOutOfRangeException.ThrowIfGreaterThan(leaseTtl, MaxTimerDuration);
 
         // Redis TTLs are expressed in whole milliseconds.
         leaseTtl = TimeSpan.FromMilliseconds((long)leaseTtl.TotalMilliseconds);
         var key = BuildKey(options.Value.KeyPrefix, scope, resourceKey);
+        var acquisitionTimeout = lockOptions.Value.AcquisitionTimeout;
+        cancellationToken.ThrowIfCancellationRequested();
         var database = connection.GetDatabase();
         var started = Stopwatch.GetTimestamp();
         while (true)
@@ -77,7 +77,8 @@ internal sealed class RedisDistributedLockProvider(
             cancellationToken.ThrowIfCancellationRequested();
             if (Stopwatch.GetElapsedTime(started) >= acquisitionTimeout)
             {
-                return null;
+                throw new DistributedLockAcquisitionTimeoutException(
+                    "The lock remained occupied for the configured acquisition timeout.");
             }
         }
     }

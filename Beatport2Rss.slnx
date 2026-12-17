@@ -40,6 +40,7 @@
   </Folder>
   <Folder Name="/common/tests/">
     <Project Path="common/tests/Beatport2Rss.Common.Beatport.UnitTests/Beatport2Rss.Common.Beatport.UnitTests.csproj" />
+    <Project Path="common/tests/Beatport2Rss.Common.DistributedLock.Redis.UnitTests/Beatport2Rss.Common.DistributedLock.Redis.UnitTests.csproj" />
     <Project Path="common/tests/Beatport2Rss.Common.Email.UnitTests/Beatport2Rss.Common.Email.UnitTests.csproj" />
     <Project Path="common/tests/Beatport2Rss.Common.Redis.IntegrationTests/Beatport2Rss.Common.Redis.IntegrationTests.csproj" />
     <Project Path="common/tests/Beatport2Rss.Common.Redis.UnitTests/Beatport2Rss.Common.Redis.UnitTests.csproj" />

@@ -1,10 +1,13 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <InternalsVisibleTo Include="Beatport2Rss.Common.DistributedLock.Redis.UnitTests" />
+    <InternalsVisibleTo Include="Beatport2Rss.Common.Redis.IntegrationTests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="../Beatport2Rss.Common.DistributedLock/Beatport2Rss.Common.DistributedLock.csproj" />
     <ProjectReference Include="../Beatport2Rss.Common.Redis/Beatport2Rss.Common.Redis.csproj" />
-    <InternalsVisibleTo Include="Beatport2Rss.Common.Redis.UnitTests" />
-    <InternalsVisibleTo Include="Beatport2Rss.Common.Redis.IntegrationTests" />
   </ItemGroup>
 
 </Project>

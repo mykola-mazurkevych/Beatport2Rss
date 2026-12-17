@@ -62,7 +62,9 @@ renewal and release.
 A Redis restart, restored snapshot, or failover can discard lock state. During
 an outage an acquisition can fail after Redis applied the write. The provider
 attempts owner-checked cleanup and the lease TTL bounds the life of any
-unconfirmed key. Monitor Redis failures and lease loss alongside contention.
+unconfirmed key. Monitor Redis failures and lease loss alongside contention. Configure a common
+wait budget across hosts with `RedisDistributedLockOptions:AcquisitionTimeout`
+when the default of two seconds is unsuitable.
 
 Lease loss signals the caller to stop work. Cancellation is cooperative, and a
 paused or disconnected worker may resume after another worker acquires the

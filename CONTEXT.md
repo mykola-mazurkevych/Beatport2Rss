@@ -160,17 +160,11 @@ builder.Services.AddBeatport2RssRedis(builder.Configuration).AddRedisDistributed
 Inject `IDistributedLockProvider` and pass a stable logical resource key:
 
 ```csharp
-await using var lease = await locks.TryAcquireAsync(
+await using var lease = await locks.AcquireAsync(
     "feed:42",
     DistributedLockScope.Shared,
-    acquisitionTimeout: TimeSpan.FromSeconds(2),
     leaseTtl: TimeSpan.FromSeconds(10),
     cancellationToken: cancellationToken);
-
-if (lease is null)
-{
-    return; // Another worker held the lock throughout the acquisition window.
-}
 
 using var work = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, lease.LeaseLost);
 await ProcessFeedAsync(work.Token);
@@ -182,10 +176,13 @@ For `RedisOptions:KeyPrefix=production:api:`, the service key is
 use the same Redis database, environment segment, and case-sensitive resource key.
 The initial `:lock:` separates lock keys from keys written through the cache prefix.
 
-Acquisition returns null only for confirmed contention that exhausts the wait.
-Cancellation and Redis failures, including an unconfirmed acquisition, throw.
-Both durations must be at least one millisecond and at most `int.MaxValue`
-milliseconds. Choose a TTL with enough headroom for Redis command latency and
+Set `RedisDistributedLockOptions:AcquisitionTimeout` for all lock acquisitions
+in a host. It defaults to two seconds and can be set through
+`RedisDistributedLockOptions__AcquisitionTimeout=00:00:02`. If confirmed
+contention exhausts this budget, acquisition throws
+`DistributedLockAcquisitionTimeoutException`. Cancellation and Redis failures,
+including a command with an unconfirmed outcome, throw separately. Both
+durations must be at least one millisecond and at most `int.MaxValue` milliseconds. Choose a TTL with enough headroom for Redis command latency and
 process scheduling. Renewal runs about every third of the TTL. When ownership
 can no longer be confirmed, observe `LeaseLost` and stop protected work promptly.
 Disposal waits for renewal to stop and attempts an owner-checked release. If
