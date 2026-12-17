@@ -6,6 +6,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../Beatport2Rss.Common.DistributedLock/Beatport2Rss.Common.DistributedLock.csproj" />
+    <ProjectReference Include="../Beatport2Rss.Common.Options/Beatport2Rss.Common.Options.csproj" />
     <ProjectReference Include="../Beatport2Rss.Common.Redis/Beatport2Rss.Common.Redis.csproj" />
   </ItemGroup>
 
