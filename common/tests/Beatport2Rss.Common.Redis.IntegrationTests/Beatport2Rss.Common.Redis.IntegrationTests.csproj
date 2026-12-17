@@ -9,6 +9,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="../../src/Beatport2Rss.Common.DistributedLock.Redis/Beatport2Rss.Common.DistributedLock.Redis.csproj" />
     <ProjectReference Include="../../src/Beatport2Rss.Common.Redis/Beatport2Rss.Common.Redis.csproj" />
   </ItemGroup>
 

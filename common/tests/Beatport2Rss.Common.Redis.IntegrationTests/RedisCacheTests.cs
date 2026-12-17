@@ -1,3 +1,5 @@
+using Beatport2Rss.Common.DistributedLock.Redis;
+
 using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Containers;
 
@@ -12,7 +14,7 @@ using Xunit;
 
 namespace Beatport2Rss.Common.Redis.IntegrationTests;
 
-public sealed class RedisCacheTests : IAsyncLifetime
+public sealed partial class RedisCacheTests : IAsyncLifetime
 {
     private const int RedisPort = 6379;
     private const string Password = "test-only-redis-password";
@@ -127,7 +129,7 @@ public sealed class RedisCacheTests : IAsyncLifetime
             System.Globalization.CultureInfo.InvariantCulture);
         builder.Configuration["RedisOptions:Password"] = Password;
         builder.Configuration["RedisOptions:KeyPrefix"] = prefix;
-        builder.Services.AddBeatport2RssRedis(builder.Configuration);
+        builder.Services.AddBeatport2RssRedis(builder.Configuration).AddRedisDistributedLock();
         return builder.Build();
     }
 }

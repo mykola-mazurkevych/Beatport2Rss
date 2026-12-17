@@ -1,0 +1,120 @@
+using System.Diagnostics;
+using System.Security.Cryptography;
+
+using Beatport2Rss.Common.Redis;
+
+using Microsoft.Extensions.Options;
+
+using StackExchange.Redis;
+
+namespace Beatport2Rss.Common.DistributedLock.Redis;
+
+internal sealed class RedisDistributedLockProvider(
+    IConnectionMultiplexer connection,
+    IOptions<RedisOptions> options) : IDistributedLockProvider
+{
+    private static readonly TimeSpan CleanupTimeout = TimeSpan.FromSeconds(2);
+    private static readonly TimeSpan MaxTimerDuration = TimeSpan.FromMilliseconds(int.MaxValue);
+
+    public async Task<IDistributedLock?> TryAcquireAsync(
+        string resourceKey,
+        DistributedLockScope scope,
+        TimeSpan acquisitionTimeout,
+        TimeSpan leaseTtl,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(resourceKey);
+        ArgumentOutOfRangeException.ThrowIfLessThan(acquisitionTimeout, TimeSpan.FromMilliseconds(1));
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(acquisitionTimeout, MaxTimerDuration);
+        ArgumentOutOfRangeException.ThrowIfLessThan(leaseTtl, TimeSpan.FromMilliseconds(1));
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(leaseTtl, MaxTimerDuration);
+
+        // Redis TTLs are expressed in whole milliseconds.
+        leaseTtl = TimeSpan.FromMilliseconds((long)leaseTtl.TotalMilliseconds);
+        var key = BuildKey(options.Value.KeyPrefix, scope, resourceKey);
+        var database = connection.GetDatabase();
+        var started = Stopwatch.GetTimestamp();
+        while (true)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            RedisValue owner = Guid.NewGuid().ToString("N");
+            var attemptedAt = Stopwatch.GetTimestamp();
+            var acquisition = database.LockTakeAsync(key, owner, leaseTtl);
+            try
+            {
+                var wait = acquisitionTimeout - Stopwatch.GetElapsedTime(started);
+                if (wait <= TimeSpan.Zero)
+                {
+                    throw new TimeoutException("Redis lock acquisition exceeded its deadline.");
+                }
+
+                if (await acquisition.WaitAsync(wait, cancellationToken).ConfigureAwait(false))
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    if (Stopwatch.GetElapsedTime(started) >= acquisitionTimeout ||
+                        Stopwatch.GetElapsedTime(attemptedAt) >= leaseTtl)
+                    {
+                        throw new TimeoutException("Redis replied after the acquisition or lease deadline.");
+                    }
+
+                    return new RedisDistributedLock(database, key, owner, leaseTtl, attemptedAt);
+                }
+            }
+            catch (Exception exception) when (exception is OperationCanceledException or TimeoutException or RedisException)
+            {
+                _ = CleanUpAcquisitionAsync(acquisition, database, key, owner);
+                throw;
+            }
+
+            cancellationToken.ThrowIfCancellationRequested();
+            var remaining = acquisitionTimeout - Stopwatch.GetElapsedTime(started);
+            if (remaining > TimeSpan.Zero)
+            {
+                var delay = TimeSpan.FromMilliseconds(RandomNumberGenerator.GetInt32(25, 101));
+                await Task.Delay(delay < remaining ? delay : remaining, cancellationToken).ConfigureAwait(false);
+            }
+
+            cancellationToken.ThrowIfCancellationRequested();
+            if (Stopwatch.GetElapsedTime(started) >= acquisitionTimeout)
+            {
+                return null;
+            }
+        }
+    }
+
+    internal static RedisKey BuildKey(string prefix, DistributedLockScope scope, string resourceKey)
+    {
+        var segments = prefix.Split(':');
+        return scope switch
+        {
+            DistributedLockScope.Service => $":lock:{segments[0]}:service:{segments[1]}:{resourceKey}",
+            DistributedLockScope.Shared => $":lock:{segments[0]}:shared:{resourceKey}",
+            _ => throw new ArgumentOutOfRangeException(nameof(scope)),
+        };
+    }
+
+    private static async Task CleanUpAcquisitionAsync(
+        Task<bool> acquisition, IDatabase database, RedisKey key, RedisValue owner)
+    {
+        try
+        {
+            if (!await acquisition.WaitAsync(CleanupTimeout).ConfigureAwait(false))
+            {
+                return;
+            }
+        }
+        catch (Exception exception) when (exception is TimeoutException or RedisException)
+        {
+            // A failed reply can leave an owner token on the server.
+        }
+
+        try
+        {
+            await database.LockReleaseAsync(key, owner).ConfigureAwait(false);
+        }
+        catch (Exception exception) when (exception is TimeoutException or RedisException)
+        {
+            // The key expires naturally if Redis cannot confirm cleanup.
+        }
+    }
+}

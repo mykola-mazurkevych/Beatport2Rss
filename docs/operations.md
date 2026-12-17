@@ -50,6 +50,26 @@ Compose reads `REDIS_PASSWORD` from `.env` and mounts it as a secret. Redis uses
 
 The `redis-data` volume persists AOF data across container restarts and replacements. Redis restarts unless explicitly stopped. The once-per-second fsync policy can lose roughly the last second of writes after a crash. For a consistent offline backup, stop Redis and snapshot the entire volume, including the AOF manifest and its files, then start Redis again. To recover, restore a known-good snapshot to a replacement volume while Redis is stopped, point the deployment at that volume, start Redis, and verify health and expected keys before resuming traffic. Avoid removing the data volume during ordinary teardown.
 
+### Redis lock operations
+
+All workers coordinating on the same resource must use the same Redis database,
+environment prefix, scope, and logical key. Service scope also requires the same
+service prefix. Keep lock keys on a Redis deployment with `noeviction`. If using
+restricted ACLs, allow the StackExchange.Redis lock operations for the
+`:lock:` namespace, including conditional writes and scripting for owner-checked
+renewal and release.
+
+A Redis restart, restored snapshot, or failover can discard lock state. During
+an outage an acquisition can fail after Redis applied the write. The provider
+attempts owner-checked cleanup and the lease TTL bounds the life of any
+unconfirmed key. Monitor Redis failures and lease loss alongside contention.
+
+Lease loss signals the caller to stop work. Cancellation is cooperative, and a
+paused or disconnected worker may resume after another worker acquires the
+same key. Use database concurrency controls, such as an optimistic concurrency
+token or a conditional update, wherever a stale worker could commit changes.
+Use idempotency for retried external side effects.
+
 ## Email delivery
 
 Email confirmation delivery is disabled by default. Configure these API options through the corresponding Compose variables:

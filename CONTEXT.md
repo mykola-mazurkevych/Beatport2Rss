@@ -143,3 +143,51 @@ await cache.SetStringAsync("example", "value", new DistributedCacheEntryOptions
 The entry expires after ten idle minutes or one hour from creation, whichever comes first. Reads and refreshes renew sliding expiration within the absolute limit. A missing or expired entry returns null. Redis failures throw. The `redis` health check is tagged `ready` and probes Redis using the shared authenticated connection. Leave `Microsoft.AspNetCore.Caching.StackExchangeRedis.UseForceReconnect` at its default of false so StackExchange.Redis can reconnect the shared multiplexer. Enabling that switch allows the cache provider to dispose the connection while other consumers still use it.
 
 Run the Redis unit and integration test projects under `common/tests`. The integration tests require Docker and start disposable Redis containers.
+
+### Distributed locks
+
+Reference `Beatport2Rss.Common.DistributedLock` from code that consumes leases and
+`Beatport2Rss.Common.DistributedLock.Redis` from the host that configures Redis.
+
+```csharp
+using Beatport2Rss.Common.DistributedLock;
+using Beatport2Rss.Common.DistributedLock.Redis;
+using Beatport2Rss.Common.Redis;
+
+builder.Services.AddBeatport2RssRedis(builder.Configuration).AddRedisDistributedLock();
+```
+
+Inject `IDistributedLockProvider` and pass a stable logical resource key:
+
+```csharp
+await using var lease = await locks.TryAcquireAsync(
+    "feed:42",
+    DistributedLockScope.Shared,
+    acquisitionTimeout: TimeSpan.FromSeconds(2),
+    leaseTtl: TimeSpan.FromSeconds(10),
+    cancellationToken: cancellationToken);
+
+if (lease is null)
+{
+    return; // Another worker held the lock throughout the acquisition window.
+}
+
+using var work = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, lease.LeaseLost);
+await ProcessFeedAsync(work.Token);
+```
+
+For `RedisOptions:KeyPrefix=production:api:`, the service key is
+`:lock:production:service:api:feed:42` and the shared key is
+`:lock:production:shared:feed:42`. Services coordinating in shared scope must
+use the same Redis database, environment segment, and case-sensitive resource key.
+The initial `:lock:` separates lock keys from keys written through the cache prefix.
+
+Acquisition returns null only for confirmed contention that exhausts the wait.
+Cancellation and Redis failures, including an unconfirmed acquisition, throw.
+Both durations must be at least one millisecond and at most `int.MaxValue`
+milliseconds. Choose a TTL with enough headroom for Redis command latency and
+process scheduling. Renewal runs about every third of the TTL. When ownership
+can no longer be confirmed, observe `LeaseLost` and stop protected work promptly.
+Disposal waits for renewal to stop and attempts an owner-checked release. If
+release fails, the exception propagates and Redis expires the key by TTL.
+See [Redis lock operations](docs/operations.md#redis-lock-operations).
