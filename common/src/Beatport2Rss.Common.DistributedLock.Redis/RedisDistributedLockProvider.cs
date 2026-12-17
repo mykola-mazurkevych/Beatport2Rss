@@ -34,21 +34,27 @@ internal sealed class RedisDistributedLockProvider(
         cancellationToken.ThrowIfCancellationRequested();
         var database = connection.GetDatabase();
         var started = Stopwatch.GetTimestamp();
+        var confirmedContention = false;
         while (true)
         {
             cancellationToken.ThrowIfCancellationRequested();
             RedisValue owner = Guid.NewGuid().ToString("N");
             var attemptedAt = Stopwatch.GetTimestamp();
+            if (Stopwatch.GetElapsedTime(started, attemptedAt) >= acquisitionTimeout)
+            {
+                break;
+            }
+
             var acquisition = database.LockTakeAsync(key, owner, leaseTtl);
             try
             {
                 var wait = acquisitionTimeout - Stopwatch.GetElapsedTime(started);
-                if (wait <= TimeSpan.Zero)
+                if (wait <= TimeSpan.Zero && !acquisition.IsCompleted)
                 {
                     throw new TimeoutException("Redis lock acquisition exceeded its deadline.");
                 }
 
-                if (await acquisition.WaitAsync(wait, cancellationToken).ConfigureAwait(false))
+                if (await acquisition.WaitAsync(wait > TimeSpan.Zero ? wait : TimeSpan.Zero, cancellationToken).ConfigureAwait(false))
                 {
                     cancellationToken.ThrowIfCancellationRequested();
                     if (Stopwatch.GetElapsedTime(started) >= acquisitionTimeout ||
@@ -66,21 +72,32 @@ internal sealed class RedisDistributedLockProvider(
                 throw;
             }
 
+            confirmedContention = true;
             cancellationToken.ThrowIfCancellationRequested();
             var remaining = acquisitionTimeout - Stopwatch.GetElapsedTime(started);
-            if (remaining > TimeSpan.Zero)
+            if (remaining <= TimeSpan.Zero)
             {
-                var delay = TimeSpan.FromMilliseconds(RandomNumberGenerator.GetInt32(25, 101));
-                await Task.Delay(delay < remaining ? delay : remaining, cancellationToken).ConfigureAwait(false);
+                break;
             }
 
-            cancellationToken.ThrowIfCancellationRequested();
-            if (Stopwatch.GetElapsedTime(started) >= acquisitionTimeout)
+            var delay = TimeSpan.FromMilliseconds(RandomNumberGenerator.GetInt32(25, 101));
+            if (delay >= remaining)
             {
-                throw new DistributedLockAcquisitionTimeoutException(
-                    "The lock remained occupied for the configured acquisition timeout.");
+                await Task.Delay(remaining, cancellationToken).ConfigureAwait(false);
+                break;
             }
+
+            await Task.Delay(delay, cancellationToken).ConfigureAwait(false);
         }
+
+        cancellationToken.ThrowIfCancellationRequested();
+        if (!confirmedContention)
+        {
+            throw new TimeoutException("Redis lock acquisition exceeded its deadline before the first attempt.");
+        }
+
+        throw new DistributedLockAcquisitionTimeoutException(
+            "The lock was not acquired within the configured acquisition timeout.");
     }
 
     internal static RedisKey BuildKey(string prefix, DistributedLockScope scope, string resourceKey)

@@ -1,18 +1,36 @@
-using System.Diagnostics;
-
 using Beatport2Rss.Common.DistributedLock;
 using Beatport2Rss.Common.DistributedLock.Redis;
 
+using Beatport2Rss.Common.Redis;
+
+using DotNet.Testcontainers.Builders;
+using DotNet.Testcontainers.Containers;
+
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 
 using StackExchange.Redis;
 
 using Xunit;
 
-namespace Beatport2Rss.Common.Redis.IntegrationTests;
+namespace Beatport2Rss.Common.DistributedLock.Redis.IntegrationTests;
 
-public sealed partial class RedisCacheTests
+public sealed class RedisDistributedLockTests : IAsyncLifetime
 {
+    private const int RedisPort = 6379;
+    private const string Password = "test-only-redis-password";
+
+    private readonly IContainer _redis = new ContainerBuilder("redis:8.4.10-alpine")
+        .WithPortBinding(RedisPort, assignRandomHostPort: true)
+        .WithCommand("redis-server", "--requirepass", Password)
+        .WithWaitStrategy(Wait.ForUnixContainer().UntilCommandIsCompleted(
+            "sh", "-ec", $"REDISCLI_AUTH={Password} redis-cli --raw ping | grep -qx PONG"))
+        .Build();
+
+    public async ValueTask InitializeAsync() => await _redis.StartAsync(TestContext.Current.CancellationToken);
+
+    public async ValueTask DisposeAsync() => await _redis.DisposeAsync();
+
     [Fact]
     public async Task Independent_hosts_contend_only_for_the_same_environment_scope_and_resource()
     {
@@ -53,7 +71,9 @@ public sealed partial class RedisCacheTests
             second.AcquireAsync("renew", DistributedLockScope.Shared, ttl, token));
         Assert.False(lease.LeaseLost.IsCancellationRequested);
 
+        var database = api.Services.GetRequiredService<IConnectionMultiplexer>().GetDatabase();
         await lease.DisposeAsync();
+        Assert.False(await database.KeyExistsAsync(":lock:test:shared:renew"));
         await using var successor = await AcquireAsync(second, "renew", ttl);
     }
 
@@ -63,21 +83,34 @@ public sealed partial class RedisCacheTests
         using var host = CreateHost("test:api:");
         var token = TestContext.Current.CancellationToken;
         var database = host.Services.GetRequiredService<IConnectionMultiplexer>().GetDatabase();
-        var key = RedisDistributedLockProvider.BuildKey("test:api:", DistributedLockScope.Shared, "abandoned");
+        const string key = ":lock:test:shared:abandoned";
         RedisValue previousOwner = "abandoned-owner";
         Assert.True(await database.LockTakeAsync(key, previousOwner, TimeSpan.FromMilliseconds(300)));
         await WaitUntilAsync(async () => !await database.KeyExistsAsync(key), token);
 
         var provider = host.Services.GetRequiredService<IDistributedLockProvider>();
         var ttl = TimeSpan.FromSeconds(2);
-        await using var successor = await AcquireAsync(provider, "abandoned", ttl);
-        var owner = await database.LockQueryAsync(key);
-        await using var stale = new RedisDistributedLock(database, key, previousOwner, ttl, Stopwatch.GetTimestamp());
-        await WaitUntilAsync(() => Task.FromResult(stale.LeaseLost.IsCancellationRequested), token);
-        await stale.DisposeAsync();
+        await using var stale = await AcquireAsync(provider, "abandoned", ttl);
+        RedisValue successor = "successor-owner";
+        using var allowCallbackToFinish = new ManualResetEventSlim();
+        var callbackStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var registration = stale.LeaseLost.Register(() =>
+        {
+            callbackStarted.SetResult();
+            allowCallbackToFinish.Wait(token);
+        });
 
-        Assert.Equal(owner, await database.LockQueryAsync(key));
-        Assert.False(successor.LeaseLost.IsCancellationRequested);
+        try
+        {
+            Assert.True(await database.StringSetAsync(key, successor, TimeSpan.FromSeconds(10)));
+            await callbackStarted.Task.WaitAsync(TimeSpan.FromSeconds(5), token);
+            await stale.DisposeAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(2), token);
+            Assert.Equal(successor, await database.LockQueryAsync(key));
+        }
+        finally
+        {
+            allowCallbackToFinish.Set();
+        }
     }
 
     [Fact]
@@ -117,7 +150,7 @@ public sealed partial class RedisCacheTests
             await _redis.UnpauseAsync(CancellationToken.None);
         }
 
-        var key = RedisDistributedLockProvider.BuildKey("test:api:", DistributedLockScope.Shared, "uncertain");
+        const string key = ":lock:test:shared:uncertain";
         await WaitUntilAsync(async () => !await database.KeyExistsAsync(key), token);
         await using var recovered = await AcquireAsync(provider, "uncertain", ttl);
     }
@@ -125,4 +158,27 @@ public sealed partial class RedisCacheTests
     private static Task<IDistributedLock> AcquireAsync(
         IDistributedLockProvider provider, string resource, TimeSpan ttl, DistributedLockScope scope = DistributedLockScope.Shared) =>
         provider.AcquireAsync(resource, scope, ttl, TestContext.Current.CancellationToken);
+
+    private static async Task WaitUntilAsync(Func<Task<bool>> condition, CancellationToken cancellationToken)
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(200));
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(20));
+        while (!await condition())
+        {
+            await timer.WaitForNextTickAsync(timeout.Token);
+        }
+    }
+
+    private IHost CreateHost(string prefix)
+    {
+        var builder = Host.CreateEmptyApplicationBuilder(settings: null);
+        builder.Configuration["RedisOptions:Host"] = _redis.Hostname;
+        builder.Configuration["RedisOptions:Port"] = _redis.GetMappedPublicPort(RedisPort).ToString(
+            System.Globalization.CultureInfo.InvariantCulture);
+        builder.Configuration["RedisOptions:Password"] = Password;
+        builder.Configuration["RedisOptions:KeyPrefix"] = prefix;
+        builder.Services.AddBeatport2RssRedis(builder.Configuration).AddRedisDistributedLock();
+        return builder.Build();
+    }
 }

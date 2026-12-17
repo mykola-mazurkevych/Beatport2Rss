@@ -19,6 +19,7 @@ internal sealed class RedisDistributedLock : IDistributedLock
     private readonly CancellationTokenSource _lost = new();
     private readonly Task _renewal;
     private readonly Lazy<Task> _disposal;
+    private Task _lossNotification = Task.CompletedTask;
 
     public RedisDistributedLock(IDatabase database, RedisKey key, RedisValue owner, TimeSpan leaseTtl, long acquiredAt)
     {
@@ -73,7 +74,7 @@ internal sealed class RedisDistributedLock : IDistributedLock
 
         if (!_stop.IsCancellationRequested)
         {
-            await _lost.CancelAsync().ConfigureAwait(false);
+            _lossNotification = _lost.CancelAsync();
         }
     }
 
@@ -87,8 +88,24 @@ internal sealed class RedisDistributedLock : IDistributedLock
         finally
         {
             _stop.Dispose();
-            _lost.Dispose();
+            _ = DisposeLossTokenAsync();
             await _database.LockReleaseAsync(_key, _owner).ConfigureAwait(false);
+        }
+    }
+
+    private async Task DisposeLossTokenAsync()
+    {
+        try
+        {
+            await _lossNotification.ConfigureAwait(false);
+        }
+        catch (AggregateException)
+        {
+            // Caller callbacks cannot prevent Redis cleanup.
+        }
+        finally
+        {
+            _lost.Dispose();
         }
     }
 }

@@ -2,7 +2,6 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Beatport2Rss.Common.DistributedLock.Redis.UnitTests" />
-    <InternalsVisibleTo Include="Beatport2Rss.Common.Redis.IntegrationTests" />
   </ItemGroup>
 
   <ItemGroup>
