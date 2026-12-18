@@ -72,7 +72,7 @@ public sealed class GetRssFeedQueriesTests
             .Build();
         await host.StartAsync(token);
 
-        var messageBus = host.Services.GetRequiredService<IMessageBus>();
+        var messageBus = host.MessageBus();
         var generatedAt = await messageBus
             .InvokeAsync<DateTimeOffset>(new GetRssFeedGeneratedAtQuery(slug), token);
         var returnedContent = await messageBus

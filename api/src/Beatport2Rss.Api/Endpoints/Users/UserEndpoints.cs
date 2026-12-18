@@ -2,7 +2,7 @@ using System.Net.Mime;
 
 using Asp.Versioning.Builder;
 
-using Beatport2Rss.Api.Endpoints.Users.Handlers;
+using Beatport2Rss.Api.Endpoints.Users.Actions;
 using Beatport2Rss.Api.Endpoints.Users.Requests;
 using Beatport2Rss.Api.Endpoints.Users.Responses;
 
@@ -27,7 +27,7 @@ internal static class UserEndpoints
             ////groupBuilder.MapGet("", ...); // Load all users (for admin?)
 
             groupBuilder
-                .MapPost(string.Empty, CreateUserEndpointHandler.Handle)
+                .MapPost(string.Empty, CreateUserEndpointAction.ExecuteAsync)
                 .WithName(UserEndpointNames.Create)
                 .WithDescription("Create a new user")
                 .WithSummary("Create")
@@ -39,7 +39,7 @@ internal static class UserEndpoints
                 .Produces<ProblemDetails>(StatusCodes.Status500InternalServerError, MediaTypeNames.Application.ProblemJson);
 
             groupBuilder
-                .MapGet("/current", GetCurrentUserEndpointHandler.Handle)
+                .MapGet("/current", GetCurrentUserEndpointAction.ExecuteAsync)
                 .WithName(UserEndpointNames.GetCurrent)
                 .WithDescription("Get current user details")
                 .WithSummary("Get Details")
@@ -50,7 +50,7 @@ internal static class UserEndpoints
                 .Produces<ProblemDetails>(StatusCodes.Status500InternalServerError, MediaTypeNames.Application.ProblemJson);
 
             groupBuilder
-                .MapPut("/current", UpdateCurrentUserEndpointHandler.Handle)
+                .MapPut("/current", UpdateCurrentUserEndpointAction.ExecuteAsync)
                 .WithName(UserEndpointNames.UpdateCurrent)
                 .WithDescription("Update current user")
                 .WithSummary("Update")
@@ -61,7 +61,7 @@ internal static class UserEndpoints
                 .Produces<ProblemDetails>(StatusCodes.Status500InternalServerError, MediaTypeNames.Application.ProblemJson);
 
             groupBuilder
-                .MapPut("/current/email-address", UpdateCurrentUserEmailAddressEndpointHandler.Handle)
+                .MapPut("/current/email-address", UpdateCurrentUserEmailAddressEndpointAction.ExecuteAsync)
                 .WithName(UserEndpointNames.UpdateCurrentEmailAddress)
                 .WithDescription("Update current user email address")
                 .WithSummary("Update Email Address")
@@ -73,7 +73,7 @@ internal static class UserEndpoints
                 .Produces<ProblemDetails>(StatusCodes.Status500InternalServerError, MediaTypeNames.Application.ProblemJson);
 
             groupBuilder
-                .MapPut("/current/password", UpdateCurrentUserPasswordEndpointHandler.Handle)
+                .MapPut("/current/password", UpdateCurrentUserPasswordEndpointAction.ExecuteAsync)
                 .WithName(UserEndpointNames.UpdateCurrentPassword)
                 .WithDescription("Update current user password")
                 .WithSummary("Update Password")
@@ -85,7 +85,7 @@ internal static class UserEndpoints
 
             // Temporary
             groupBuilder
-                .MapPut("/current/status", UpdateCurrentUserStatusEndpointHandler.Handle)
+                .MapPut("/current/status", UpdateCurrentUserStatusEndpointAction.ExecuteAsync)
                 .WithName(UserEndpointNames.UpdateCurrentStatus)
                 .WithDescription("Update current user status (temporary for testing)")
                 .WithSummary("Update Status")
@@ -100,7 +100,7 @@ internal static class UserEndpoints
             //// groupBuilder.MapPut("/{id:guid}", ...); // Update user by id (by admin?)
 
             groupBuilder
-                .MapDelete("/current", DeleteCurrentUserEndpointHandler.Handle)
+                .MapDelete("/current", DeleteCurrentUserEndpointAction.ExecuteAsync)
                 .WithName(UserEndpointNames.DeleteCurrent)
                 .WithDescription("Delete current user")
                 .WithSummary("Delete Current")
@@ -110,7 +110,7 @@ internal static class UserEndpoints
 
             // TODO: think if needed
             groupBuilder
-                .MapDelete("/{id}", DeleteUserEndpointHandler.Handle)
+                .MapDelete("/{id}", DeleteUserEndpointAction.ExecuteAsync)
                 .WithName(UserEndpointNames.Delete)
                 .WithDescription("Delete a user by its id")
                 .WithSummary("Delete")

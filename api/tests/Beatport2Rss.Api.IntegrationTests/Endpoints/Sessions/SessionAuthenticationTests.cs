@@ -10,7 +10,7 @@ using Beatport2Rss.Api.Application.ReadModels.Users;
 using Beatport2Rss.Api.Application.UseCases.Sessions.Commands;
 using Beatport2Rss.Api.Domain.Sessions;
 using Beatport2Rss.Api.Domain.Users;
-using Beatport2Rss.Api.Endpoints.Sessions.Handlers;
+using Beatport2Rss.Api.Endpoints.Sessions.Actions;
 using Beatport2Rss.Api.Endpoints.Sessions.Requests;
 using Beatport2Rss.Api.Infrastructure;
 using Beatport2Rss.Api.Infrastructure.Options;
@@ -53,7 +53,7 @@ public sealed class SessionAuthenticationTests
         };
         var tokens = scope.ServiceProvider.GetRequiredService<IRefreshTokenService>();
         var request = JsonSerializer.Deserialize<UpdateSessionRequest>(body, JsonSerializerOptions.Web)!;
-        var result = await UpdateCurrentSessionEndpointHandler.Handle(
+        var result = await UpdateCurrentSessionEndpointAction.ExecuteAsync(
             request with { RefreshToken = tokens.Generate().RefreshToken.Value },
             scope.ServiceProvider.GetRequiredService<IMediator>(),
             context,

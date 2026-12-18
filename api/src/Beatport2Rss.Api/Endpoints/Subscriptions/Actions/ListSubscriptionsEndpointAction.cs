@@ -1,0 +1,31 @@
+using Beatport2Rss.Api.Application.UseCases.Subscriptions.Queries;
+using Beatport2Rss.Api.Endpoints.Subscriptions.Responses;
+using Beatport2Rss.Api.Extensions;
+
+using Mediator;
+
+using Microsoft.AspNetCore.Mvc;
+
+namespace Beatport2Rss.Api.Endpoints.Subscriptions.Actions;
+
+internal static class ListSubscriptionsEndpointAction
+{
+    public static async Task<IResult> ExecuteAsync(
+        [AsParameters] PaginationRequest pageNavigationRequest,
+        [FromServices] IMediator mediator,
+        HttpContext context,
+        CancellationToken cancellationToken)
+    {
+        var query = new ListSubscriptionsQuery(
+            context.User.Id,
+            pageNavigationRequest.ToPagination());
+        var result = await mediator.Send(query, cancellationToken);
+        return result.ToAspNetCoreResult(
+            page =>
+            {
+                page.Info.ToHeaders(context);
+                return Results.Ok(page.Dtos.Select(SubscriptionPaginableResponse.Create));
+            },
+            context);
+    }
+}

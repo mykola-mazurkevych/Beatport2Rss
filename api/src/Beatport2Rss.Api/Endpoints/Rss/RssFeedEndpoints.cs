@@ -1,7 +1,7 @@
 using System.Net.Mime;
 
 using Beatport2Rss.Api.Constants;
-using Beatport2Rss.Api.Endpoints.Rss.Handlers;
+using Beatport2Rss.Api.Endpoints.Rss.Actions;
 
 using Microsoft.AspNetCore.Mvc;
 
@@ -14,7 +14,7 @@ internal static class RssFeedEndpoints
         public IEndpointRouteBuilder BuildRssFeedEndpoints()
         {
             routeBuilder
-                .MapGet("/feeds/{slug}/rss", GetRssFeedEndpointHandler.Handle)
+                .MapGet("/feeds/{slug}/rss", GetRssFeedEndpointAction.ExecuteAsync)
                 .AllowAnonymous()
                 .WithName(RssFeedEndpointNames.Get)
                 .WithTags("RSS")
