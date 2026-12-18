@@ -12,8 +12,10 @@ public static class ServiceCollectionExtensions
     {
         public IServiceCollection AddRedisDistributedLock(IConfiguration configuration)
         {
-            services.ConfigureBeatport2RssOptions<RedisDistributedLockOptions>(configuration);
-            services.TryAddSingleton<IDistributedLockProvider, RedisDistributedLockProvider>();
+            services
+                .ConfigureBeatport2RssOptions<RedisDistributedLockOptions>(configuration)
+                .TryAddSingleton<IDistributedLockProvider, RedisDistributedLockProvider>();
+
             return services;
         }
     }
