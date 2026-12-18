@@ -35,16 +35,18 @@ public sealed class RedisDistributedLockTests
             RedisDistributedLockProvider.BuildKey("test:api:", (DistributedLockScope)42, "feed"));
     }
 
-    [Fact]
-    public void Acquisition_timeout_uses_configuration()
+    [Theory]
+    [InlineData("00:00:00.001", 1)]
+    [InlineData("00:00:10", 10000)]
+    public void Acquisition_timeout_uses_configuration(string configured, int expectedMilliseconds)
     {
         var builder = Host.CreateEmptyApplicationBuilder(settings: null);
-        builder.Configuration["RedisDistributedLockOptions:AcquisitionTimeout"] = "00:00:00.250";
+        builder.Configuration["RedisDistributedLockOptions:AcquisitionTimeout"] = configured;
         builder.Services.AddRedisDistributedLock(builder.Configuration);
         using var host = builder.Build();
 
         var options = host.Services.GetRequiredService<IOptions<RedisDistributedLockOptions>>().Value;
-        Assert.Equal(TimeSpan.FromMilliseconds(250), options.AcquisitionTimeout);
+        Assert.Equal(TimeSpan.FromMilliseconds(expectedMilliseconds), options.AcquisitionTimeout);
     }
 
     [Fact]
@@ -59,6 +61,7 @@ public sealed class RedisDistributedLockTests
     [Theory]
     [InlineData(null)]
     [InlineData("00:00:00")]
+    [InlineData("00:00:10.001")]
     public async Task Missing_or_invalid_acquisition_timeout_fails_at_startup(string? configured)
     {
         var builder = Host.CreateEmptyApplicationBuilder(settings: null);

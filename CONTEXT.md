@@ -181,9 +181,10 @@ in a host. This setting is required. For example, set
 `RedisDistributedLockOptions__AcquisitionTimeout=00:00:02`. If confirmed
 contention exhausts this budget, acquisition throws
 `DistributedLockAcquisitionTimeoutException`. Cancellation and Redis failures,
-including a command with an unconfirmed outcome, throw separately. Both
-durations must be at least one millisecond and at most `int.MaxValue` milliseconds. Choose a TTL with enough headroom for Redis command latency and
-process scheduling. Renewal runs about every third of the TTL. When ownership
+including a command with an unconfirmed outcome, throw separately. The acquisition timeout must be
+between 1 millisecond and 10 seconds. The lease TTL must be between 1 and
+`int.MaxValue` milliseconds. Choose a TTL with enough headroom for Redis command
+latency and process scheduling. Renewal runs about every third of the TTL. When ownership
 can no longer be confirmed, observe `LeaseLost` and stop protected work promptly.
 Disposal waits for renewal to stop and attempts an owner-checked release. If
 release fails, the exception propagates and Redis expires the key by TTL.

@@ -12,8 +12,8 @@ public sealed record RedisDistributedLockOptions :
         (
             options =>
                 options.AcquisitionTimeout >= TimeSpan.FromMilliseconds(1) &&
-                options.AcquisitionTimeout <= TimeSpan.FromMilliseconds(int.MaxValue),
-            "acquisition timeout must be between 1 and 2147483647 milliseconds"
+                options.AcquisitionTimeout <= TimeSpan.FromSeconds(10),
+            "acquisition timeout must be between 1 millisecond and 10 seconds"
         ),
     ];
 
