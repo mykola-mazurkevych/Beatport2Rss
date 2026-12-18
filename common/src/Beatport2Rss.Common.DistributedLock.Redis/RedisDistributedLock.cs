@@ -28,11 +28,13 @@ internal sealed class RedisDistributedLock :
 
     public CancellationToken LeaseLost { get; }
 
-    public void Dispose() => Dispose(disposing: true);
+    public void Dispose() => DisposeAsync(disposing: true).GetAwaiter().GetResult();
 
-    public async ValueTask DisposeAsync()
+    public ValueTask DisposeAsync() => new(DisposeAsync(disposing: true));
+
+    private async Task DisposeAsync(bool disposing)
     {
-        if (_disposed)
+        if (!disposing || _disposed)
         {
             return;
         }
@@ -94,14 +96,6 @@ internal sealed class RedisDistributedLock :
         if (!_stop.IsCancellationRequested)
         {
             _ = NotifyLeaseLostAsync();
-        }
-    }
-
-    private void Dispose(bool disposing)
-    {
-        if (disposing)
-        {
-            DisposeAsync().AsTask().GetAwaiter().GetResult();
         }
     }
 
