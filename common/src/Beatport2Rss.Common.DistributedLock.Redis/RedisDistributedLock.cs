@@ -1,15 +1,11 @@
 using System.Diagnostics;
-using System.Diagnostics.CodeAnalysis;
 
 using StackExchange.Redis;
 
 namespace Beatport2Rss.Common.DistributedLock.Redis;
 
-[SuppressMessage(
-    "Usage",
-    "CA2213:Disposable fields should be disposed",
-    Justification = "DisposeAsync runs the shared DisposeCoreAsync task which disposes both token sources.")]
-internal sealed class RedisDistributedLock : IDistributedLock
+internal sealed class RedisDistributedLock :
+    IDistributedLock
 {
     private readonly IDatabase _database;
     private readonly RedisKey _key;
@@ -18,8 +14,8 @@ internal sealed class RedisDistributedLock : IDistributedLock
     private readonly CancellationTokenSource _stop = new();
     private readonly CancellationTokenSource _lost = new();
     private readonly Task _renewal;
-    private readonly Lazy<Task> _disposal;
-    private Task _lossNotification = Task.CompletedTask;
+    private readonly Lock _disposalLock = new();
+    private Task? _disposal;
 
     public RedisDistributedLock(IDatabase database, RedisKey key, RedisValue owner, TimeSpan leaseTtl, long acquiredAt)
     {
@@ -28,13 +24,20 @@ internal sealed class RedisDistributedLock : IDistributedLock
         _owner = owner;
         _leaseTtl = leaseTtl;
         LeaseLost = _lost.Token;
-        _disposal = new Lazy<Task>(DisposeCoreAsync);
         _renewal = RenewAsync(acquiredAt);
     }
 
     public CancellationToken LeaseLost { get; }
 
-    public ValueTask DisposeAsync() => new(_disposal.Value);
+    public void Dispose() => Dispose(disposing: true);
+
+    public ValueTask DisposeAsync()
+    {
+        lock (_disposalLock)
+        {
+            return new ValueTask(_disposal ??= DisposeCoreAsync());
+        }
+    }
 
     private async Task RenewAsync(long renewedAt)
     {
@@ -74,7 +77,7 @@ internal sealed class RedisDistributedLock : IDistributedLock
 
         if (!_stop.IsCancellationRequested)
         {
-            _lossNotification = _lost.CancelAsync();
+            _ = NotifyLeaseLostAsync();
         }
     }
 
@@ -88,16 +91,28 @@ internal sealed class RedisDistributedLock : IDistributedLock
         finally
         {
             _stop.Dispose();
-            _ = DisposeLossTokenAsync();
+            if (!LeaseLost.IsCancellationRequested)
+            {
+                _lost.Dispose();
+            }
+
             await _database.LockReleaseAsync(_key, _owner).ConfigureAwait(false);
         }
     }
 
-    private async Task DisposeLossTokenAsync()
+    private void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            DisposeAsync().AsTask().GetAwaiter().GetResult();
+        }
+    }
+
+    private async Task NotifyLeaseLostAsync()
     {
         try
         {
-            await _lossNotification.ConfigureAwait(false);
+            await _lost.CancelAsync().ConfigureAwait(false);
         }
         catch (AggregateException)
         {

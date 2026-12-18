@@ -72,7 +72,12 @@ public sealed class RedisDistributedLockTests : IAsyncLifetime
 
         var database = api.Services.GetRequiredService<IConnectionMultiplexer>().GetDatabase();
         Assert.False(await database.KeyExistsAsync(":lock:test:shared:renew"));
-        await using var successor = await AcquireAsync(second, "renew", ttl);
+        using (await AcquireAsync(second, "renew", ttl))
+        {
+            Assert.True(await database.KeyExistsAsync(":lock:test:shared:renew"));
+        }
+
+        Assert.False(await database.KeyExistsAsync(":lock:test:shared:renew"));
     }
 
     [Fact]

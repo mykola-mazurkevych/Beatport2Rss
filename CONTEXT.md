@@ -187,4 +187,6 @@ process scheduling. Renewal runs about every third of the TTL. When ownership
 can no longer be confirmed, observe `LeaseLost` and stop protected work promptly.
 Disposal waits for renewal to stop and attempts an owner-checked release. If
 release fails, the exception propagates and Redis expires the key by TTL.
+Use `await using` for asynchronous work. Synchronous `Dispose()` blocks until
+the same cleanup completes.
 See [Redis lock operations](docs/operations.md#redis-lock-operations).
