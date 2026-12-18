@@ -188,5 +188,6 @@ can no longer be confirmed, observe `LeaseLost` and stop protected work promptly
 Disposal waits for renewal to stop and attempts an owner-checked release. If
 release fails, the exception propagates and Redis expires the key by TTL.
 Use `await using` for asynchronous work. Synchronous `Dispose()` blocks until
-the same cleanup completes.
+the same cleanup completes. Dispose each lease from one owner. A repeated call
+after cleanup has finished is a no-op, including after a failed release.
 See [Redis lock operations](docs/operations.md#redis-lock-operations).

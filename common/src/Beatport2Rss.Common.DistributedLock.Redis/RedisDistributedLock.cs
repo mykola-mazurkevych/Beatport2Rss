@@ -14,8 +14,7 @@ internal sealed class RedisDistributedLock :
     private readonly CancellationTokenSource _stop = new();
     private readonly CancellationTokenSource _lost = new();
     private readonly Task _renewal;
-    private readonly Lock _disposalLock = new();
-    private Task? _disposal;
+    private bool _disposed;
 
     public RedisDistributedLock(IDatabase database, RedisKey key, RedisValue owner, TimeSpan leaseTtl, long acquiredAt)
     {
@@ -31,11 +30,28 @@ internal sealed class RedisDistributedLock :
 
     public void Dispose() => Dispose(disposing: true);
 
-    public ValueTask DisposeAsync()
+    public async ValueTask DisposeAsync()
     {
-        lock (_disposalLock)
+        if (_disposed)
         {
-            return new ValueTask(_disposal ??= DisposeCoreAsync());
+            return;
+        }
+
+        _disposed = true;
+        try
+        {
+            await _stop.CancelAsync().ConfigureAwait(false);
+            await _renewal.ConfigureAwait(false);
+        }
+        finally
+        {
+            _stop.Dispose();
+            if (!LeaseLost.IsCancellationRequested)
+            {
+                _lost.Dispose();
+            }
+
+            await _database.LockReleaseAsync(_key, _owner).ConfigureAwait(false);
         }
     }
 
@@ -78,25 +94,6 @@ internal sealed class RedisDistributedLock :
         if (!_stop.IsCancellationRequested)
         {
             _ = NotifyLeaseLostAsync();
-        }
-    }
-
-    private async Task DisposeCoreAsync()
-    {
-        try
-        {
-            await _stop.CancelAsync().ConfigureAwait(false);
-            await _renewal.ConfigureAwait(false);
-        }
-        finally
-        {
-            _stop.Dispose();
-            if (!LeaseLost.IsCancellationRequested)
-            {
-                _lost.Dispose();
-            }
-
-            await _database.LockReleaseAsync(_key, _owner).ConfigureAwait(false);
         }
     }
 

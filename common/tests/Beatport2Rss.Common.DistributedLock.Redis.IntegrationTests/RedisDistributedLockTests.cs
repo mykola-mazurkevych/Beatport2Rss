@@ -124,6 +124,7 @@ public sealed class RedisDistributedLockTests : IAsyncLifetime
             }
         }
 
+        await stale.DisposeAsync();
         Assert.Equal(successor, await database.LockQueryAsync(key));
     }
 
