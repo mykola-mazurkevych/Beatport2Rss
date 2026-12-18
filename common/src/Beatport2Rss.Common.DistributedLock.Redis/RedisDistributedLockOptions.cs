@@ -26,8 +26,9 @@ public sealed record RedisDistributedLockOptions :
             $"minimum lease TTL must be at least {LeaseTtlFloorMilliseconds} millisecond"
         ),
         (
-            options => options.MaxLeaseTtl >= options.MinLeaseTtl &&
-                       options.MaxLeaseTtl <= TimeSpan.FromMilliseconds(LeaseTtlCeilingMilliseconds),
+            options =>
+                options.MaxLeaseTtl >= options.MinLeaseTtl &&
+                options.MaxLeaseTtl <= TimeSpan.FromMilliseconds(LeaseTtlCeilingMilliseconds),
             $"maximum lease TTL must be at least the minimum lease TTL and at most {LeaseTtlCeilingMilliseconds} milliseconds"
         ),
     ];
