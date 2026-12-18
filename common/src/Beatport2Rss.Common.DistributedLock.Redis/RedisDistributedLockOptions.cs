@@ -8,6 +8,9 @@ public sealed record RedisDistributedLockOptions :
     private const int MinAcquisitionTimeoutMilliseconds = 1;
     private const int MaxAcquisitionTimeoutSeconds = 10;
 
+    private const int LeaseTtlFloorMilliseconds = 1;
+    private const int LeaseTtlCeilingMilliseconds = int.MaxValue;
+
     public static bool ValidateOnStart => true;
 
     public static IEnumerable<(Func<RedisDistributedLockOptions, bool> Validate, string Reason)> Validations =>
@@ -18,7 +21,20 @@ public sealed record RedisDistributedLockOptions :
                 options.AcquisitionTimeout <= TimeSpan.FromSeconds(MaxAcquisitionTimeoutSeconds),
             $"acquisition timeout must be between {MinAcquisitionTimeoutMilliseconds} millisecond and {MaxAcquisitionTimeoutSeconds} seconds"
         ),
+        (
+            options => options.MinLeaseTtl >= TimeSpan.FromMilliseconds(LeaseTtlFloorMilliseconds),
+            $"minimum lease TTL must be at least {LeaseTtlFloorMilliseconds} millisecond"
+        ),
+        (
+            options => options.MaxLeaseTtl >= options.MinLeaseTtl &&
+                       options.MaxLeaseTtl <= TimeSpan.FromMilliseconds(LeaseTtlCeilingMilliseconds),
+            $"maximum lease TTL must be at least the minimum lease TTL and at most {LeaseTtlCeilingMilliseconds} milliseconds"
+        ),
     ];
 
     public required TimeSpan AcquisitionTimeout { get; init; }
+
+    public required TimeSpan MinLeaseTtl { get; init; }
+
+    public required TimeSpan MaxLeaseTtl { get; init; }
 }

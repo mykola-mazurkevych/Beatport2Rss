@@ -21,13 +21,27 @@ public sealed class RedisDistributedLockTests
         Assert.Equal(expected, actual.ToString());
     }
 
-    [Fact]
-    public async Task Invalid_input_is_rejected_before_using_the_connection()
+    [Theory]
+    [InlineData(0)]
+    [InlineData(999)]
+    [InlineData(10001)]
+    public async Task Ttl_outside_configured_range_is_rejected_before_using_the_connection(int ttlMilliseconds)
     {
-        var provider = new RedisDistributedLockProvider(null!, null!, null!);
+        var options = Microsoft.Extensions.Options.Options.Create(new RedisDistributedLockOptions
+        {
+            AcquisitionTimeout = TimeSpan.FromSeconds(2),
+            MinLeaseTtl = TimeSpan.FromSeconds(1),
+            MaxLeaseTtl = TimeSpan.FromSeconds(10),
+        });
+        var provider = new RedisDistributedLockProvider(null!, null!, options);
         var token = TestContext.Current.CancellationToken;
         await Assert.ThrowsAsync<ArgumentOutOfRangeException>("leaseTtl", () =>
-            provider.AcquireAsync("feed", DistributedLockScope.Shared, TimeSpan.Zero, token));
+            provider.AcquireAsync("feed", DistributedLockScope.Shared, TimeSpan.FromMilliseconds(ttlMilliseconds), token));
+    }
+
+    [Fact]
+    public void Invalid_scope_is_rejected()
+    {
         Assert.Throws<ArgumentOutOfRangeException>("scope", () =>
             RedisDistributedLockProvider.BuildKey("test:api:", (DistributedLockScope)42, "feed"));
     }
@@ -39,6 +53,8 @@ public sealed class RedisDistributedLockTests
     {
         var builder = Host.CreateEmptyApplicationBuilder(settings: null);
         builder.Configuration["RedisDistributedLockOptions:AcquisitionTimeout"] = configured;
+        builder.Configuration["RedisDistributedLockOptions:MinLeaseTtl"] = "00:00:00.001";
+        builder.Configuration["RedisDistributedLockOptions:MaxLeaseTtl"] = "00:05:00";
         builder.Services.AddRedisDistributedLock(builder.Configuration);
         using var host = builder.Build();
 
@@ -66,6 +82,33 @@ public sealed class RedisDistributedLockTests
         if (configured is not null)
         {
             builder.Configuration["RedisDistributedLockOptions:AcquisitionTimeout"] = configured;
+        }
+
+        builder.Configuration["RedisDistributedLockOptions:MinLeaseTtl"] = "00:00:00.001";
+        builder.Configuration["RedisDistributedLockOptions:MaxLeaseTtl"] = "00:05:00";
+        builder.Services.AddRedisDistributedLock(builder.Configuration);
+        using var host = builder.Build();
+
+        await Assert.ThrowsAsync<OptionsValidationException>(() => host.StartAsync(TestContext.Current.CancellationToken));
+    }
+
+    [Theory]
+    [InlineData(null, "00:05:00")]
+    [InlineData("00:00:00.001", null)]
+    [InlineData("00:00:02", "00:00:01")]
+    [InlineData("00:00:00.001", "25.00:00:00")]
+    public async Task Missing_or_invalid_lease_ttl_bounds_fail_at_startup(string? min, string? max)
+    {
+        var builder = Host.CreateEmptyApplicationBuilder(settings: null);
+        builder.Configuration["RedisDistributedLockOptions:AcquisitionTimeout"] = "00:00:02";
+        if (min is not null)
+        {
+            builder.Configuration["RedisDistributedLockOptions:MinLeaseTtl"] = min;
+        }
+
+        if (max is not null)
+        {
+            builder.Configuration["RedisDistributedLockOptions:MaxLeaseTtl"] = max;
         }
 
         builder.Services.AddRedisDistributedLock(builder.Configuration);

@@ -25,9 +25,15 @@ internal sealed class RedisDistributedLockProvider(
         TimeSpan leaseTtl,
         CancellationToken cancellationToken = default)
     {
-        leaseTtl = TimeSpan.FromMilliseconds((long)leaseTtl.TotalMilliseconds);
+        var lockOptions = redisDistributedLockOptions.Value;
+        leaseTtl = TimeSpan.FromTicks(leaseTtl.Ticks / TimeSpan.TicksPerMillisecond * TimeSpan.TicksPerMillisecond);
+        if (leaseTtl < lockOptions.MinLeaseTtl || leaseTtl > lockOptions.MaxLeaseTtl)
+        {
+            throw new ArgumentOutOfRangeException(nameof(leaseTtl), leaseTtl, "Lease TTL is outside the configured range.");
+        }
+
         var key = BuildKey(redisOptions.Value.KeyPrefix, scope, resourceKey);
-        var acquisitionTimeout = redisDistributedLockOptions.Value.AcquisitionTimeout;
+        var acquisitionTimeout = lockOptions.AcquisitionTimeout;
         cancellationToken.ThrowIfCancellationRequested();
         var database = connection.GetDatabase();
         var started = Stopwatch.GetTimestamp();
