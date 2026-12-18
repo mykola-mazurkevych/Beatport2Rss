@@ -1,6 +1,3 @@
-using Beatport2Rss.Common.DistributedLock;
-using Beatport2Rss.Common.DistributedLock.Redis;
-
 using Beatport2Rss.Common.Redis;
 
 using DotNet.Testcontainers.Builders;
@@ -64,15 +61,16 @@ public sealed class RedisDistributedLockTests : IAsyncLifetime
         var second = builder.Services.GetRequiredService<IDistributedLockProvider>();
         var token = TestContext.Current.CancellationToken;
         var ttl = TimeSpan.FromSeconds(2);
-        await using var lease = await AcquireAsync(first, "renew", ttl);
-        await Task.Delay(ttl + TimeSpan.FromMilliseconds(100), token);
+        await using (var lease = await AcquireAsync(first, "renew", ttl))
+        {
+            await Task.Delay(ttl + TimeSpan.FromMilliseconds(100), token);
 
-        await Assert.ThrowsAsync<DistributedLockAcquisitionTimeoutException>(() =>
-            second.AcquireAsync("renew", DistributedLockScope.Shared, ttl, token));
-        Assert.False(lease.LeaseLost.IsCancellationRequested);
+            await Assert.ThrowsAsync<DistributedLockAcquisitionTimeoutException>(() =>
+                second.AcquireAsync("renew", DistributedLockScope.Shared, ttl, token));
+            Assert.False(lease.LeaseLost.IsCancellationRequested);
+        }
 
         var database = api.Services.GetRequiredService<IConnectionMultiplexer>().GetDatabase();
-        await lease.DisposeAsync();
         Assert.False(await database.KeyExistsAsync(":lock:test:shared:renew"));
         await using var successor = await AcquireAsync(second, "renew", ttl);
     }
@@ -90,27 +88,38 @@ public sealed class RedisDistributedLockTests : IAsyncLifetime
 
         var provider = host.Services.GetRequiredService<IDistributedLockProvider>();
         var ttl = TimeSpan.FromSeconds(2);
-        await using var stale = await AcquireAsync(provider, "abandoned", ttl);
+        var stale = await AcquireAsync(provider, "abandoned", ttl);
         RedisValue successor = "successor-owner";
         using var allowCallbackToFinish = new ManualResetEventSlim();
         var callbackStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        using var registration = stale.LeaseLost.Register(() =>
-        {
-            callbackStarted.SetResult();
-            allowCallbackToFinish.Wait(token);
-        });
+        await using var registration = stale.LeaseLost.Register(
+            static state =>
+            {
+                var (started, finish, cancellationToken) =
+                    ((TaskCompletionSource, ManualResetEventSlim, CancellationToken))state!;
+                started.SetResult();
+                finish.Wait(cancellationToken);
+            },
+            (callbackStarted, allowCallbackToFinish, token));
 
         try
         {
             Assert.True(await database.StringSetAsync(key, successor, TimeSpan.FromSeconds(10)));
             await callbackStarted.Task.WaitAsync(TimeSpan.FromSeconds(5), token);
-            await stale.DisposeAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(2), token);
-            Assert.Equal(successor, await database.LockQueryAsync(key));
         }
         finally
         {
-            allowCallbackToFinish.Set();
+            try
+            {
+                await stale.DisposeAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(2), token);
+            }
+            finally
+            {
+                allowCallbackToFinish.Set();
+            }
         }
+
+        Assert.Equal(successor, await database.LockQueryAsync(key));
     }
 
     [Fact]
