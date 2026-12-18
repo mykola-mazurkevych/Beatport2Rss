@@ -38,25 +38,12 @@ public sealed record RedisOptions :
         ),
         (
             options => !string.IsNullOrWhiteSpace(options.Password),
-            "password should not be empty or whitespace"),
+            "password should not be empty or whitespace"
+        ),
         (
-            options =>
-            {
-                if (string.IsNullOrWhiteSpace(options.KeyPrefix))
-                {
-                    return false;
-                }
-
-                var parts = options.KeyPrefix.Split(':');
-                return parts is [_, _, { Length: 0 }] &&
-                       IsValidSegment(parts[0]) &&
-                       IsValidSegment(parts[1]);
-
-                static bool IsValidSegment(string segment) =>
-                    segment.Length > 0 &&
-                    segment.All(character => char.IsAsciiLetterOrDigit(character) || character is '-' or '_');
-            },
-            "RedisOptions:KeyPrefix must use the format environment:service: with letters, digits, hyphens, or underscores."),
+            options => !string.IsNullOrWhiteSpace(options.InstanceName),
+            "instance name cannot be empty"
+        ),
     ];
 
     public required string Host { get; init; }
@@ -69,7 +56,7 @@ public sealed record RedisOptions :
 
     public required bool UseTls { get; init; }
 
-    public required string KeyPrefix { get; init; }
+    public required string InstanceName { get; init; }
 
     public int ConnectRetry { get; init; }
 

@@ -9,19 +9,6 @@ namespace Beatport2Rss.Common.DistributedLock.Redis.UnitTests;
 public sealed class RedisDistributedLockTests
 {
     [Theory]
-    [InlineData("test:api:", DistributedLockScope.Service, ":lock:test:service:api:feed:42")]
-    [InlineData("test:builder:", DistributedLockScope.Service, ":lock:test:service:builder:feed:42")]
-    [InlineData("test:api:", DistributedLockScope.Shared, ":lock:test:shared:feed:42")]
-    [InlineData("test:builder:", DistributedLockScope.Shared, ":lock:test:shared:feed:42")]
-    [InlineData("production:api:", DistributedLockScope.Shared, ":lock:production:shared:feed:42")]
-    public void Resource_keys_follow_the_environment_and_scope(
-        string prefix, DistributedLockScope scope, string expected)
-    {
-        var actual = RedisDistributedLockProvider.BuildKey(prefix, scope, "feed:42");
-        Assert.Equal(expected, actual.ToString());
-    }
-
-    [Theory]
     [InlineData(0)]
     [InlineData(999)]
     [InlineData(10001)]
@@ -33,17 +20,10 @@ public sealed class RedisDistributedLockTests
             MinLeaseTtl = TimeSpan.FromSeconds(1),
             MaxLeaseTtl = TimeSpan.FromSeconds(10),
         });
-        var provider = new RedisDistributedLockProvider(null!, null!, options);
+        var provider = new RedisDistributedLockProvider(null!, options);
         var token = TestContext.Current.CancellationToken;
         await Assert.ThrowsAsync<ArgumentOutOfRangeException>("leaseTtl", () =>
             provider.AcquireAsync("feed", DistributedLockScope.Shared, TimeSpan.FromMilliseconds(ttlMilliseconds), token));
-    }
-
-    [Fact]
-    public void Invalid_scope_is_rejected()
-    {
-        Assert.Throws<ArgumentOutOfRangeException>("scope", () =>
-            RedisDistributedLockProvider.BuildKey("test:api:", (DistributedLockScope)42, "feed"));
     }
 
     [Theory]

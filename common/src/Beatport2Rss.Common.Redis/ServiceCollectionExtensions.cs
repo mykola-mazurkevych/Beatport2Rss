@@ -54,7 +54,7 @@ public static class ServiceCollectionExtensions
                 .AddOptions<RedisCacheOptions>()
                 .Configure<IOptions<RedisOptions>, IServiceProvider>((redisCacheOptions, redisOptions, serviceProvider) =>
                 {
-                    redisCacheOptions.InstanceName = redisOptions.Value.KeyPrefix;
+                    redisCacheOptions.InstanceName = redisOptions.Value.InstanceName;
 
                     // Keep UseForceReconnect disabled. RedisCache would dispose the shared multiplexer,
                     // and the factory would return that same disposed instance to the cache.

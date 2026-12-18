@@ -1,7 +1,6 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Security.Cryptography;
-
-using Beatport2Rss.Common.Redis;
 
 using Microsoft.Extensions.Options;
 
@@ -11,13 +10,15 @@ namespace Beatport2Rss.Common.DistributedLock.Redis;
 
 internal sealed class RedisDistributedLockProvider(
     IConnectionMultiplexer connection,
-    IOptions<RedisOptions> redisOptions,
     IOptions<RedisDistributedLockOptions> redisDistributedLockOptions) :
     IDistributedLockProvider
 {
     private const char KeySeparator = ':';
 
     private static readonly TimeSpan CleanupTimeout = TimeSpan.FromSeconds(2);
+    private static readonly TextInfo TextInfo = CultureInfo.InvariantCulture.TextInfo;
+
+    private readonly RedisDistributedLockOptions _redisDistributedLockOptions = redisDistributedLockOptions.Value;
 
     public async Task<IDistributedLock> AcquireAsync(
         string resourceKey,
@@ -25,15 +26,14 @@ internal sealed class RedisDistributedLockProvider(
         TimeSpan leaseTtl,
         CancellationToken cancellationToken = default)
     {
-        var lockOptions = redisDistributedLockOptions.Value;
         leaseTtl = TimeSpan.FromTicks(leaseTtl.Ticks / TimeSpan.TicksPerMillisecond * TimeSpan.TicksPerMillisecond);
-        if (leaseTtl < lockOptions.MinLeaseTtl || leaseTtl > lockOptions.MaxLeaseTtl)
+        if (leaseTtl < _redisDistributedLockOptions.MinLeaseTtl || leaseTtl > _redisDistributedLockOptions.MaxLeaseTtl)
         {
             throw new ArgumentOutOfRangeException(nameof(leaseTtl), leaseTtl, "Lease TTL is outside the configured range.");
         }
 
-        var key = BuildKey(redisOptions.Value.KeyPrefix, scope, resourceKey);
-        var acquisitionTimeout = lockOptions.AcquisitionTimeout;
+        var key = string.Join(KeySeparator, "lock", TextInfo.ToLower(scope.ToString()), resourceKey);
+        var acquisitionTimeout = _redisDistributedLockOptions.AcquisitionTimeout;
         cancellationToken.ThrowIfCancellationRequested();
         var database = connection.GetDatabase();
         var started = Stopwatch.GetTimestamp();
@@ -97,17 +97,6 @@ internal sealed class RedisDistributedLockProvider(
         }
 
         throw new DistributedLockAcquisitionTimeoutException("The lock was not acquired within the configured acquisition timeout.");
-    }
-
-    internal static RedisKey BuildKey(string prefix, DistributedLockScope scope, string resourceKey)
-    {
-        var segments = prefix.Split(KeySeparator);
-        return scope switch
-        {
-            DistributedLockScope.Service => string.Join(KeySeparator, string.Empty, "lock", segments[0], "service", segments[1], resourceKey),
-            DistributedLockScope.Shared => string.Join(KeySeparator, string.Empty, "lock", segments[0], "shared", resourceKey),
-            _ => throw new ArgumentOutOfRangeException(nameof(scope)),
-        };
     }
 
     private static async Task CleanUpAcquisitionAsync(Task<bool> acquisition, IDatabase database, RedisKey key, RedisValue owner)

@@ -29,14 +29,12 @@ public sealed class RedisDistributedLockTests : IAsyncLifetime
     public async ValueTask DisposeAsync() => await _redis.DisposeAsync();
 
     [Fact]
-    public async Task Independent_hosts_contend_only_for_the_same_environment_scope_and_resource()
+    public async Task Independent_hosts_contend_only_for_the_same_scope_and_resource()
     {
         using var api = CreateHost("test:api:");
         using var builder = CreateHost("test:builder:");
-        using var production = CreateHost("production:api:");
         var first = api.Services.GetRequiredService<IDistributedLockProvider>();
         var second = builder.Services.GetRequiredService<IDistributedLockProvider>();
-        var isolated = production.Services.GetRequiredService<IDistributedLockProvider>();
         var token = TestContext.Current.CancellationToken;
         var ttl = TimeSpan.FromSeconds(3);
         var firstAttempt = first.AcquireAsync("feed:42", DistributedLockScope.Shared, ttl, token);
@@ -47,9 +45,10 @@ public sealed class RedisDistributedLockTests : IAsyncLifetime
         await Assert.ThrowsAsync<DistributedLockAcquisitionTimeoutException>(() => losingAttempt);
 
         await using var otherKey = await AcquireAsync(second, "feed:43", ttl);
-        await using var otherEnvironment = await AcquireAsync(isolated, "feed:42", ttl);
         await using var localApi = await AcquireAsync(first, "feed:42", ttl, DistributedLockScope.Service);
-        await using var localBuilder = await AcquireAsync(second, "feed:42", ttl, DistributedLockScope.Service);
+        var database = api.Services.GetRequiredService<IConnectionMultiplexer>().GetDatabase();
+        Assert.True(await database.KeyExistsAsync("lock:shared:feed:42"));
+        Assert.True(await database.KeyExistsAsync("lock:service:feed:42"));
     }
 
     [Fact]
@@ -71,13 +70,13 @@ public sealed class RedisDistributedLockTests : IAsyncLifetime
         }
 
         var database = api.Services.GetRequiredService<IConnectionMultiplexer>().GetDatabase();
-        Assert.False(await database.KeyExistsAsync(":lock:test:shared:renew"));
+        Assert.False(await database.KeyExistsAsync("lock:shared:renew"));
         using (await AcquireAsync(second, "renew", ttl))
         {
-            Assert.True(await database.KeyExistsAsync(":lock:test:shared:renew"));
+            Assert.True(await database.KeyExistsAsync("lock:shared:renew"));
         }
 
-        Assert.False(await database.KeyExistsAsync(":lock:test:shared:renew"));
+        Assert.False(await database.KeyExistsAsync("lock:shared:renew"));
     }
 
     [Fact]
@@ -86,7 +85,7 @@ public sealed class RedisDistributedLockTests : IAsyncLifetime
         using var host = CreateHost("test:api:");
         var token = TestContext.Current.CancellationToken;
         var database = host.Services.GetRequiredService<IConnectionMultiplexer>().GetDatabase();
-        const string key = ":lock:test:shared:abandoned";
+        const string key = "lock:shared:abandoned";
         RedisValue previousOwner = "abandoned-owner";
         Assert.True(await database.LockTakeAsync(key, previousOwner, TimeSpan.FromMilliseconds(300)));
         await WaitUntilAsync(async () => !await database.KeyExistsAsync(key), token);
@@ -165,7 +164,7 @@ public sealed class RedisDistributedLockTests : IAsyncLifetime
             await _redis.UnpauseAsync(CancellationToken.None);
         }
 
-        const string key = ":lock:test:shared:uncertain";
+        const string key = "lock:shared:uncertain";
         await WaitUntilAsync(async () => !await database.KeyExistsAsync(key), token);
         await using var recovered = await AcquireAsync(provider, "uncertain", ttl);
     }
@@ -185,14 +184,14 @@ public sealed class RedisDistributedLockTests : IAsyncLifetime
         }
     }
 
-    private IHost CreateHost(string prefix)
+    private IHost CreateHost(string instanceName)
     {
         var builder = Host.CreateEmptyApplicationBuilder(settings: null);
         builder.Configuration["RedisOptions:Host"] = _redis.Hostname;
         builder.Configuration["RedisOptions:Port"] = _redis.GetMappedPublicPort(RedisPort).ToString(
             System.Globalization.CultureInfo.InvariantCulture);
         builder.Configuration["RedisOptions:Password"] = Password;
-        builder.Configuration["RedisOptions:KeyPrefix"] = prefix;
+        builder.Configuration["RedisOptions:InstanceName"] = instanceName;
         builder.Configuration["RedisDistributedLockOptions:AcquisitionTimeout"] = "00:00:02";
         builder.Configuration["RedisDistributedLockOptions:MinLeaseTtl"] = "00:00:00.001";
         builder.Configuration["RedisDistributedLockOptions:MaxLeaseTtl"] = "00:05:00";

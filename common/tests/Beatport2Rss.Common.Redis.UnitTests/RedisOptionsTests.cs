@@ -28,8 +28,8 @@ public sealed class RedisOptionsTests
     [InlineData("SyncTimeoutMilliseconds", "-1", "SyncTimeoutMilliseconds must be positive")]
     [InlineData("AsyncTimeoutMilliseconds", "0", "AsyncTimeoutMilliseconds must be positive")]
     [InlineData("Password", "", "password should not be empty or whitespace")]
-    [InlineData("KeyPrefix", null, "KeyPrefix must use the format environment:service:")]
-    [InlineData("KeyPrefix", "web:", "KeyPrefix must use the format environment:service:")]
+    [InlineData("InstanceName", null, "instance name cannot be empty")]
+    [InlineData("InstanceName", " ", "instance name cannot be empty")]
     public async Task Invalid_configuration_fails_at_startup_with_reason(
         string field, string? invalidValue, string expectedReason)
     {
@@ -40,7 +40,7 @@ public sealed class RedisOptionsTests
             ["RedisOptions:Host"] = "localhost",
             ["RedisOptions:Port"] = "6379",
             ["RedisOptions:Password"] = password,
-            ["RedisOptions:KeyPrefix"] = "test:web:",
+            ["RedisOptions:InstanceName"] = "test:web:",
         };
         var key = $"RedisOptions:{field}";
         if (invalidValue is null)

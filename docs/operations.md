@@ -53,10 +53,10 @@ The `redis-data` volume persists AOF data across container restarts and replacem
 ### Redis lock operations
 
 All workers coordinating on the same resource must use the same Redis database,
-environment prefix, scope, and logical key. Service scope also requires the same
-service prefix. Keep lock keys on a Redis deployment with `noeviction`. If using
+scope, and logical key. Use separate Redis databases or deployments for separate
+environments. Keep lock keys on a Redis deployment with `noeviction`. If using
 restricted ACLs, allow the StackExchange.Redis lock operations for the
-`:lock:` namespace, including conditional writes and scripting for owner-checked
+`lock:*` key pattern, including conditional writes and scripting for owner-checked
 renewal and release.
 
 A Redis restart, restored snapshot, or failover can discard lock state. During
