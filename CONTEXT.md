@@ -157,7 +157,7 @@ using Beatport2Rss.Common.Redis;
 builder.Services.AddBeatport2RssRedis(builder.Configuration).AddRedisDistributedLock(builder.Configuration);
 ```
 
-Inject `IDistributedLockProvider` and pass a stable logical resource key:
+Inject `IDistributedLockProvider` and pass a stable, nonempty logical resource key:
 
 ```csharp
 await using var lease = await locks.AcquireAsync(

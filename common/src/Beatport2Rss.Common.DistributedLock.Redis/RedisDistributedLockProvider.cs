@@ -25,9 +25,10 @@ internal sealed class RedisDistributedLockProvider(
         TimeSpan leaseTtl,
         CancellationToken cancellationToken = default)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(resourceKey);
-        ArgumentOutOfRangeException.ThrowIfLessThan(leaseTtl, TimeSpan.FromMilliseconds(1));
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(leaseTtl, MaxTimerDuration);
+        if (leaseTtl < TimeSpan.FromMilliseconds(1) || leaseTtl > MaxTimerDuration)
+        {
+            throw new ArgumentOutOfRangeException(nameof(leaseTtl));
+        }
 
         // Redis TTLs are expressed in whole milliseconds.
         leaseTtl = TimeSpan.FromMilliseconds((long)leaseTtl.TotalMilliseconds);

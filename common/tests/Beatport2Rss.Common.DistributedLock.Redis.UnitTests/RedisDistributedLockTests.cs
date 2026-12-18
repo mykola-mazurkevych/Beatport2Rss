@@ -26,9 +26,6 @@ public sealed class RedisDistributedLockTests
     {
         var provider = new RedisDistributedLockProvider(null!, null!, null!);
         var token = TestContext.Current.CancellationToken;
-        var valid = TimeSpan.FromSeconds(1);
-        await Assert.ThrowsAsync<ArgumentException>("resourceKey", () =>
-            provider.AcquireAsync(" ", DistributedLockScope.Shared, valid, token));
         await Assert.ThrowsAsync<ArgumentOutOfRangeException>("leaseTtl", () =>
             provider.AcquireAsync("feed", DistributedLockScope.Shared, TimeSpan.Zero, token));
         Assert.Throws<ArgumentOutOfRangeException>("scope", () =>
