@@ -11,13 +11,13 @@ namespace Beatport2Rss.Common.DistributedLock.Redis;
 
 internal sealed class RedisDistributedLockProvider(
     IConnectionMultiplexer connection,
-    IOptions<RedisOptions> options,
-    IOptions<RedisDistributedLockOptions> lockOptions) : IDistributedLockProvider
+    IOptions<RedisOptions> redisOptions,
+    IOptions<RedisDistributedLockOptions> redisDistributedLockOptions) :
+    IDistributedLockProvider
 {
     private const char KeySeparator = ':';
 
     private static readonly TimeSpan CleanupTimeout = TimeSpan.FromSeconds(2);
-    private static readonly TimeSpan MaxTimerDuration = TimeSpan.FromMilliseconds(int.MaxValue);
 
     public async Task<IDistributedLock> AcquireAsync(
         string resourceKey,
@@ -25,15 +25,9 @@ internal sealed class RedisDistributedLockProvider(
         TimeSpan leaseTtl,
         CancellationToken cancellationToken = default)
     {
-        if (leaseTtl < TimeSpan.FromMilliseconds(1) || leaseTtl > MaxTimerDuration)
-        {
-            throw new ArgumentOutOfRangeException(nameof(leaseTtl));
-        }
-
-        // Redis TTLs are expressed in whole milliseconds.
         leaseTtl = TimeSpan.FromMilliseconds((long)leaseTtl.TotalMilliseconds);
-        var key = BuildKey(options.Value.KeyPrefix, scope, resourceKey);
-        var acquisitionTimeout = lockOptions.Value.AcquisitionTimeout;
+        var key = BuildKey(redisOptions.Value.KeyPrefix, scope, resourceKey);
+        var acquisitionTimeout = redisDistributedLockOptions.Value.AcquisitionTimeout;
         cancellationToken.ThrowIfCancellationRequested();
         var database = connection.GetDatabase();
         var started = Stopwatch.GetTimestamp();
@@ -57,16 +51,13 @@ internal sealed class RedisDistributedLockProvider(
                     throw new TimeoutException("Redis lock acquisition exceeded its deadline.");
                 }
 
-                if (await acquisition.WaitAsync(wait > TimeSpan.Zero ? wait : TimeSpan.Zero, cancellationToken).ConfigureAwait(false))
+                var timeout = wait > TimeSpan.Zero ? wait : TimeSpan.Zero;
+                if (await acquisition.WaitAsync(timeout, cancellationToken).ConfigureAwait(false))
                 {
                     cancellationToken.ThrowIfCancellationRequested();
-                    if (Stopwatch.GetElapsedTime(started) >= acquisitionTimeout ||
-                        Stopwatch.GetElapsedTime(attemptedAt) >= leaseTtl)
-                    {
-                        throw new TimeoutException("Redis replied after the acquisition or lease deadline.");
-                    }
-
-                    return new RedisDistributedLock(database, key, owner, leaseTtl, attemptedAt);
+                    return Stopwatch.GetElapsedTime(started) < acquisitionTimeout && Stopwatch.GetElapsedTime(attemptedAt) < leaseTtl
+                        ? (IDistributedLock)new RedisDistributedLock(database, key, owner, leaseTtl, attemptedAt)
+                        : throw new TimeoutException("Redis replied after the acquisition or lease deadline.");
                 }
             }
             catch (Exception exception) when (exception is OperationCanceledException or TimeoutException or RedisException)
@@ -113,8 +104,7 @@ internal sealed class RedisDistributedLockProvider(
         };
     }
 
-    private static async Task CleanUpAcquisitionAsync(
-        Task<bool> acquisition, IDatabase database, RedisKey key, RedisValue owner)
+    private static async Task CleanUpAcquisitionAsync(Task<bool> acquisition, IDatabase database, RedisKey key, RedisValue owner)
     {
         try
         {
