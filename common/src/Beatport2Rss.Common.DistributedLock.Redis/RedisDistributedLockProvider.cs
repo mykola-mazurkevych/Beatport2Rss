@@ -14,7 +14,7 @@ internal sealed class RedisDistributedLockProvider(
     IOptions<RedisOptions> options,
     IOptions<RedisDistributedLockOptions> lockOptions) : IDistributedLockProvider
 {
-    private const char PrefixSeparator = ':';
+    private const char KeySeparator = ':';
 
     private static readonly TimeSpan CleanupTimeout = TimeSpan.FromSeconds(2);
     private static readonly TimeSpan MaxTimerDuration = TimeSpan.FromMilliseconds(int.MaxValue);
@@ -103,11 +103,11 @@ internal sealed class RedisDistributedLockProvider(
 
     internal static RedisKey BuildKey(string prefix, DistributedLockScope scope, string resourceKey)
     {
-        var segments = prefix.Split(PrefixSeparator);
+        var segments = prefix.Split(KeySeparator);
         return scope switch
         {
-            DistributedLockScope.Service => $":lock:{segments[0]}:service:{segments[1]}:{resourceKey}",
-            DistributedLockScope.Shared => $":lock:{segments[0]}:shared:{resourceKey}",
+            DistributedLockScope.Service => string.Join(KeySeparator, string.Empty, "lock", segments[0], "service", segments[1], resourceKey),
+            DistributedLockScope.Shared => string.Join(KeySeparator, string.Empty, "lock", segments[0], "shared", resourceKey),
             _ => throw new ArgumentOutOfRangeException(nameof(scope)),
         };
     }
