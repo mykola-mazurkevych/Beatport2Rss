@@ -35,30 +35,40 @@ public sealed class RedisDistributedLockTests
             RedisDistributedLockProvider.BuildKey("test:api:", (DistributedLockScope)42, "feed"));
     }
 
-    [Theory]
-    [InlineData(null, 2000)]
-    [InlineData("00:00:00.250", 250)]
-    public void Acquisition_timeout_uses_configuration_or_the_default(string? configured, int expectedMilliseconds)
+    [Fact]
+    public void Acquisition_timeout_uses_configuration()
     {
         var builder = Host.CreateEmptyApplicationBuilder(settings: null);
+        builder.Configuration["RedisDistributedLockOptions:AcquisitionTimeout"] = "00:00:00.250";
+        builder.Services.AddRedisDistributedLock(builder.Configuration);
+        using var host = builder.Build();
+
+        var options = host.Services.GetRequiredService<IOptions<RedisDistributedLockOptions>>().Value;
+        Assert.Equal(TimeSpan.FromMilliseconds(250), options.AcquisitionTimeout);
+    }
+
+    [Fact]
+    public void Lock_options_section_is_required()
+    {
+        var builder = Host.CreateEmptyApplicationBuilder(settings: null);
+
+        Assert.Throws<InvalidOperationException>(() =>
+            builder.Services.AddRedisDistributedLock(builder.Configuration));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("00:00:00")]
+    public async Task Missing_or_invalid_acquisition_timeout_fails_at_startup(string? configured)
+    {
+        var builder = Host.CreateEmptyApplicationBuilder(settings: null);
+        builder.Configuration["RedisDistributedLockOptions:Unrelated"] = "value";
         if (configured is not null)
         {
             builder.Configuration["RedisDistributedLockOptions:AcquisitionTimeout"] = configured;
         }
 
-        builder.Services.AddRedisDistributedLock();
-        using var host = builder.Build();
-
-        var options = host.Services.GetRequiredService<IOptions<RedisDistributedLockOptions>>().Value;
-        Assert.Equal(TimeSpan.FromMilliseconds(expectedMilliseconds), options.AcquisitionTimeout);
-    }
-
-    [Fact]
-    public async Task Invalid_acquisition_timeout_fails_at_startup()
-    {
-        var builder = Host.CreateEmptyApplicationBuilder(settings: null);
-        builder.Configuration["RedisDistributedLockOptions:AcquisitionTimeout"] = "00:00:00";
-        builder.Services.AddRedisDistributedLock();
+        builder.Services.AddRedisDistributedLock(builder.Configuration);
         using var host = builder.Build();
 
         await Assert.ThrowsAsync<OptionsValidationException>(() => host.StartAsync(TestContext.Current.CancellationToken));

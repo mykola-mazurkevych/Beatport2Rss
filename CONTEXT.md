@@ -154,7 +154,7 @@ using Beatport2Rss.Common.DistributedLock;
 using Beatport2Rss.Common.DistributedLock.Redis;
 using Beatport2Rss.Common.Redis;
 
-builder.Services.AddBeatport2RssRedis(builder.Configuration).AddRedisDistributedLock();
+builder.Services.AddBeatport2RssRedis(builder.Configuration).AddRedisDistributedLock(builder.Configuration);
 ```
 
 Inject `IDistributedLockProvider` and pass a stable logical resource key:
@@ -177,7 +177,7 @@ use the same Redis database, environment segment, and case-sensitive resource ke
 The initial `:lock:` separates lock keys from keys written through the cache prefix.
 
 Set `RedisDistributedLockOptions:AcquisitionTimeout` for all lock acquisitions
-in a host. It defaults to two seconds and can be set through
+in a host. This setting is required. For example, set
 `RedisDistributedLockOptions__AcquisitionTimeout=00:00:02`. If confirmed
 contention exhausts this budget, acquisition throws
 `DistributedLockAcquisitionTimeoutException`. Cancellation and Redis failures,

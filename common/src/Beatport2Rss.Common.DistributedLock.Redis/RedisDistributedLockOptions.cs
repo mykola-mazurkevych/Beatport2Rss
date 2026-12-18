@@ -17,5 +17,5 @@ public sealed record RedisDistributedLockOptions :
         ),
     ];
 
-    public TimeSpan AcquisitionTimeout { get; init; } = TimeSpan.FromSeconds(2);
+    public required TimeSpan AcquisitionTimeout { get; init; }
 }

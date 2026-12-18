@@ -187,7 +187,8 @@ public sealed class RedisDistributedLockTests : IAsyncLifetime
             System.Globalization.CultureInfo.InvariantCulture);
         builder.Configuration["RedisOptions:Password"] = Password;
         builder.Configuration["RedisOptions:KeyPrefix"] = prefix;
-        builder.Services.AddBeatport2RssRedis(builder.Configuration).AddRedisDistributedLock();
+        builder.Configuration["RedisDistributedLockOptions:AcquisitionTimeout"] = "00:00:02";
+        builder.Services.AddBeatport2RssRedis(builder.Configuration).AddRedisDistributedLock(builder.Configuration);
         return builder.Build();
     }
 }
