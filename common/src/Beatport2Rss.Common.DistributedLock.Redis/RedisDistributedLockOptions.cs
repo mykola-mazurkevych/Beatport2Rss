@@ -10,9 +10,10 @@ public sealed record RedisDistributedLockOptions :
     public static IEnumerable<(Func<RedisDistributedLockOptions, bool> Validate, string Reason)> Validations =>
     [
         (
-            options => options.AcquisitionTimeout >= TimeSpan.FromMilliseconds(1) &&
-                       options.AcquisitionTimeout <= TimeSpan.FromMilliseconds(int.MaxValue),
-            "AcquisitionTimeout must be between 1 and 2147483647 milliseconds"
+            options =>
+                options.AcquisitionTimeout >= TimeSpan.FromMilliseconds(1) &&
+                options.AcquisitionTimeout <= TimeSpan.FromMilliseconds(int.MaxValue),
+            "acquisition timeout must be between 1 and 2147483647 milliseconds"
         ),
     ];
 

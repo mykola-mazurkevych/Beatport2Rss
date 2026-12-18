@@ -96,8 +96,7 @@ internal sealed class RedisDistributedLockProvider(
             throw new TimeoutException("Redis lock acquisition exceeded its deadline before the first attempt.");
         }
 
-        throw new DistributedLockAcquisitionTimeoutException(
-            "The lock was not acquired within the configured acquisition timeout.");
+        throw new DistributedLockAcquisitionTimeoutException("The lock was not acquired within the configured acquisition timeout.");
     }
 
     internal static RedisKey BuildKey(string prefix, DistributedLockScope scope, string resourceKey)

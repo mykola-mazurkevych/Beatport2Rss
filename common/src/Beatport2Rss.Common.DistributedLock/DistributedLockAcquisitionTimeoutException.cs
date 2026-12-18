@@ -1,6 +1,7 @@
 namespace Beatport2Rss.Common.DistributedLock;
 
-public sealed class DistributedLockAcquisitionTimeoutException : TimeoutException
+public sealed class DistributedLockAcquisitionTimeoutException :
+    TimeoutException
 {
     public DistributedLockAcquisitionTimeoutException()
     {
