@@ -3,7 +3,7 @@ using System.Net.Mime;
 using Asp.Versioning.Builder;
 
 using Beatport2Rss.Api.Application.UseCases.Sessions.Queries;
-using Beatport2Rss.Api.Endpoints.Sessions.Handlers;
+using Beatport2Rss.Api.Endpoints.Sessions.Actions;
 using Beatport2Rss.Api.Endpoints.Sessions.Requests;
 using Beatport2Rss.Api.Endpoints.Sessions.Responses;
 using Beatport2Rss.Api.Infrastructure.Options;
@@ -30,7 +30,7 @@ internal static class SessionEndpoints
             //// groupBuilder.MapGet("", ...); // Get sessions for curent user. Think if it's needed to see all sessions (for admin?) (should be moved to user/current/sessions maybe?)
 
             groupBuilder
-                .MapPost(string.Empty, CreateSessionEndpointHandler.Handle)
+                .MapPost(string.Empty, CreateSessionEndpointAction.ExecuteAsync)
                 .AllowAnonymous()
                 .WithName(SessionEndpointNames.Create)
                 .WithDescription("Create a new user session")
@@ -44,7 +44,7 @@ internal static class SessionEndpoints
                 .Produces<ProblemDetails>(StatusCodes.Status500InternalServerError, MediaTypeNames.Application.ProblemJson);
 
             groupBuilder
-                .MapGet("/current", GetCurrentSessionEndpointHandler.Handle)
+                .MapGet("/current", GetCurrentSessionEndpointAction.ExecuteAsync)
                 .WithName(SessionEndpointNames.GetCurrent)
                 .WithDescription("Get current session details")
                 .WithSummary("Get Details")
@@ -53,7 +53,7 @@ internal static class SessionEndpoints
                 .Produces<ProblemDetails>(StatusCodes.Status500InternalServerError, MediaTypeNames.Application.ProblemJson);
 
             groupBuilder
-                .MapPut("/current", UpdateCurrentSessionEndpointHandler.Handle)
+                .MapPut("/current", UpdateCurrentSessionEndpointAction.ExecuteAsync)
                 .RequireAuthorization(policy => policy.AddAuthenticationSchemes(JwtOptions.RefreshScheme).RequireAuthenticatedUser())
                 .WithName(SessionEndpointNames.UpdateCurrent)
                 .WithDescription("Update current user session")
@@ -66,7 +66,7 @@ internal static class SessionEndpoints
                 .Produces<ProblemDetails>(StatusCodes.Status500InternalServerError, MediaTypeNames.Application.ProblemJson);
 
             groupBuilder
-                .MapDelete("/current", DeleteCurrentSessionEndpointHandler.Handle)
+                .MapDelete("/current", DeleteCurrentSessionEndpointAction.ExecuteAsync)
                 .WithName(SessionEndpointNames.DeleteCurrent)
                 .WithDescription("Delete current user session")
                 .WithSummary("Log Out")
@@ -76,7 +76,7 @@ internal static class SessionEndpoints
                 .Produces<ProblemDetails>(StatusCodes.Status500InternalServerError, MediaTypeNames.Application.ProblemJson);
 
             groupBuilder
-                .MapDelete("/{id}", DeleteSessionEndpointHandler.Handle)
+                .MapDelete("/{id}", DeleteSessionEndpointAction.ExecuteAsync)
                 .WithName(SessionEndpointNames.DeleteById)
                 .WithDescription("Delete a user session by its id (log out from a session)")
                 .WithSummary("Delete")
@@ -86,7 +86,7 @@ internal static class SessionEndpoints
                 .Produces<ProblemDetails>(StatusCodes.Status500InternalServerError, MediaTypeNames.Application.ProblemJson);
 
             groupBuilder
-                .MapDelete(string.Empty, DeleteAllSessionsEndpointHandler.Handle)
+                .MapDelete(string.Empty, DeleteAllSessionsEndpointAction.ExecuteAsync)
                 .WithName(SessionEndpointNames.DeleteAll)
                 .WithDescription("Delete all user sessions (log out from all sessions)")
                 .WithSummary("Delete All")

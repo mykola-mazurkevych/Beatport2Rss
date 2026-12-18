@@ -2,7 +2,7 @@ using System.Net.Mime;
 
 using Asp.Versioning.Builder;
 
-using Beatport2Rss.Api.Endpoints.Subscriptions.Handlers;
+using Beatport2Rss.Api.Endpoints.Subscriptions.Actions;
 using Beatport2Rss.Api.Endpoints.Subscriptions.Requests;
 using Beatport2Rss.Api.Endpoints.Subscriptions.Responses;
 using Beatport2Rss.Api.Transformers;
@@ -26,7 +26,7 @@ internal static class SubscriptionEndpoints
                 .WithTags("Subscriptions");
 
             groupBuilder
-                .MapGet(string.Empty, ListSubscriptionsEndpointHandler.Handle)
+                .MapGet(string.Empty, ListSubscriptionsEndpointAction.ExecuteAsync)
                 .WithName(SubscriptionEndpointNames.List)
                 .WithDescription("List subscriptions")
                 .WithSummary("List")
@@ -37,7 +37,7 @@ internal static class SubscriptionEndpoints
                 .Produces<ProblemDetails>(StatusCodes.Status500InternalServerError, MediaTypeNames.Application.ProblemJson);
 
             groupBuilder
-                .MapPost(string.Empty, RequestSubscriptionEndpointHandler.Handle)
+                .MapPost(string.Empty, RequestSubscriptionEndpointAction.ExecuteAsync)
                 .WithName(SubscriptionEndpointNames.Create)
                 .WithDescription("Request creating a subscription by type. The type value is case-insensitive.")
                 .WithSummary("Request Subscription Creation")
@@ -49,7 +49,7 @@ internal static class SubscriptionEndpoints
                 .Produces<ProblemDetails>(StatusCodes.Status500InternalServerError, MediaTypeNames.Application.ProblemJson);
 
             groupBuilder
-                .MapGet("{slug}", GetSubscriptionEndpointHandler.Handle)
+                .MapGet("{slug}", GetSubscriptionEndpointAction.ExecuteAsync)
                 .WithName(SubscriptionEndpointNames.Get)
                 .WithDescription("Get a subscription by slug")
                 .WithSummary("Get Subscription")
@@ -60,7 +60,7 @@ internal static class SubscriptionEndpoints
                 .Produces<ProblemDetails>(StatusCodes.Status500InternalServerError, MediaTypeNames.Application.ProblemJson);
 
             groupBuilder
-                .MapPost("{slug}/tags", CreateSubscriptionTagEndpointHandler.Handle)
+                .MapPost("{slug}/tags", CreateSubscriptionTagEndpointAction.ExecuteAsync)
                 .WithName(SubscriptionEndpointNames.CreateTag)
                 .WithDescription("Add tag to a subscription")
                 .WithSummary("Create Subscription Tag")
@@ -74,7 +74,7 @@ internal static class SubscriptionEndpoints
                 .Produces<ProblemDetails>(StatusCodes.Status500InternalServerError, MediaTypeNames.Application.ProblemJson);
 
             groupBuilder
-                .MapDelete("{slug}/tags", DeleteSubscriptionTagsEndpointHandler.Handle)
+                .MapDelete("{slug}/tags", DeleteSubscriptionTagsEndpointAction.ExecuteAsync)
                 .WithName(SubscriptionEndpointNames.DeleteTags)
                 .WithDescription("Delete all tags from a subscription")
                 .WithSummary("Delete Subscription Tags")
@@ -85,7 +85,7 @@ internal static class SubscriptionEndpoints
                 .Produces<ProblemDetails>(StatusCodes.Status500InternalServerError, MediaTypeNames.Application.ProblemJson);
 
             groupBuilder
-                .MapDelete("{slug}/tags/{tagSlug}", DeleteSubscriptionTagEndpointHandler.Handle)
+                .MapDelete("{slug}/tags/{tagSlug}", DeleteSubscriptionTagEndpointAction.ExecuteAsync)
                 .WithName(SubscriptionEndpointNames.DeleteTag)
                 .WithDescription("Delete tag from a subscription")
                 .WithSummary("Delete Subscription Tag")

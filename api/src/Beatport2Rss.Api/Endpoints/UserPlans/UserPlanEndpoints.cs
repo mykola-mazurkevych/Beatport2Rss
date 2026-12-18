@@ -1,6 +1,7 @@
 using System.Net.Mime;
 using Asp.Versioning.Builder;
-using Beatport2Rss.Api.Endpoints.UserPlans.Handlers;
+
+using Beatport2Rss.Api.Endpoints.UserPlans.Actions;
 using Beatport2Rss.Api.Endpoints.UserPlans.Responses;
 using Beatport2Rss.Api.Transformers;
 using Microsoft.AspNetCore.Mvc;
@@ -20,7 +21,7 @@ internal static class UserPlanEndpoints
                 .WithTags("User plans");
 
             groupBuilder
-                .MapGet(string.Empty, ListUserPlansEndpointHandler.Handle)
+                .MapGet(string.Empty, ListUserPlansEndpointAction.ExecuteAsync)
                 .AllowAnonymous()
                 .WithName(UserPlanEndpointNames.List)
                 .WithSummary("List publicly available user plans")
