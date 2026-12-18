@@ -16,14 +16,14 @@ partial class ApiDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261209220531_ExtendedFeedWithDescription";
+    public override string LastMigrationId => "20261214050537_RememberedSessions";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
 #pragma warning disable 612, 618
         modelBuilder
             .HasDefaultSchema("api")
-            .HasAnnotation("ProductVersion", "11.0.0")
+            .HasAnnotation("ProductVersion", "11.0.1")
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -133,8 +133,14 @@ partial class ApiDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("Id")
                     .HasColumnType("uuid");
 
+                b.Property<DateTimeOffset?>("AbsoluteExpiresAt")
+                    .HasColumnType("timestamp with time zone");
+
                 b.Property<DateTimeOffset>("CreatedAt")
                     .HasColumnType("timestamp with time zone");
+
+                b.Property<int?>("IdleTimeoutInDays")
+                    .HasColumnType("integer");
 
                 b.Property<string>("IpAddress")
                     .HasMaxLength(45)
@@ -153,6 +159,12 @@ partial class ApiDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<Guid>("UserId")
                     .HasColumnType("uuid");
+
+                b.Property<uint>("xmin")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("xid")
+                    .HasColumnName("xmin");
 
                 b.HasKey("Id");
 
@@ -410,6 +422,9 @@ partial class ApiDbContextModelSnapshot : ModelSnapshot
             {
                 b.Property<Guid>("Id")
                     .HasColumnType("uuid");
+
+                b.Property<DateTimeOffset?>("AbsoluteExpiresAt")
+                    .HasColumnType("timestamp with time zone");
 
                 b.Property<DateTimeOffset>("CreatedAt")
                     .HasColumnType("timestamp with time zone");

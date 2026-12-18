@@ -29,6 +29,7 @@
   <data name="RegisterLoginPrompt" xml:space="preserve"><value>Already have an account?</value></data>
   <data name="RegisterNoScript" xml:space="preserve"><value>JavaScript is required to submit this form.</value></data>
   <data name="LoginTitle" xml:space="preserve"><value>Sign in</value></data>
+  <data name="LoginRememberMe" xml:space="preserve"><value>Remember me</value></data>
   <data name="LoginMessage" xml:space="preserve"><value>Sign in to manage your RSS feeds.</value></data>
   <data name="LoginInvalid" xml:space="preserve"><value>Incorrect email address or password.</value></data>
   <data name="LoginUnavailable" xml:space="preserve"><value>Sign-in is unavailable. Please try again later.</value></data>

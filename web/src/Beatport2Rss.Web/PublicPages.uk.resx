@@ -29,6 +29,7 @@
   <data name="RegisterLoginPrompt" xml:space="preserve"><value>Вже маєш акаунт?</value></data>
   <data name="RegisterNoScript" xml:space="preserve"><value>Для надсилання цієї форми потрібен JavaScript.</value></data>
   <data name="LoginTitle" xml:space="preserve"><value>Увійти</value></data>
+  <data name="LoginRememberMe" xml:space="preserve"><value>Запам’ятати мене</value></data>
   <data name="LoginMessage" xml:space="preserve"><value>Увійдіть, щоб керувати своїми RSS-фідами.</value></data>
   <data name="LoginInvalid" xml:space="preserve"><value>Неправильна адреса електронної пошти або пароль.</value></data>
   <data name="LoginUnavailable" xml:space="preserve"><value>Вхід тимчасово недоступний. Спробуйте пізніше.</value></data>

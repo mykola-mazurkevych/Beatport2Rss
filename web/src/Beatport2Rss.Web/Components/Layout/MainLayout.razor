@@ -1,4 +1,4 @@
-﻿@inherits LayoutComponentBase
+@inherits LayoutComponentBase
 
 @inject IStringLocalizer<PublicPages> Text
 @inject NavigationManager Navigation
@@ -14,7 +14,7 @@
         <div class="header-actions">
             <AuthorizeView>
                 <Authorized>
-                    <a class="header-register" href="@AppRoutes.Index">@Text[AppRoutes.TitleKey(AppRoutes.MyFeeds)]</a>
+                    <a class="header-register" href="@AppRoutes.Index" data-enhance-nav="false">@Text[AppRoutes.TitleKey(AppRoutes.MyFeeds)]</a>
                     <form method="post" action="/logout">
                         <AntiforgeryToken />
                         <button type="submit">@Text["LogoutTitle"]</button>

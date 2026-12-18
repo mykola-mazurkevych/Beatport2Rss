@@ -87,12 +87,20 @@ Supply a valid `RESEND_API_TOKEN` and verify the sender domain with Resend befor
 
 Confirmation IDs are secret link credentials: restrict access to confirmation records, message storage, backups, dead letters, and provider idempotency keys. Configure external access logs and telemetry to redact the full `/email-confirmations/{id}` and `/confirm-email/{id}` paths, and do not enable provider link tracking.
 
+## Persistent session settings
+
+Set both required API settings, `PersistentSessionOptions:IdleTimeoutInDays` and `PersistentSessionOptions:AbsoluteLifetimeInDays`. For Compose, set `PERSISTENT_SESSION_IDLE_TIMEOUT_IN_DAYS` and `PERSISTENT_SESSION_ABSOLUTE_LIFETIME_IN_DAYS`. The example environment file uses 30 and 90 days. The API supplies the idle timeout and absolute expiration to Web during sign-in. Configuration changes apply to new persistent sessions.
+
+Set a randomly generated `WEB_SESSION_ACTIVITY_KEY` in Compose. Compose passes it to both containers as the `WebSessionActivityKey` environment variable. For other deployments, configure `WebSessionActivityKey` on both services and protect the Web-to-API connection. Web reports successful protected page navigation to the API with this credential and the user session token. The API extends the inactivity deadline after that activity and checks both deadlines when accepting bearer tokens or rotating refresh tokens.
+
+Logout removes the Web ticket and saves a protected revocation request in one Redis transaction. Web retries remote revocation if the API is temporarily unavailable. Preserve Redis data and the Web Data Protection key ring across restarts so pending revocations can retry.
+
 ## Legacy importer
 
 Run `dotnet run --project tools/src/Beatport2Rss.Importer` and provide the legacy SQL Server
 connection string and source and destination user IDs when prompted. Use a read-only account
 for the legacy database. The importer uses the API application commands and needs
-`ConnectionStrings:ApiDbContext`, `RabbitMQOptions`, and `EmailConfirmationOptions` through
+`ConnectionStrings:ApiDbContext`, `RabbitMQOptions`, `EmailConfirmationOptions`, and `PersistentSessionOptions` through
 the shared .NET user secrets or environment variables. The API database account needs write
 access to the API and Wolverine messaging schemas.
 

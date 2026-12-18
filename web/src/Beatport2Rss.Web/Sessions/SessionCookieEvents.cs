@@ -26,7 +26,8 @@ internal static class SessionCookieEvents
 
     public static async Task OnValidatePrincipal(CookieValidatePrincipalContext context)
     {
-        if (!context.Request.Path.StartsWithSegments("/app", StringComparison.OrdinalIgnoreCase))
+        // The ticket store validates remembered sessions before recording activity.
+        if (context.Properties.IsPersistent || !context.Request.Path.StartsWithSegments("/app", StringComparison.OrdinalIgnoreCase))
         {
             return;
         }

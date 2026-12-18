@@ -55,28 +55,28 @@ public sealed class CreateSessionCommandValidationTests
     [Theory]
     [MemberData(nameof(EmailCases))]
     public async Task CreateSession_ValidatesEmail(string? email, bool valid) =>
-        await AssertResult(new CreateSessionCommand(email, "password", null, "127.0.0.1"), "EmailAddress", valid);
+        await AssertResult(new CreateSessionCommand(email, "password", null, "127.0.0.1", false), "EmailAddress", valid);
 
     [Theory]
     [MemberData(nameof(PasswordCases))]
     public async Task CreateSession_ValidatesPassword(string? password, bool valid) =>
-        await AssertResult(new CreateSessionCommand("user@example.test", password, null, "127.0.0.1"), "Password", valid);
+        await AssertResult(new CreateSessionCommand("user@example.test", password, null, "127.0.0.1", false), "Password", valid);
 
     [Theory]
     [MemberData(nameof(UserAgentCases))]
     public async Task CreateSession_ValidatesUserAgent(string? userAgent, bool valid) =>
-        await AssertResult(new CreateSessionCommand("user@example.test", "password", userAgent, "127.0.0.1"), "UserAgent", valid);
+        await AssertResult(new CreateSessionCommand("user@example.test", "password", userAgent, "127.0.0.1", false), "UserAgent", valid);
 
     [Theory]
     [MemberData(nameof(IpAddressCases))]
     public async Task CreateSession_ValidatesIpAddress(string? ipAddress, bool valid) =>
-        await AssertResult(new CreateSessionCommand("user@example.test", "password", null, ipAddress), "IpAddress", valid);
+        await AssertResult(new CreateSessionCommand("user@example.test", "password", null, ipAddress, false), "IpAddress", valid);
 
     [Fact]
     public async Task CreateSession_ReturnsErrorsForAllInvalidFields()
     {
         var result = await ValidationTestServices.SendCommand(
-            new CreateSessionCommand(null, null, null, null),
+            new CreateSessionCommand(null, null, null, null, false),
             Result.Ok(new SessionDto(default, default, 0, default)));
 
         var error = Assert.IsType<ValidationError>(Assert.Single(result.Errors));

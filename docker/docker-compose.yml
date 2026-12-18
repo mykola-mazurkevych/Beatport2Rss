@@ -254,6 +254,9 @@ services:
       - JwtOptions__ExpiresIn=${JWT_EXPIRES_IN}
       - RefreshTokenOptions__RotationKey=${REFRESH_TOKEN_ROTATION_KEY}
       - RefreshTokenOptions__ExpiresIn=${REFRESH_TOKEN_EXPIRES_IN}
+      - WebSessionActivityKey=${WEB_SESSION_ACTIVITY_KEY:?Set WEB_SESSION_ACTIVITY_KEY}
+      - PersistentSessionOptions__IdleTimeoutInDays=${PERSISTENT_SESSION_IDLE_TIMEOUT_IN_DAYS:?Set PERSISTENT_SESSION_IDLE_TIMEOUT_IN_DAYS}
+      - PersistentSessionOptions__AbsoluteLifetimeInDays=${PERSISTENT_SESSION_ABSOLUTE_LIFETIME_IN_DAYS:?Set PERSISTENT_SESSION_ABSOLUTE_LIFETIME_IN_DAYS}
       - ResendOptions__ApiToken=${RESEND_API_TOKEN}
       - EmailConfirmationOptions__IsEnabled=${EMAIL_CONFIRMATION_IS_ENABLED}
       - EmailConfirmationOptions__LifetimeInHours=${EMAIL_CONFIRMATION_LIFETIME_IN_HOURS}
@@ -287,6 +290,7 @@ services:
       <<: *redis-environment
       ASPNETCORE_ENVIRONMENT: Production
       ApiBaseUrl: http://api:8080
+      WebSessionActivityKey: ${WEB_SESSION_ACTIVITY_KEY:?Set WEB_SESSION_ACTIVITY_KEY}
       DataProtectionKeyPath: /keys
     depends_on:
       redis:

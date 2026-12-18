@@ -181,6 +181,8 @@ public sealed class CreateTagValidationTests
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
+                ["PersistentSessionOptions:IdleTimeoutInDays"] = "30",
+                ["PersistentSessionOptions:AbsoluteLifetimeInDays"] = "90",
                 ["EmailConfirmationOptions:IsEnabled"] = "true",
                 ["EmailConfirmationOptions:LifetimeInHours"] = "24",
                 ["EmailConfirmationOptions:From"] = "no-reply@example.test",
@@ -198,6 +200,8 @@ public sealed class CreateTagValidationTests
             .AddSingleton(slugGenerator?.Object ?? new Mock<ISlugGenerator>(MockBehavior.Strict).Object)
             .AddSingleton(clock?.Object ?? new Mock<IClock>(MockBehavior.Strict).Object)
             .AddSingleton(new Mock<IUserCommandRepository>(MockBehavior.Strict).Object)
+            .AddSingleton(Mock.Of<ISessionCommandRepository>())
+            .AddSingleton(Mock.Of<IDatabaseTransaction>())
             .BuildServiceProvider();
     }
 

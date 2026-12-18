@@ -18,9 +18,10 @@ internal sealed class DeleteSessionCommandHandler(
     IUnitOfWork unitOfWork) :
     ICommandHandler<DeleteSessionCommand, Result>
 {
-    public async ValueTask<Result> Handle(
-        DeleteSessionCommand command,
-        CancellationToken cancellationToken = default)
+    public async ValueTask<Result> Handle(DeleteSessionCommand command, CancellationToken cancellationToken = default) =>
+        await SessionConcurrency.RetryAsync(() => ExecuteAsync(command, cancellationToken), cancellationToken);
+
+    private async Task<Result> ExecuteAsync(DeleteSessionCommand command, CancellationToken cancellationToken)
     {
         var session = await sessionCommandRepository.FindAsync(command.SessionId, cancellationToken);
         if (session is null)

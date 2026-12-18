@@ -36,6 +36,13 @@ refresh-token hash and expiry.
 - If the token matches neither condition or the refresh token has expired,
   the API deletes the session and rejects the refresh.
 
+Persistent sessions also have a fixed absolute expiration. Their stored
+refresh-token expiry tracks the inactivity deadline, capped by that absolute
+expiration. The API checks both deadlines during authentication. Expired
+persistent sessions rejected at that point are removed by scheduled cleanup.
+Only an explicit activity request extends the inactivity deadline. Web sends
+it after successful protected page navigation.
+
 ## Alternatives
 
 - Generate a random replacement on every successful refresh. This would need

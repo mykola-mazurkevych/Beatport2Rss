@@ -8,7 +8,7 @@
         <AuthorizeView>
             <p class="account">@context.User.Identity?.Name</p>
         </AuthorizeView>
-        <nav aria-label="@Text["AccountNavigation"]">
+        <nav aria-label="@Text["AccountNavigation"]" data-enhance-nav="false">
             <details open="@IsFeedPage">
                 <summary>@Text["Feeds"]</summary>
                 <ul>

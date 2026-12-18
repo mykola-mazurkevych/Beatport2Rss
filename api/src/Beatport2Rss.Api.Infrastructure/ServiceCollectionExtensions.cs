@@ -220,6 +220,7 @@ public static class ServiceCollectionExtensions
                 .AddTransient<IEmailConfirmationQueryRepository, EmailConfirmationQueryRepository>()
                 .AddTransient<IFeedCommandRepository, FeedCommandRepository>()
                 .AddTransient<IFeedQueryRepository, FeedQueryRepository>()
+                .AddTransient<IDatabaseTransaction, DatabaseTransaction>()
                 .AddTransient<ISessionCommandRepository, SessionCommandRepository>()
                 .AddTransient<ISessionQueryRepository, SessionQueryRepository>()
                 .AddTransient<ISubscriptionCommandRepository, SubscriptionCommandRepository>()

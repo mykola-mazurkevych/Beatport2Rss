@@ -10,6 +10,7 @@ using Beatport2Rss.Api.Application.ReadModels.Users;
 using Beatport2Rss.Api.Application.UseCases.Sessions.Commands;
 using Beatport2Rss.Api.Domain.Sessions;
 using Beatport2Rss.Api.Domain.Users;
+using Beatport2Rss.Api.Endpoints.Sessions.Filters;
 using Beatport2Rss.Api.Endpoints.Sessions.Handlers;
 using Beatport2Rss.Api.Endpoints.Sessions.Requests;
 using Beatport2Rss.Api.Infrastructure;
@@ -35,6 +36,117 @@ namespace Beatport2Rss.Api.IntegrationTests.Endpoints.Sessions;
 
 public sealed class SessionAuthenticationTests
 {
+    [Theory]
+    [InlineData("{}", false)]
+    [InlineData("""{"rememberMe":false}""", false)]
+    [InlineData("""{"rememberMe":true}""", true)]
+    public void CreateSession_BindsRememberMeWithDefaultFalse(string body, bool expected)
+    {
+        var request = JsonSerializer.Deserialize<CreateSessionRequest>(body, JsonSerializerOptions.Web)!;
+        Assert.Equal(expected, request.RememberMe);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task CreateSession_ReturnsConfiguredPolicyOnlyForRememberedLogin(bool rememberMe)
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var email = EmailAddress.Create("listener@example.test");
+        var userId = UserId.Create(Guid.NewGuid());
+        var users = new Mock<IUserQueryRepository>();
+        var sessions = new Mock<ISessionCommandRepository>();
+        var services = CreateServices(overrides: new Dictionary<string, string?>
+        {
+            ["PersistentSessionOptions:IdleTimeoutInDays"] = "3",
+            ["PersistentSessionOptions:AbsoluteLifetimeInDays"] = "10",
+        });
+        services.AddSingleton(users.Object);
+        services.AddSingleton(sessions.Object);
+        services.AddSingleton(Mock.Of<IUnitOfWork>());
+        await using var provider = services.BuildServiceProvider();
+        await using var scope = provider.CreateAsyncScope();
+        var password = scope.ServiceProvider.GetRequiredService<IPasswordHasher>().Hash(Password.Create("password123"));
+        users.Setup(value => value.FindUserAuthDetailsAsync(email, cancellationToken))
+            .ReturnsAsync(new UserAuthDetailsReadModel(userId, email, password, null, null));
+        Session? storedSession = null;
+        sessions.Setup(value => value.AddAsync(It.IsAny<Session>(), cancellationToken))
+            .Callback<Session, CancellationToken>((session, _) => storedSession = session)
+            .Returns(Task.CompletedTask);
+
+        var mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
+        var result = await mediator.Send(new CreateSessionCommand(email.Value, "password123", null, "127.0.0.1", rememberMe), cancellationToken);
+        Assert.True(result.IsSuccess, string.Join(", ", result.Errors));
+        Assert.NotNull(storedSession);
+        var policy = result.Value.PersistentSession;
+        if (rememberMe)
+        {
+            Assert.NotNull(policy);
+            Assert.Equal(3, policy.IdleTimeoutInDays);
+            Assert.Equal(storedSession.CreatedAt.AddDays(10), policy.AbsoluteExpiresAt);
+            Assert.Equal(policy.AbsoluteExpiresAt, storedSession.AbsoluteExpiresAt);
+        }
+        else
+        {
+            Assert.Null(policy);
+            Assert.Null(storedSession.AbsoluteExpiresAt);
+        }
+    }
+
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public void CreateSession_RejectsIncompletePolicy(bool hasAbsoluteDeadline, bool hasIdleTimeout)
+    {
+        var now = DateTimeOffset.UtcNow;
+
+        Assert.Throws<ArgumentException>(() => Session.Create(
+            SessionId.Create(Guid.NewGuid()),
+            now,
+            UserId.Create(Guid.NewGuid()),
+            RefreshTokenHash.Create(new byte[32]),
+            now.AddDays(30),
+            null,
+            null,
+            absoluteExpiration: hasAbsoluteDeadline ? now.AddDays(90) : null,
+            idleTimeoutInDays: hasIdleTimeout ? 30 : null));
+    }
+
+    [Theory]
+    [InlineData(null, StatusCodes.Status403Forbidden)]
+    [InlineData("incorrect", StatusCodes.Status403Forbidden)]
+    [InlineData("web-key", StatusCodes.Status204NoContent)]
+    public async Task RecordSessionActivity_RequiresTheWebCredential(string? credential, int expectedStatus)
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(
+            new Dictionary<string, string?> { ["WebSessionActivityKey"] = "web-key" }).Build();
+        var sessionId = SessionId.Create(Guid.NewGuid());
+        var context = new DefaultHttpContext
+        {
+            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(JwtRegisteredClaimNames.Sid, sessionId.Value.ToString())], "test")),
+        };
+        if (credential is not null)
+        {
+            context.Request.Headers["X-Web-Session-Activity-Key"] = credential;
+        }
+
+        var mediator = new Mock<IMediator>(MockBehavior.Strict);
+        if (expectedStatus == StatusCodes.Status204NoContent)
+        {
+            mediator.Setup(value => value.Send(new RecordSessionActivityCommand(sessionId), cancellationToken))
+                .ReturnsAsync(FluentResults.Result.Ok());
+        }
+
+        var filter = new RequireWebSessionActivityKeyFilter(configuration);
+        var result = await filter.InvokeAsync(
+            EndpointFilterInvocationContext.Create(context),
+            async _ => await RecordSessionActivityEndpointHandler.Handle(mediator.Object, context, cancellationToken));
+
+        Assert.Equal(expectedStatus, Assert.IsAssignableFrom<IStatusCodeHttpResult>(result).StatusCode);
+        mediator.VerifyAll();
+    }
+
     [Theory]
     [InlineData("{}")]
     [InlineData("""{"rotationId":null}""")]
@@ -100,8 +212,10 @@ public sealed class SessionAuthenticationTests
         Assert.Equal(accepted, (await context.AuthenticateAsync(JwtOptions.RefreshScheme)).Succeeded);
     }
 
-    [Fact]
-    public async Task Refresh_RetryAfterCommitRecoversCurrentToken_WithoutExtendingSession()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Refresh_RetryAfterCommitRecoversCurrentToken_WithoutExtendingSession(bool rememberMe)
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         var userId = UserId.Create(Guid.NewGuid());
@@ -120,13 +234,28 @@ public sealed class SessionAuthenticationTests
         var tokens = scope.ServiceProvider.GetRequiredService<IRefreshTokenService>();
         var mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
         var (original, expiry) = tokens.Generate();
-        var session = Session.Create(sessionId, DateTimeOffset.UtcNow, userId, tokens.Hash(original), expiry, null, null);
-        sessions.Setup(value => value.LoadAsync(sessionId, cancellationToken)).ReturnsAsync(session);
+        var createdAt = DateTimeOffset.UtcNow;
+        var session = Session.Create(
+            sessionId,
+            createdAt,
+            userId,
+            tokens.Hash(original),
+            expiry,
+            null,
+            null,
+            absoluteExpiration: rememberMe ? createdAt.AddDays(90) : null,
+            idleTimeoutInDays: rememberMe ? 30 : null);
+        sessions.Setup(value => value.FindAsync(sessionId, cancellationToken)).ReturnsAsync(session);
 
         var attempt = new UpdateSessionCommand(sessionId, original.Value, Guid.NewGuid());
         var committed = await mediator.Send(attempt, cancellationToken);
         Assert.True(committed.IsSuccess);
         var committedExpiry = session.RefreshTokenExpiresAt;
+        if (rememberMe)
+        {
+            Assert.Equal(createdAt.AddDays(30), committedExpiry);
+        }
+
         var retry = await mediator.Send(attempt, cancellationToken);
         Assert.True(retry.IsSuccess);
         Assert.NotEqual(original, retry.Value.RefreshToken);
@@ -170,7 +299,7 @@ public sealed class SessionAuthenticationTests
         Assert.Contains("rotation key must", exception.Message, StringComparison.Ordinal);
     }
 
-    private static ServiceCollection CreateServices(string? rotationKey = null)
+    private static ServiceCollection CreateServices(string? rotationKey = null, Dictionary<string, string?>? overrides = null)
     {
         var configuration = new ConfigurationBuilder()
             .AddJsonFile("appsettings.json")
@@ -179,6 +308,8 @@ public sealed class SessionAuthenticationTests
                 ["ConnectionStrings:ApiDbContext"] = "Host=localhost;Database=test",
                 ["RabbitMQOptions:HostName"] = "localhost",
                 ["ResendOptions:ApiToken"] = "test",
+                ["PersistentSessionOptions:IdleTimeoutInDays"] = "30",
+                ["PersistentSessionOptions:AbsoluteLifetimeInDays"] = "90",
                 ["EmailConfirmationOptions:IsEnabled"] = "false",
                 ["RefreshTokenOptions:RotationKey"] = rotationKey ?? Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)),
                 ["RefreshTokenOptions:ExpiresIn"] = "3600",
@@ -187,6 +318,7 @@ public sealed class SessionAuthenticationTests
                 ["JwtOptions:SigningKey"] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)),
                 ["JwtOptions:ExpiresIn"] = "600",
             })
+            .AddInMemoryCollection(overrides)
             .Build();
         var services = new ServiceCollection();
         services.AddLogging();

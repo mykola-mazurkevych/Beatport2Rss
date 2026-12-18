@@ -1,3 +1,10 @@
 .login-page .register-fields {
     grid-template-columns: minmax(0, 1fr);
 }
+
+.login-remember {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-block: 1rem;
+}

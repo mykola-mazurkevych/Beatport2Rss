@@ -4,10 +4,19 @@ using System.Text.Json;
 
 namespace Beatport2Rss.Web.Sessions;
 
-internal sealed class SessionClient(HttpClient httpClient)
+internal sealed class SessionClient(HttpClient httpClient, IConfiguration? configuration = null)
 {
-    public Task<SessionResult> CreateAsync(string emailAddress, string password, CancellationToken cancellationToken) =>
-        SendAsync(HttpMethod.Post, "sessions", new { emailAddress, password }, null, cancellationToken);
+    public async Task<SessionResult> CreateAsync(string emailAddress, string password, bool rememberMe, CancellationToken cancellationToken)
+    {
+        var result = await SendAsync(HttpMethod.Post, "sessions", new { emailAddress, password, rememberMe }, null, cancellationToken);
+        if (result.Tokens is { } tokens &&
+            (rememberMe ? tokens.PersistentSession is not { IdleTimeoutInDays: > 0 } : tokens.PersistentSession is not null))
+        {
+            return SessionResult.Unavailable;
+        }
+
+        return result;
+    }
 
     public Task<SessionResult> RefreshAsync(
         string accessToken,
@@ -22,6 +31,9 @@ internal sealed class SessionClient(HttpClient httpClient)
     public Task<SessionResult> GetCurrentAsync(string accessToken, CancellationToken cancellationToken) =>
         SendAsync(HttpMethod.Get, "sessions/current", null, accessToken, cancellationToken);
 
+    public Task<SessionResult> RecordActivityAsync(string accessToken, CancellationToken cancellationToken) =>
+        SendAsync(HttpMethod.Put, "sessions/current/activity", null, accessToken, cancellationToken);
+
     private async Task<SessionResult> SendAsync(
         HttpMethod method,
         string path,
@@ -31,6 +43,11 @@ internal sealed class SessionClient(HttpClient httpClient)
     {
         using var request = new HttpRequestMessage(method, path);
         request.Headers.Add("Api-Version", "1.0");
+        if (path == "sessions/current/activity" && configuration?["WebSessionActivityKey"] is { Length: > 0 } key)
+        {
+            request.Headers.Add("X-Web-Session-Activity-Key", key);
+        }
+
         if (accessToken is not null)
         {
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
@@ -44,6 +61,11 @@ internal sealed class SessionClient(HttpClient httpClient)
         try
         {
             using var response = await httpClient.SendAsync(request, cancellationToken);
+            if (path == "sessions/current/activity" && response.StatusCode == HttpStatusCode.Forbidden)
+            {
+                return SessionResult.Unavailable;
+            }
+
             if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden or HttpStatusCode.BadRequest)
             {
                 return SessionResult.Rejected;
@@ -60,9 +82,10 @@ internal sealed class SessionClient(HttpClient httpClient)
                 };
             }
 
-            if (method == HttpMethod.Delete)
+            if (method == HttpMethod.Delete || path == "sessions/current/activity")
             {
-                return response.IsSuccessStatusCode ? SessionResult.Success : SessionResult.Unavailable;
+                var succeeded = response.IsSuccessStatusCode || (response.StatusCode == HttpStatusCode.NotFound && method == HttpMethod.Delete);
+                return succeeded ? SessionResult.Success : SessionResult.Unavailable;
             }
 
             if ((method == HttpMethod.Post && response.StatusCode == HttpStatusCode.Created)
@@ -95,7 +118,9 @@ internal sealed class SessionClient(HttpClient httpClient)
     private sealed record CurrentSession(bool? IsExpired);
 }
 
-internal sealed record SessionTokens(string AccessToken, string RefreshToken, int ExpiresIn);
+internal sealed record SessionTokens(string AccessToken, string RefreshToken, int ExpiresIn, PersistentSessionPolicy? PersistentSession = null);
+
+internal sealed record PersistentSessionPolicy(int IdleTimeoutInDays, DateTimeOffset AbsoluteExpiresAt);
 
 internal sealed record SessionResult(SessionTokens? Tokens, bool IsRejected = false, bool IsUnavailable = false)
 {

@@ -13,7 +13,7 @@
             <div class="hero-actions">
                 <AuthorizeView>
                     <Authorized>
-                        <a class="button button-primary" href="@AppRoutes.Index">@Text[AppRoutes.TitleKey(AppRoutes.MyFeeds)]</a>
+                        <a class="button button-primary" href="@AppRoutes.Index" data-enhance-nav="false">@Text[AppRoutes.TitleKey(AppRoutes.MyFeeds)]</a>
                     </Authorized>
                     <NotAuthorized>
                         <a class="button button-primary" href="/register">@Text["RegisterTitle"]</a>

@@ -24,5 +24,6 @@ internal sealed class SessionQueryModelConfiguration :
         builder.Property(sessionQueryModel => sessionQueryModel.UserAgent);
         builder.Property(sessionQueryModel => sessionQueryModel.IpAddress);
         builder.Property(sessionQueryModel => sessionQueryModel.RefreshTokenExpiresAt);
+        builder.Property(sessionQueryModel => sessionQueryModel.AbsoluteExpiresAt);
     }
 }

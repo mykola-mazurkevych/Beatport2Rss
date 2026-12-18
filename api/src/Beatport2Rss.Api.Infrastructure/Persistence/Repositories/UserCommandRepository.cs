@@ -8,8 +8,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Beatport2Rss.Api.Infrastructure.Persistence.Repositories;
 
-internal sealed class UserCommandRepository(DbSet<User> users) :
-    CommandRepository<User, UserId>(users),
+internal sealed class UserCommandRepository(ApiDbContext context) :
+    CommandRepository<User, UserId>(context.Users),
     IUserCommandRepository
 {
     public Task<bool> ExistsAsync(
@@ -48,4 +48,12 @@ internal sealed class UserCommandRepository(DbSet<User> users) :
         User user,
         CancellationToken cancellationToken) =>
         AddAsync(user, cancellationToken);
+
+    public async Task<User?> FindForUpdateAsync(UserId userId, CancellationToken cancellationToken = default)
+    {
+        var rows = await context.Users.FromSql(
+            $"""SELECT *, xmin FROM api."Users" WHERE "Id" = {userId.Value} FOR UPDATE""")
+            .ToListAsync(cancellationToken);
+        return rows.SingleOrDefault();
+    }
 }

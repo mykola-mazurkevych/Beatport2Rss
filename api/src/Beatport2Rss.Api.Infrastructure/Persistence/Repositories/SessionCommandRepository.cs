@@ -4,14 +4,12 @@ using Beatport2Rss.Common.Domain.Users;
 using Beatport2Rss.Common.EntityFrameworkCore.Persistence.Repositories;
 using Beatport2Rss.Common.Miscellaneous.Interfaces;
 
-using Microsoft.EntityFrameworkCore;
-
 namespace Beatport2Rss.Api.Infrastructure.Persistence.Repositories;
 
 internal sealed class SessionCommandRepository(
     IClock clock,
-    DbSet<Session> sessions) :
-    CommandRepository<Session, SessionId>(sessions),
+    ApiDbContext context) :
+    CommandRepository<Session, SessionId>(context.Sessions),
     ISessionCommandRepository
 {
     public Task<Session> LoadAsync(

@@ -41,11 +41,17 @@ internal sealed class UpdateSessionCommandHandler(
     IUnitOfWork unitOfWork) :
     ICommandHandler<UpdateSessionCommand, Result<SessionDto>>
 {
-    public async ValueTask<Result<SessionDto>> Handle(
-        UpdateSessionCommand command,
-        CancellationToken cancellationToken = default)
+    public async ValueTask<Result<SessionDto>> Handle(UpdateSessionCommand command, CancellationToken cancellationToken = default) =>
+        await SessionConcurrency.RetryAsync(() => ExecuteAsync(command, cancellationToken), cancellationToken);
+
+    private async Task<Result<SessionDto>> ExecuteAsync(UpdateSessionCommand command, CancellationToken cancellationToken)
     {
-        var session = await sessionCommandRepository.LoadAsync(command.SessionId, cancellationToken);
+        var session = await sessionCommandRepository.FindAsync(command.SessionId, cancellationToken);
+        if (session is null)
+        {
+            return Result.Unauthorized("The session is invalid or has expired.");
+        }
+
         var userAuthDetails = await userQueryRepository.LoadUserAuthDetailsAsync(session.UserId, cancellationToken);
 
         var refreshToken = RefreshToken.Create(command.RefreshToken);
@@ -55,7 +61,8 @@ internal sealed class UpdateSessionCommandHandler(
         var nextHash = refreshTokenService.Hash(newRefreshToken);
         var retry = nextHash == session.RefreshTokenHash;
 
-        if (session.RefreshTokenExpiresAt < clock.UtcNow || (!retry && refreshTokenHash != session.RefreshTokenHash))
+        var now = clock.UtcNow;
+        if (session.AbsoluteExpiresAt <= now || session.RefreshTokenExpiresAt <= now || (!retry && refreshTokenHash != session.RefreshTokenHash))
         {
             sessionCommandRepository.Delete(session);
             await unitOfWork.SaveChangesAsync(cancellationToken);
@@ -67,7 +74,6 @@ internal sealed class UpdateSessionCommandHandler(
         if (!retry)
         {
             session.Refresh(nextHash, expiresAt);
-            sessionCommandRepository.Update(session);
             await unitOfWork.SaveChangesAsync(cancellationToken);
         }
 

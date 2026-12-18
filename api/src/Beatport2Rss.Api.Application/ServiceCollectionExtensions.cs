@@ -32,7 +32,9 @@ public static partial class ServiceCollectionExtensions
                 .AddValidators();
 
         private IServiceCollection ConfigureOptions(IConfiguration configuration) =>
-            services.ConfigureBeatport2RssOptions<EmailConfirmationOptions>(configuration);
+            services
+                .ConfigureBeatport2RssOptions<EmailConfirmationOptions>(configuration)
+                .ConfigureBeatport2RssOptions<PersistentSessionOptions>(configuration);
     }
 
     private static partial IServiceCollection AddRequireFeedBehaviors(this IServiceCollection services);

@@ -17,12 +17,15 @@ internal sealed class SessionQueryRepository(
     public Task<bool> ExistsAsync(
         UserId userId,
         SessionId sessionId,
-        CancellationToken cancellationToken = default) =>
-        ExistsAsync(
-            sessionQueryModel =>
-                sessionQueryModel.UserId == userId &&
-                sessionQueryModel.Id == sessionId,
+        CancellationToken cancellationToken = default)
+    {
+        var now = clock.UtcNow;
+        return ExistsAsync(
+            session => session.UserId == userId &&
+                session.Id == sessionId &&
+                (session.AbsoluteExpiresAt == null || (session.AbsoluteExpiresAt > now && session.RefreshTokenExpiresAt > now)),
             cancellationToken);
+    }
 
     public async Task<SessionDetailsReadModel> LoadSessionDetailsAsync(
         UserId userId,

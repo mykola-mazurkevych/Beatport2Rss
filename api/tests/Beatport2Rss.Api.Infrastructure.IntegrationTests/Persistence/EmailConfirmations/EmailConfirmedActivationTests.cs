@@ -10,6 +10,8 @@ using Beatport2Rss.Common.Domain.Common;
 using Beatport2Rss.Common.Domain.Users;
 using Beatport2Rss.Common.EntityFrameworkCore.Persistence.Interfaces;
 using Beatport2Rss.Common.IntegrationEvents.EmailConfirmations;
+using Beatport2Rss.Common.Miscellaneous;
+using Beatport2Rss.Common.Miscellaneous.Interfaces;
 using Beatport2Rss.Common.Testing;
 
 using Mediator;
@@ -162,12 +164,17 @@ public sealed class EmailConfirmedActivationTests(PostgresFixture postgres)
         new ServiceCollection()
             .AddApplication(new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
             {
+                ["PersistentSessionOptions:IdleTimeoutInDays"] = "30",
+                ["PersistentSessionOptions:AbsoluteLifetimeInDays"] = "90",
                 ["EmailConfirmationOptions:IsEnabled"] = "false",
                 ["EmailConfirmationOptions:LifetimeInHours"] = "24",
                 ["EmailConfirmationOptions:From"] = "no-reply@example.test",
                 ["EmailConfirmationOptions:Uri"] = "https://example.test/confirm-email",
             }).Build())
-            .AddSingleton<IUserCommandRepository>(new UserCommandRepository(context.Users))
+            .AddSingleton<IUserCommandRepository>(new UserCommandRepository(context))
+            .AddMiscellaneous()
+            .AddSingleton<ISessionCommandRepository>(provider => new SessionCommandRepository(provider.GetRequiredService<IClock>(), context))
+            .AddSingleton<IDatabaseTransaction>(new DatabaseTransaction(context))
             .AddSingleton<IUnitOfWork>(new ContextUnitOfWork(context))
             .BuildServiceProvider();
 

@@ -60,6 +60,8 @@ public sealed class UpdateCurrentUserStatusEndpointTests
         builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = false);
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
         {
+            ["PersistentSessionOptions:IdleTimeoutInDays"] = "30",
+            ["PersistentSessionOptions:AbsoluteLifetimeInDays"] = "90",
             ["EmailConfirmationOptions:IsEnabled"] = "false",
             ["EmailConfirmationOptions:LifetimeInHours"] = "24",
             ["EmailConfirmationOptions:From"] = "no-reply@example.test",
@@ -67,6 +69,8 @@ public sealed class UpdateCurrentUserStatusEndpointTests
         });
         builder.Services.AddApplication(builder.Configuration);
         builder.Services.AddSingleton(repository.Object);
+        builder.Services.AddSingleton(Mock.Of<ISessionCommandRepository>());
+        builder.Services.AddSingleton(Mock.Of<IDatabaseTransaction>());
         builder.Services.AddSingleton(unitOfWork.Object);
         await using var app = builder.Build();
         var versionSet = app.NewApiVersionSet().HasApiVersion(new ApiVersion(1)).Build();
