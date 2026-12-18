@@ -23,13 +23,13 @@ public sealed class RedisOptionsTests
     [InlineData("Host", "https://redis", "host must be a DNS name or IP address")]
     [InlineData("Port", null, "port must be between 1 and 65535")]
     [InlineData("Port", "65536", "port must be between 1 and 65535")]
-    [InlineData("ConnectRetry", "-1", "ConnectRetry must be non-negative")]
-    [InlineData("ConnectTimeoutMilliseconds", "0", "ConnectTimeoutMilliseconds must be positive")]
-    [InlineData("SyncTimeoutMilliseconds", "-1", "SyncTimeoutMilliseconds must be positive")]
-    [InlineData("AsyncTimeoutMilliseconds", "0", "AsyncTimeoutMilliseconds must be positive")]
+    [InlineData(nameof(RedisOptions.ConnectRetry), "-1", "connect retry must be non-negative")]
+    [InlineData(nameof(RedisOptions.ConnectTimeoutInMilliseconds), "0", "connect timeout in milliseconds must be positive")]
+    [InlineData(nameof(RedisOptions.SyncTimeoutInMilliseconds), "-1", "sync timeout in milliseconds must be positive")]
+    [InlineData(nameof(RedisOptions.AsyncTimeoutInMilliseconds), "0", "async timeout in milliseconds must be positive")]
     [InlineData("Password", "", "password should not be empty or whitespace")]
-    [InlineData("KeyPrefix", null, "KeyPrefix must use the format environment:service:")]
-    [InlineData("KeyPrefix", "web:", "KeyPrefix must use the format environment:service:")]
+    [InlineData("InstanceName", null, "instance name cannot be empty")]
+    [InlineData("InstanceName", " ", "instance name cannot be empty")]
     public async Task Invalid_configuration_fails_at_startup_with_reason(
         string field, string? invalidValue, string expectedReason)
     {
@@ -40,7 +40,7 @@ public sealed class RedisOptionsTests
             ["RedisOptions:Host"] = "localhost",
             ["RedisOptions:Port"] = "6379",
             ["RedisOptions:Password"] = password,
-            ["RedisOptions:KeyPrefix"] = "test:web:",
+            ["RedisOptions:InstanceName"] = "test:web:",
         };
         var key = $"RedisOptions:{field}";
         if (invalidValue is null)

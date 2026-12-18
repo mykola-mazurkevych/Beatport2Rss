@@ -119,14 +119,14 @@ public sealed class RedisCacheTests : IAsyncLifetime
         }
     }
 
-    private IHost CreateHost(string prefix)
+    private IHost CreateHost(string instanceName)
     {
         var builder = Host.CreateEmptyApplicationBuilder(settings: null);
         builder.Configuration["RedisOptions:Host"] = _redis.Hostname;
         builder.Configuration["RedisOptions:Port"] = _redis.GetMappedPublicPort(RedisPort).ToString(
             System.Globalization.CultureInfo.InvariantCulture);
         builder.Configuration["RedisOptions:Password"] = Password;
-        builder.Configuration["RedisOptions:KeyPrefix"] = prefix;
+        builder.Configuration["RedisOptions:InstanceName"] = instanceName;
         builder.Services.AddBeatport2RssRedis(builder.Configuration);
         return builder.Build();
     }

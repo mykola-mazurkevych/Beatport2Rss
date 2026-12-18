@@ -123,9 +123,9 @@ Run one Web instance at a time. Each request checks whether the access token nee
 
 ## Redis integration
 
-Reference `Beatport2Rss.Common.Redis` and configure `RedisOptions:Host`, `RedisOptions:Port`, `RedisOptions:KeyPrefix`, and the password. The Compose `x-redis-client` template maps `REDIS_HOST`, `REDIS_PORT`, `REDIS_USER`, `REDIS_USE_TLS`, and `REDIS_KEY_PREFIX` to .NET configuration and mounts the password at `/run/secrets/RedisOptions__Password`. A consuming host can load that secret with `builder.Configuration.AddKeyPerFile("/run/secrets", optional: false)`. The bundled server uses the Redis `default` user and listens without TLS on `REDIS_PORT`. Use a prefix such as `production:web:`. Replicas share the same prefix and database, while other environments and services use distinct prefixes. Prefixes separate keys by convention. Use separate Redis deployments or ACLs where access must be isolated.
+Reference `Beatport2Rss.Common.Redis` and configure `RedisOptions:Host`, `RedisOptions:Port`, `RedisOptions:InstanceName`, and the password. The Compose `x-redis-client` template maps `REDIS_HOST`, `REDIS_PORT`, `REDIS_USER`, `REDIS_USE_TLS`, and `REDIS_KEY_PREFIX` to .NET configuration and mounts the password at `/run/secrets/RedisOptions__Password`. A consuming host can load that secret with `builder.Configuration.AddKeyPerFile("/run/secrets", optional: false)`. The bundled server uses the Redis `default` user and listens without TLS on `REDIS_PORT`. Set the cache instance name to a prefix such as `production:web:`. Replicas share the same prefix and database, while other environments and services use distinct prefixes. Prefixes separate keys by convention. Use separate Redis deployments or ACLs where access must be isolated.
 
-Set `RedisOptions:ConnectTimeoutMilliseconds`, `RedisOptions:SyncTimeoutMilliseconds`, and `RedisOptions:AsyncTimeoutMilliseconds` to tune connection, synchronous command, and asynchronous command timeouts. Each defaults to 2000 milliseconds and must be positive. `RedisOptions:ConnectRetry` controls retries during the initial connection and defaults to 0. For environment variables, use `__` in place of `:`, for example `RedisOptions__ConnectTimeoutMilliseconds=3000`.
+Set `RedisOptions:ConnectTimeoutInMilliseconds`, `RedisOptions:SyncTimeoutInMilliseconds`, and `RedisOptions:AsyncTimeoutInMilliseconds` to tune connection, synchronous command, and asynchronous command timeouts. Each defaults to 2000 milliseconds and must be positive. `RedisOptions:ConnectRetry` controls retries during the initial connection and defaults to 0. For environment variables, use `__` in place of `:`, for example `RedisOptions__ConnectTimeoutInMilliseconds=3000`.
 
 ```csharp
 using Beatport2Rss.Common.Redis;
@@ -143,3 +143,56 @@ await cache.SetStringAsync("example", "value", new DistributedCacheEntryOptions
 The entry expires after ten idle minutes or one hour from creation, whichever comes first. Reads and refreshes renew sliding expiration within the absolute limit. A missing or expired entry returns null. Redis failures throw. The `redis` health check is tagged `ready` and probes Redis using the shared authenticated connection. Leave `Microsoft.AspNetCore.Caching.StackExchangeRedis.UseForceReconnect` at its default of false so StackExchange.Redis can reconnect the shared multiplexer. Enabling that switch allows the cache provider to dispose the connection while other consumers still use it.
 
 Run the Redis unit and integration test projects under `common/tests`. The integration tests require Docker and start disposable Redis containers.
+
+### Distributed locks
+
+Reference `Beatport2Rss.Common.DistributedLock` from code that consumes leases and
+`Beatport2Rss.Common.DistributedLock.Redis` from the host that configures Redis.
+
+```csharp
+using Beatport2Rss.Common.DistributedLock;
+using Beatport2Rss.Common.DistributedLock.Redis;
+using Beatport2Rss.Common.Redis;
+
+builder.Services.AddBeatport2RssRedis(builder.Configuration).AddRedisDistributedLock(builder.Configuration);
+```
+
+Inject `IDistributedLockProvider` and pass a stable, nonempty logical resource key:
+
+```csharp
+await using var lease = await locks.AcquireAsync(
+    "feed:42",
+    DistributedLockScope.Shared,
+    leaseTtl: TimeSpan.FromSeconds(10),
+    cancellationToken: cancellationToken);
+
+using var work = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, lease.LeaseLost);
+await ProcessFeedAsync(work.Token);
+```
+
+For the resource `feed:42`, the service key is `lock:service:feed:42` and
+the shared key is `lock:shared:feed:42`. Hosts using the same Redis database,
+scope, and case-sensitive resource key contend for the same lock. For a
+service-specific lock in a database shared by several services, include a
+stable service name in the resource key. Environments use separate Redis
+databases or deployments. `RedisOptions:InstanceName` prefixes cache keys only.
+
+Set `RedisDistributedLockOptions:AcquisitionTimeout` for all lock acquisitions
+in a host. This setting is required. For example, set
+`RedisDistributedLockOptions__AcquisitionTimeout=00:00:02`. If confirmed
+contention exhausts this budget, acquisition throws
+`DistributedLockAcquisitionTimeoutException`. Cancellation and Redis failures,
+including a command with an unconfirmed outcome, throw separately. The acquisition timeout must be
+between 1 millisecond and 10 seconds. Configure the required TTL bounds with
+`RedisDistributedLockOptions__MinLeaseTtl=00:00:00.001` and
+`RedisDistributedLockOptions__MaxLeaseTtl=00:05:00`, for example. The provider
+checks the whole-millisecond TTL against those bounds. Configure each bound as
+a whole number of milliseconds from 1 to `int.MaxValue`. Choose a TTL with enough headroom for Redis command
+latency and process scheduling. Renewal runs about every third of the TTL. When ownership
+can no longer be confirmed, observe `LeaseLost` and stop protected work promptly.
+Disposal waits for renewal to stop and attempts an owner-checked release. If
+release fails, the exception propagates and Redis expires the key by TTL.
+Use `await using` for asynchronous work. Synchronous `Dispose()` blocks until
+the same cleanup completes. Dispose each lease from one owner. A repeated call
+after cleanup has finished is a no-op, including after a failed release.
+See [Redis lock operations](docs/operations.md#redis-lock-operations).

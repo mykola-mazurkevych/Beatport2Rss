@@ -49,7 +49,7 @@ public sealed partial class LoginTests : IAsyncLifetime
         {
             builder.UseSetting("RedisOptions:Host", _redis.Hostname)
                 .UseSetting("RedisOptions:Port", _redis.GetMappedPublicPort(6379).ToString(System.Globalization.CultureInfo.InvariantCulture))
-                .UseSetting("RedisOptions:KeyPrefix", "test:web:")
+                .UseSetting("RedisOptions:InstanceName", "test:web:")
                 .UseSetting("RedisOptions:Password", Password)
                 .ConfigureServices(services => services.AddSingleton<IClock>(clock).PostConfigureAll<HttpClientFactoryOptions>(options =>
                     options.HttpMessageHandlerBuilderActions.Add(handler => handler.PrimaryHandler = _api)));
