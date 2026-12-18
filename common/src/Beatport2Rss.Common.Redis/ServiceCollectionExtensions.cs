@@ -36,9 +36,9 @@ public static class ServiceCollectionExtensions
                         AbortOnConnectFail = false,
                         BacklogPolicy = BacklogPolicy.FailFast,
                         ConnectRetry = options.ConnectRetry,
-                        ConnectTimeout = options.ConnectTimeoutMilliseconds,
-                        SyncTimeout = options.SyncTimeoutMilliseconds,
-                        AsyncTimeout = options.AsyncTimeoutMilliseconds,
+                        ConnectTimeout = options.ConnectTimeoutInMilliseconds,
+                        SyncTimeout = options.SyncTimeoutInMilliseconds,
+                        AsyncTimeout = options.AsyncTimeoutInMilliseconds,
                     };
 
                     return ConnectionMultiplexer.Connect(connection);

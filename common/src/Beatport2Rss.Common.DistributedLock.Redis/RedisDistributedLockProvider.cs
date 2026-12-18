@@ -57,7 +57,9 @@ internal sealed class RedisDistributedLockProvider(
                     throw new TimeoutException("Redis lock acquisition exceeded its deadline.");
                 }
 
-                var timeout = wait > TimeSpan.Zero ? wait : TimeSpan.Zero;
+                var timeout = wait > TimeSpan.Zero
+                    ? TimeSpan.FromMilliseconds(Math.Ceiling(wait.TotalMilliseconds))
+                    : TimeSpan.Zero;
                 if (await acquisition.WaitAsync(timeout, cancellationToken).ConfigureAwait(false))
                 {
                     cancellationToken.ThrowIfCancellationRequested();
@@ -83,7 +85,7 @@ internal sealed class RedisDistributedLockProvider(
             var delay = TimeSpan.FromMilliseconds(RandomNumberGenerator.GetInt32(25, 101));
             if (delay >= remaining)
             {
-                await Task.Delay(remaining, cancellationToken).ConfigureAwait(false);
+                await Task.Delay(TimeSpan.FromMilliseconds(Math.Ceiling(remaining.TotalMilliseconds)), cancellationToken).ConfigureAwait(false);
                 break;
             }
 

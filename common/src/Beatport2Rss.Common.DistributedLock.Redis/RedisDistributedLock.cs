@@ -73,8 +73,13 @@ internal sealed class RedisDistributedLock :
                 _stop.Token.ThrowIfCancellationRequested();
                 var attemptedAt = Stopwatch.GetTimestamp();
                 var remaining = _leaseTtl - Stopwatch.GetElapsedTime(renewedAt);
-                if (remaining <= TimeSpan.Zero ||
-                    !await _database.LockExtendAsync(_key, _owner, _leaseTtl).WaitAsync(remaining, _stop.Token).ConfigureAwait(false) ||
+                if (remaining <= TimeSpan.Zero)
+                {
+                    break;
+                }
+
+                var timeout = TimeSpan.FromMilliseconds(Math.Ceiling(remaining.TotalMilliseconds));
+                if (!await _database.LockExtendAsync(_key, _owner, _leaseTtl).WaitAsync(timeout, _stop.Token).ConfigureAwait(false) ||
                     Stopwatch.GetElapsedTime(renewedAt) >= _leaseTtl)
                 {
                     break;

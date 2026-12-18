@@ -125,7 +125,7 @@ Run one Web instance at a time. Each request checks whether the access token nee
 
 Reference `Beatport2Rss.Common.Redis` and configure `RedisOptions:Host`, `RedisOptions:Port`, `RedisOptions:InstanceName`, and the password. The Compose `x-redis-client` template maps `REDIS_HOST`, `REDIS_PORT`, `REDIS_USER`, `REDIS_USE_TLS`, and `REDIS_KEY_PREFIX` to .NET configuration and mounts the password at `/run/secrets/RedisOptions__Password`. A consuming host can load that secret with `builder.Configuration.AddKeyPerFile("/run/secrets", optional: false)`. The bundled server uses the Redis `default` user and listens without TLS on `REDIS_PORT`. Set the cache instance name to a prefix such as `production:web:`. Replicas share the same prefix and database, while other environments and services use distinct prefixes. Prefixes separate keys by convention. Use separate Redis deployments or ACLs where access must be isolated.
 
-Set `RedisOptions:ConnectTimeoutMilliseconds`, `RedisOptions:SyncTimeoutMilliseconds`, and `RedisOptions:AsyncTimeoutMilliseconds` to tune connection, synchronous command, and asynchronous command timeouts. Each defaults to 2000 milliseconds and must be positive. `RedisOptions:ConnectRetry` controls retries during the initial connection and defaults to 0. For environment variables, use `__` in place of `:`, for example `RedisOptions__ConnectTimeoutMilliseconds=3000`.
+Set `RedisOptions:ConnectTimeoutInMilliseconds`, `RedisOptions:SyncTimeoutInMilliseconds`, and `RedisOptions:AsyncTimeoutInMilliseconds` to tune connection, synchronous command, and asynchronous command timeouts. Each defaults to 2000 milliseconds and must be positive. `RedisOptions:ConnectRetry` controls retries during the initial connection and defaults to 0. For environment variables, use `__` in place of `:`, for example `RedisOptions__ConnectTimeoutInMilliseconds=3000`.
 
 ```csharp
 using Beatport2Rss.Common.Redis;
@@ -186,8 +186,8 @@ including a command with an unconfirmed outcome, throw separately. The acquisiti
 between 1 millisecond and 10 seconds. Configure the required TTL bounds with
 `RedisDistributedLockOptions__MinLeaseTtl=00:00:00.001` and
 `RedisDistributedLockOptions__MaxLeaseTtl=00:05:00`, for example. The provider
-checks the whole-millisecond TTL against those bounds. Supported bounds run
-from 1 to `int.MaxValue` milliseconds. Choose a TTL with enough headroom for Redis command
+checks the whole-millisecond TTL against those bounds. Configure each bound as
+a whole number of milliseconds from 1 to `int.MaxValue`. Choose a TTL with enough headroom for Redis command
 latency and process scheduling. Renewal runs about every third of the TTL. When ownership
 can no longer be confirmed, observe `LeaseLost` and stop protected work promptly.
 Disposal waits for renewal to stop and attempts an owner-checked release. If

@@ -22,19 +22,19 @@ public sealed record RedisOptions :
         ),
         (
             options => options.ConnectRetry >= 0,
-            "ConnectRetry must be non-negative"
+            "connect retry must be non-negative"
         ),
         (
-            options => options.ConnectTimeoutMilliseconds > 0,
-            "ConnectTimeoutMilliseconds must be positive"
+            options => options.ConnectTimeoutInMilliseconds > 0,
+            "connect timeout in milliseconds must be positive"
         ),
         (
-            options => options.SyncTimeoutMilliseconds > 0,
-            "SyncTimeoutMilliseconds must be positive"
+            options => options.SyncTimeoutInMilliseconds > 0,
+            "sync timeout in milliseconds must be positive"
         ),
         (
-            options => options.AsyncTimeoutMilliseconds > 0,
-            "AsyncTimeoutMilliseconds must be positive"
+            options => options.AsyncTimeoutInMilliseconds > 0,
+            "async timeout in milliseconds must be positive"
         ),
         (
             options => !string.IsNullOrWhiteSpace(options.Password),
@@ -60,9 +60,9 @@ public sealed record RedisOptions :
 
     public int ConnectRetry { get; init; }
 
-    public int ConnectTimeoutMilliseconds { get; init; } = 2000;
+    public int ConnectTimeoutInMilliseconds { get; init; } = 2000;
 
-    public int SyncTimeoutMilliseconds { get; init; } = 2000;
+    public int SyncTimeoutInMilliseconds { get; init; } = 2000;
 
-    public int AsyncTimeoutMilliseconds { get; init; } = 2000;
+    public int AsyncTimeoutInMilliseconds { get; init; } = 2000;
 }

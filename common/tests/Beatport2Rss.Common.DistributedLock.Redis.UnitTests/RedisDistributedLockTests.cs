@@ -76,6 +76,8 @@ public sealed class RedisDistributedLockTests
     [InlineData(null, "00:05:00")]
     [InlineData("00:00:00.001", null)]
     [InlineData("00:00:02", "00:00:01")]
+    [InlineData("00:00:00.0011", "00:00:01")]
+    [InlineData("00:00:00.001", "00:00:00.0019")]
     [InlineData("00:00:00.001", "25.00:00:00")]
     public async Task Missing_or_invalid_lease_ttl_bounds_fail_at_startup(string? min, string? max)
     {

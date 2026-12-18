@@ -22,14 +22,17 @@ public sealed record RedisDistributedLockOptions :
             $"acquisition timeout must be between {MinAcquisitionTimeoutMilliseconds} millisecond and {MaxAcquisitionTimeoutSeconds} seconds"
         ),
         (
-            options => options.MinLeaseTtl >= TimeSpan.FromMilliseconds(LeaseTtlFloorMilliseconds),
-            $"minimum lease TTL must be at least {LeaseTtlFloorMilliseconds} millisecond"
+            options =>
+                options.MinLeaseTtl >= TimeSpan.FromMilliseconds(LeaseTtlFloorMilliseconds) &&
+                options.MinLeaseTtl.Ticks % TimeSpan.TicksPerMillisecond == 0,
+            $"minimum lease TTL must be a whole number of milliseconds and at least {LeaseTtlFloorMilliseconds} millisecond"
         ),
         (
             options =>
                 options.MaxLeaseTtl >= options.MinLeaseTtl &&
-                options.MaxLeaseTtl <= TimeSpan.FromMilliseconds(LeaseTtlCeilingMilliseconds),
-            $"maximum lease TTL must be at least the minimum lease TTL and at most {LeaseTtlCeilingMilliseconds} milliseconds"
+                options.MaxLeaseTtl <= TimeSpan.FromMilliseconds(LeaseTtlCeilingMilliseconds) &&
+                options.MaxLeaseTtl.Ticks % TimeSpan.TicksPerMillisecond == 0,
+            $"maximum lease TTL must be a whole number of milliseconds between the minimum lease TTL and {LeaseTtlCeilingMilliseconds} milliseconds"
         ),
     ];
 
