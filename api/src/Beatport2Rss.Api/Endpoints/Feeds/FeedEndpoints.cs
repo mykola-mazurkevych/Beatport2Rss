@@ -2,7 +2,7 @@ using System.Net.Mime;
 
 using Asp.Versioning.Builder;
 
-using Beatport2Rss.Api.Endpoints.Feeds.Handlers;
+using Beatport2Rss.Api.Endpoints.Feeds.Actions;
 using Beatport2Rss.Api.Endpoints.Feeds.Requests;
 using Beatport2Rss.Api.Endpoints.Feeds.Responses;
 using Beatport2Rss.Api.Transformers;
@@ -26,7 +26,7 @@ internal static class FeedEndpoints
                 .WithTags("Feeds");
 
             groupBuilder
-                .MapGet(string.Empty, ListFeedsEndpointHandler.Handle)
+                .MapGet(string.Empty, ListFeedsEndpointAction.ExecuteAsync)
                 .WithName(FeedEndpointNames.List)
                 .WithDescription("List of feeds")
                 .WithSummary("List")
@@ -37,7 +37,7 @@ internal static class FeedEndpoints
                 .Produces<ProblemDetails>(StatusCodes.Status500InternalServerError, MediaTypeNames.Application.ProblemJson);
 
             groupBuilder
-                .MapPost(string.Empty, CreateFeedEndpointHandler.Handle)
+                .MapPost(string.Empty, CreateFeedEndpointAction.ExecuteAsync)
                 .WithName(FeedEndpointNames.Create)
                 .WithDescription("Create a new feed")
                 .WithSummary("Create")
@@ -51,7 +51,7 @@ internal static class FeedEndpoints
                 .Produces<ProblemDetails>(StatusCodes.Status500InternalServerError, MediaTypeNames.Application.ProblemJson);
 
             groupBuilder
-                .MapPost("/{slug}/subscriptions", CreateFeedSubscriptionEndpointHandler.Handle)
+                .MapPost("/{slug}/subscriptions", CreateFeedSubscriptionEndpointAction.ExecuteAsync)
                 .WithName(FeedEndpointNames.CreateSubscription)
                 .WithDescription("Add a subscription to a feed")
                 .WithSummary("Create Subscription")
@@ -65,7 +65,7 @@ internal static class FeedEndpoints
                 .Produces<ProblemDetails>(StatusCodes.Status500InternalServerError, MediaTypeNames.Application.ProblemJson);
 
             groupBuilder
-                .MapGet("/{slug}", GetFeedEndpointHandler.Handle)
+                .MapGet("/{slug}", GetFeedEndpointAction.ExecuteAsync)
                 .WithName(FeedEndpointNames.Get)
                 .WithDescription("Get feed details by its slug")
                 .WithSummary("Get Details")
@@ -76,7 +76,7 @@ internal static class FeedEndpoints
                 .Produces<ProblemDetails>(StatusCodes.Status500InternalServerError, MediaTypeNames.Application.ProblemJson);
 
             groupBuilder
-                .MapPut("/{slug}", UpdateFeedEndpointHandler.Handle)
+                .MapPut("/{slug}", UpdateFeedEndpointAction.ExecuteAsync)
                 .WithName(FeedEndpointNames.Update)
                 .WithDescription("Update feed by its slug")
                 .WithSummary("Update")
@@ -91,7 +91,7 @@ internal static class FeedEndpoints
                 .Produces<ProblemDetails>(StatusCodes.Status500InternalServerError, MediaTypeNames.Application.ProblemJson);
 
             groupBuilder
-                .MapPut("/{slug}/status", UpdateFeedStatusEndpointHandler.Handle)
+                .MapPut("/{slug}/status", UpdateFeedStatusEndpointAction.ExecuteAsync)
                 .WithName(FeedEndpointNames.UpdateStatus)
                 .WithDescription("Update status of a feed by its slug")
                 .WithSummary("Update Status")
@@ -104,7 +104,7 @@ internal static class FeedEndpoints
                 .Produces<ProblemDetails>(StatusCodes.Status500InternalServerError, MediaTypeNames.Application.ProblemJson);
 
             groupBuilder
-                .MapDelete("/{slug}/subscriptions/{subscriptionSlug}", DeleteFeedSubscriptionEndpointHandler.Handle)
+                .MapDelete("/{slug}/subscriptions/{subscriptionSlug}", DeleteFeedSubscriptionEndpointAction.ExecuteAsync)
                 .WithName(FeedEndpointNames.DeleteSubscription)
                 .WithDescription("Remove a subscription from a feed")
                 .WithSummary("Delete Subscription")
@@ -116,7 +116,7 @@ internal static class FeedEndpoints
                 .Produces<ProblemDetails>(StatusCodes.Status500InternalServerError, MediaTypeNames.Application.ProblemJson);
 
             groupBuilder
-                .MapDelete("/{slug}", DeleteFeedEndpointHandler.Handle)
+                .MapDelete("/{slug}", DeleteFeedEndpointAction.ExecuteAsync)
                 .WithName(FeedEndpointNames.Delete)
                 .WithDescription("Delete a feed by its slug")
                 .WithSummary("Delete")

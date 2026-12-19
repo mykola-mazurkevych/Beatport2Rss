@@ -36,9 +36,9 @@ public static class ServiceCollectionExtensions
                         AbortOnConnectFail = false,
                         BacklogPolicy = BacklogPolicy.FailFast,
                         ConnectRetry = options.ConnectRetry,
-                        ConnectTimeout = options.ConnectTimeoutMilliseconds,
-                        SyncTimeout = options.SyncTimeoutMilliseconds,
-                        AsyncTimeout = options.AsyncTimeoutMilliseconds,
+                        ConnectTimeout = options.ConnectTimeoutInMilliseconds,
+                        SyncTimeout = options.SyncTimeoutInMilliseconds,
+                        AsyncTimeout = options.AsyncTimeoutInMilliseconds,
                     };
 
                     return ConnectionMultiplexer.Connect(connection);
@@ -54,7 +54,7 @@ public static class ServiceCollectionExtensions
                 .AddOptions<RedisCacheOptions>()
                 .Configure<IOptions<RedisOptions>, IServiceProvider>((redisCacheOptions, redisOptions, serviceProvider) =>
                 {
-                    redisCacheOptions.InstanceName = redisOptions.Value.KeyPrefix;
+                    redisCacheOptions.InstanceName = redisOptions.Value.InstanceName;
 
                     // Keep UseForceReconnect disabled. RedisCache would dispose the shared multiplexer,
                     // and the factory would return that same disposed instance to the cache.

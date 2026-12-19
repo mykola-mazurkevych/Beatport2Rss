@@ -2,7 +2,7 @@
 
 using Asp.Versioning.Builder;
 
-using Beatport2Rss.Api.Endpoints.Tags.Handlers;
+using Beatport2Rss.Api.Endpoints.Tags.Actions;
 using Beatport2Rss.Api.Endpoints.Tags.Requests;
 using Beatport2Rss.Api.Endpoints.Tags.Responses;
 using Beatport2Rss.Api.Transformers;
@@ -26,7 +26,7 @@ internal static class TagEndpoints
                 .WithTags("Tags");
 
             groupBuilder
-                .MapGet(string.Empty, ListTagsEndpointHandler.Handle)
+                .MapGet(string.Empty, ListTagsEndpointAction.ExecuteAsync)
                 .WithName(TagEndpointNames.List)
                 .WithDescription("List tags")
                 .WithSummary("List")
@@ -37,7 +37,7 @@ internal static class TagEndpoints
                 .Produces<ProblemDetails>(StatusCodes.Status500InternalServerError, MediaTypeNames.Application.ProblemJson);
 
             groupBuilder
-                .MapPost(string.Empty, CreateTagEndpointHandler.Handle)
+                .MapPost(string.Empty, CreateTagEndpointAction.ExecuteAsync)
                 .WithName(TagEndpointNames.Create)
                 .WithDescription("Create a new tag")
                 .WithSummary("Create")
@@ -51,7 +51,7 @@ internal static class TagEndpoints
                 .Produces<ProblemDetails>(StatusCodes.Status500InternalServerError, MediaTypeNames.Application.ProblemJson);
 
             groupBuilder
-                .MapGet("/{slug}", GetTagEndpointHandler.Handle)
+                .MapGet("/{slug}", GetTagEndpointAction.ExecuteAsync)
                 .WithName(TagEndpointNames.Get)
                 .WithDescription("Get tag details by its slug")
                 .WithSummary("Get Details")
@@ -62,7 +62,7 @@ internal static class TagEndpoints
                 .Produces<ProblemDetails>(StatusCodes.Status500InternalServerError, MediaTypeNames.Application.ProblemJson);
 
             groupBuilder
-                .MapPut("/{slug}/name", UpdateTagNameEndpointHandler.Handle)
+                .MapPut("/{slug}/name", UpdateTagNameEndpointAction.ExecuteAsync)
                 .WithName(TagEndpointNames.UpdateName)
                 .WithDescription("Update tag's name by its slug")
                 .WithSummary("Update Name")
@@ -77,7 +77,7 @@ internal static class TagEndpoints
                 .Produces<ProblemDetails>(StatusCodes.Status500InternalServerError, MediaTypeNames.Application.ProblemJson);
 
             groupBuilder
-                .MapDelete("/{slug}", DeleteTagEndpointHandler.Handle)
+                .MapDelete("/{slug}", DeleteTagEndpointAction.ExecuteAsync)
                 .WithName(TagEndpointNames.Delete)
                 .WithDescription("Delete a tag by its slug")
                 .WithSummary("Delete")

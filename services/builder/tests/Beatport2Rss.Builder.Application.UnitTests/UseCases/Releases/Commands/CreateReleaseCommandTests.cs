@@ -214,7 +214,7 @@ public sealed class CreateReleaseCommandTests
             .Build();
         var cancellationToken = TestContext.Current.CancellationToken;
         await host.StartAsync(cancellationToken);
-        await host.Services.GetRequiredService<IMessageBus>().SendAsync(CreateEvent(includeArtists: false));
+        await host.MessageBus().SendAsync(CreateEvent(includeArtists: false));
         await lastAttempt.Task.WaitAsync(TimeSpan.FromSeconds(30), cancellationToken);
         if (!alwaysMissing)
         {

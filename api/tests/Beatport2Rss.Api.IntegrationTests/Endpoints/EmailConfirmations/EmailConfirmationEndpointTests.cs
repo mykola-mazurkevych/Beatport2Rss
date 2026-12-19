@@ -5,7 +5,7 @@ using Asp.Versioning;
 using Beatport2Rss.Api.Application.UseCases.EmailConfirmations.Commands;
 using Beatport2Rss.Api.Domain.EmailConfirmations;
 using Beatport2Rss.Api.Endpoints.EmailConfirmations;
-using Beatport2Rss.Api.Endpoints.EmailConfirmations.Handlers;
+using Beatport2Rss.Api.Endpoints.EmailConfirmations.Actions;
 using Beatport2Rss.Api.Endpoints.EmailConfirmations.Requests;
 using Beatport2Rss.Common.Domain.Users;
 using Beatport2Rss.Common.FluentResults.Extensions;
@@ -80,7 +80,7 @@ public sealed class EmailConfirmationEndpointTests
         mediator.Setup(value => value.Send(new ConfirmEmailConfirmationCommand(id, confirmed), It.IsAny<CancellationToken>()))
             .ReturnsAsync(confirmed ? Result.Ok() : Result.Unprocessable("Email confirmation was not confirmed"));
 
-        var result = await ConfirmEmailEndpointHandler.Handle(
+        var result = await ConfirmEmailEndpointAction.ExecuteAsync(
             id,
             new ConfirmEmailRequest(confirmed),
             mediator.Object,
@@ -252,7 +252,7 @@ public sealed class EmailConfirmationEndpointTests
                 ? Result.Unprocessable("Email confirmation delivery is disabled.")
                 : Result.NotFound("User not found."));
 
-        var result = await CreateEmailConfirmationEndpointHandler.Handle(
+        var result = await CreateEmailConfirmationEndpointAction.ExecuteAsync(
             mediator.Object, context, TestContext.Current.CancellationToken);
 
         Assert.Equal(statusCode, Assert.IsType<IStatusCodeHttpResult>(result, exactMatch: false).StatusCode);

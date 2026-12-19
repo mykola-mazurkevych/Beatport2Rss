@@ -115,7 +115,7 @@ public sealed class CollectReleasesRetryTests(PostgresFixture postgres)
             await db.SaveChangesAsync(cancellationToken);
         }
 
-        var bus = host.Services.GetRequiredService<IMessageBus>();
+        var bus = host.MessageBus();
         await bus.SendAsync(new SubscriptionRequested(Guid.NewGuid(), DateTimeOffset.UtcNow, SubscriptionType.Label, 10));
         await bus.SendAsync(new CollectReleasesCommand(subscriptionId.Value));
         await race.Completed.Task.WaitAsync(TimeSpan.FromSeconds(30), cancellationToken);
@@ -138,7 +138,7 @@ public sealed class CollectReleasesRetryTests(PostgresFixture postgres)
 
         using var host = await CreateHostAsync(client.Object);
         var cancellationToken = TestContext.Current.CancellationToken;
-        await host.Services.GetRequiredService<IMessageBus>().SendAsync(new SubscriptionRequested(
+        await host.MessageBus().SendAsync(new SubscriptionRequested(
             Guid.NewGuid(), DateTimeOffset.UtcNow, SubscriptionType.Artist, 42));
         var committedEvents = host.Services.GetRequiredService<CommittedEvents>();
         await committedEvents.Completed.Task.WaitAsync(TimeSpan.FromSeconds(10), cancellationToken);

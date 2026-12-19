@@ -2,7 +2,7 @@ using System.Net.Mime;
 
 using Asp.Versioning.Builder;
 
-using Beatport2Rss.Api.Endpoints.EmailConfirmations.Handlers;
+using Beatport2Rss.Api.Endpoints.EmailConfirmations.Actions;
 using Beatport2Rss.Api.Endpoints.EmailConfirmations.Responses;
 
 using Microsoft.AspNetCore.Mvc;
@@ -26,7 +26,7 @@ internal static class EmailConfirmationEndpoints
                 .WithTags("Email Confirmations");
 
             groupBuilder
-                .MapGet("/{id}", GetEmailConfirmationEndpointHandler.Handle)
+                .MapGet("/{id}", GetEmailConfirmationEndpointAction.ExecuteAsync)
                 .WithName(EmailConfirmationEndpointNames.Get)
                 .WithDescription("Get email confirmation by its id")
                 .WithSummary("Get Details")
@@ -36,7 +36,7 @@ internal static class EmailConfirmationEndpoints
                 .Produces<ProblemDetails>(StatusCodes.Status500InternalServerError, MediaTypeNames.Application.ProblemJson);
 
             groupBuilder
-                .MapPut("/{id}", ConfirmEmailEndpointHandler.Handle)
+                .MapPut("/{id}", ConfirmEmailEndpointAction.ExecuteAsync)
                 .WithName(EmailConfirmationEndpointNames.Confirm)
                 .WithDescription("Confirm an email address")
                 .WithSummary("Confirm Email")
@@ -49,7 +49,7 @@ internal static class EmailConfirmationEndpoints
                 .Produces<ProblemDetails>(StatusCodes.Status500InternalServerError, MediaTypeNames.Application.ProblemJson);
 
             groupBuilder
-                .MapPost(string.Empty, CreateEmailConfirmationEndpointHandler.Handle)
+                .MapPost(string.Empty, CreateEmailConfirmationEndpointAction.ExecuteAsync)
                 .RequireAuthorization()
                 .WithName(EmailConfirmationEndpointNames.Create)
                 .WithDescription("Request an email confirmation for the current user")

@@ -6,11 +6,11 @@ x-redis-client: &redis-client
     RedisOptions__Port: ${REDIS_PORT:-6379}
     RedisOptions__User: ${REDIS_USER:-default}
     RedisOptions__UseTls: ${REDIS_USE_TLS:-false}
-    RedisOptions__KeyPrefix: ${REDIS_KEY_PREFIX:-local:web:}
+    RedisOptions__InstanceName: ${REDIS_KEY_PREFIX:-local:web:}
     RedisOptions__ConnectRetry: ${REDIS_CONNECT_RETRY:-0}
-    RedisOptions__ConnectTimeoutMilliseconds: ${REDIS_CONNECT_TIMEOUT_MILLISECONDS:-2000}
-    RedisOptions__SyncTimeoutMilliseconds: ${REDIS_SYNC_TIMEOUT_MILLISECONDS:-2000}
-    RedisOptions__AsyncTimeoutMilliseconds: ${REDIS_ASYNC_TIMEOUT_MILLISECONDS:-2000}
+    RedisOptions__ConnectTimeoutInMilliseconds: ${REDIS_CONNECT_TIMEOUT_MILLISECONDS:-2000}
+    RedisOptions__SyncTimeoutInMilliseconds: ${REDIS_SYNC_TIMEOUT_MILLISECONDS:-2000}
+    RedisOptions__AsyncTimeoutInMilliseconds: ${REDIS_ASYNC_TIMEOUT_MILLISECONDS:-2000}
   secrets:
     - source: redis_password
       target: RedisOptions__Password

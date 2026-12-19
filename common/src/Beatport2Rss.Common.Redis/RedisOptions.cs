@@ -22,41 +22,28 @@ public sealed record RedisOptions :
         ),
         (
             options => options.ConnectRetry >= 0,
-            "ConnectRetry must be non-negative"
+            "connect retry must be non-negative"
         ),
         (
-            options => options.ConnectTimeoutMilliseconds > 0,
-            "ConnectTimeoutMilliseconds must be positive"
+            options => options.ConnectTimeoutInMilliseconds > 0,
+            "connect timeout in milliseconds must be positive"
         ),
         (
-            options => options.SyncTimeoutMilliseconds > 0,
-            "SyncTimeoutMilliseconds must be positive"
+            options => options.SyncTimeoutInMilliseconds > 0,
+            "sync timeout in milliseconds must be positive"
         ),
         (
-            options => options.AsyncTimeoutMilliseconds > 0,
-            "AsyncTimeoutMilliseconds must be positive"
+            options => options.AsyncTimeoutInMilliseconds > 0,
+            "async timeout in milliseconds must be positive"
         ),
         (
             options => !string.IsNullOrWhiteSpace(options.Password),
-            "password should not be empty or whitespace"),
+            "password should not be empty or whitespace"
+        ),
         (
-            options =>
-            {
-                if (string.IsNullOrWhiteSpace(options.KeyPrefix))
-                {
-                    return false;
-                }
-
-                var parts = options.KeyPrefix.Split(':');
-                return parts is [_, _, { Length: 0 }] &&
-                       IsValidSegment(parts[0]) &&
-                       IsValidSegment(parts[1]);
-
-                static bool IsValidSegment(string segment) =>
-                    segment.Length > 0 &&
-                    segment.All(character => char.IsAsciiLetterOrDigit(character) || character is '-' or '_');
-            },
-            "RedisOptions:KeyPrefix must use the format environment:service: with letters, digits, hyphens, or underscores."),
+            options => !string.IsNullOrWhiteSpace(options.InstanceName),
+            "instance name cannot be empty"
+        ),
     ];
 
     public required string Host { get; init; }
@@ -69,13 +56,13 @@ public sealed record RedisOptions :
 
     public required bool UseTls { get; init; }
 
-    public required string KeyPrefix { get; init; }
+    public required string InstanceName { get; init; }
 
     public int ConnectRetry { get; init; }
 
-    public int ConnectTimeoutMilliseconds { get; init; } = 2000;
+    public int ConnectTimeoutInMilliseconds { get; init; } = 2000;
 
-    public int SyncTimeoutMilliseconds { get; init; } = 2000;
+    public int SyncTimeoutInMilliseconds { get; init; } = 2000;
 
-    public int AsyncTimeoutMilliseconds { get; init; } = 2000;
+    public int AsyncTimeoutInMilliseconds { get; init; } = 2000;
 }
