@@ -39,7 +39,7 @@ docker compose down
 
 After sign-in, `/app` opens My Feeds at `/app/feeds`. The signed-in menu
 also links to Public Feeds (`/app/feeds/public`), Tags (`/app/tags`), and
-Subscriptions (`/app/subscriptions`). Tags supports creating, renaming, and deleting your own tags, with name search and cursor pagination.
+Subscriptions (`/app/subscriptions`). Tags supports creating, renaming, and deleting your own tags, with name search and cursor pagination. If a page becomes empty after tags are removed, the list returns to the first page.
 
 The Blazor frontend is located in `web/src/Beatport2Rss.Web` and is also included in the normal full-stack Compose startup. To run only the web service, use the commands below from the `docker` directory:
 

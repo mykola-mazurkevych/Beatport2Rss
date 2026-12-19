@@ -17,7 +17,7 @@ internal sealed class SessionTicketStore(
     SessionClient client,
     IClock clock) : ITicketStore, IDisposable
 {
-    internal const string SessionKeyClaim = "beatport2rss:web-session-key";
+    private const string SessionKeyClaim = "beatport2rss:web-session-key";
 
     private readonly IDataProtector _protector = protectionProvider.CreateProtector(nameof(SessionTicketStore));
 
@@ -56,6 +56,18 @@ internal sealed class SessionTicketStore(
 
     public Task<AuthenticationTicket?> RetrieveAsync(string key, CancellationToken cancellationToken) =>
         RetrieveCoreAsync(key, null, cancellationToken);
+
+    public async Task<string?> GetAccessTokenAsync(ClaimsPrincipal user, CancellationToken cancellationToken)
+    {
+        var key = user.FindFirstValue(SessionKeyClaim);
+        if (user.Identity?.IsAuthenticated != true || key is null)
+        {
+            return null;
+        }
+
+        var ticket = await RetrieveAsync(key, cancellationToken);
+        return ticket is not null && ticket.Properties.Items.TryGetValue("access_token", out var token) ? token : null;
+    }
 
     public async Task RemoveAsync(string key)
     {

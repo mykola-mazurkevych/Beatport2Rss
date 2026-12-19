@@ -68,6 +68,7 @@ public static class ServiceCollectionExtensions
                 .AddMiscellaneous()
                 .AddServices()
                 .AddPaging()
+                .AddSearch()
                 .AddPersistence(configuration)
                 .AddWolverine<ApiDbContext, ApiApplication>(
                     configuration,
@@ -199,8 +200,10 @@ public static class ServiceCollectionExtensions
         private IServiceCollection AddPaging() =>
             services
                 .AddSingleton<ICursorEncoder, CursorEncoder>()
-                .AddSingleton<ISearchBuilder, PostgreSqlSearchBuilder>()
                 .AddSingleton<IPageBuilder, PageBuilder>();
+
+        private IServiceCollection AddSearch() =>
+            services.AddSingleton<ISearchBuilder, PostgreSqlSearchBuilder>();
 
         private IServiceCollection AddPersistence(IConfiguration configuration) =>
             services

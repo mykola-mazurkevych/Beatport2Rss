@@ -19,8 +19,7 @@ public sealed partial class Tags
     private string _search = string.Empty;
     private string _name = string.Empty;
     private string? _editingSlug;
-    private string? _direction;
-    private string? _cursor;
+    private TagPageRequest? _navigation;
     private string? _loadError;
     private string? _actionError;
     private bool _loading = true;
@@ -41,13 +40,17 @@ public sealed partial class Tags
 
     private Task SearchAsync() => LoadAsync(debounce: true);
 
-    private async Task LoadAsync(string? direction = null, string? cursor = null, bool debounce = false, bool afterSave = false)
+    private Task NavigateAsync(TagPage page, TagPageRequest? navigation) =>
+        _loading || _saving || _loadError is not null || !ReferenceEquals(_page, page) || navigation is null
+            ? Task.CompletedTask
+            : LoadAsync(navigation);
+
+    private async Task LoadAsync(TagPageRequest? navigation = null, bool debounce = false, bool afterSave = false)
     {
         var previousLoad = _load;
         using var load = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
         _load = load;
-        _direction = direction;
-        _cursor = cursor;
+        _navigation = navigation;
         _loadError = null;
         _loading = true;
         var search = _search;
@@ -65,11 +68,16 @@ public sealed partial class Tags
             }
 
             var user = (await Authentication).User;
-            var page = await Client.ListAsync(user, search, direction, cursor, load.Token);
-            if (!load.IsCancellationRequested)
+            var page = await Client.ListAsync(user, search, navigation, load.Token);
+            load.Token.ThrowIfCancellationRequested();
+            if (navigation is not null && page.Tags.Length == 0)
             {
-                _page = page;
+                _navigation = null;
+                page = await Client.ListAsync(user, search, null, load.Token);
+                load.Token.ThrowIfCancellationRequested();
             }
+
+            _page = page;
         }
         catch (OperationCanceledException) when (load.IsCancellationRequested)
         {
@@ -128,18 +136,31 @@ public sealed partial class Tags
         }
 
         var slug = _editingSlug;
-        return MutateAsync((user, token) => Client.SaveAsync(user, slug, name, token),
-            slug is null ? HttpStatusCode.Created : HttpStatusCode.Found);
+        return MutateAsync((user, token) => Client.SaveAsync(user, slug, name, token));
     }
 
-    private Task DeleteAsync() =>
-        _saving || _deleteTag is not { } tag
-            ? Task.CompletedTask
-            : MutateAsync((user, token) => Client.DeleteAsync(user, tag.Slug, token), HttpStatusCode.NoContent);
+    private void RequestDelete(TagRow tag)
+    {
+        if (!_saving && _editingSlug is null && _deleteTag is null)
+        {
+            _deleteTag = tag;
+        }
+    }
 
-    private async Task MutateAsync(
-        Func<ClaimsPrincipal, CancellationToken, Task<HttpStatusCode>> action,
-        HttpStatusCode expectedStatus)
+    private void CancelDelete(TagRow tag)
+    {
+        if (!_saving && ReferenceEquals(_deleteTag, tag))
+        {
+            _deleteTag = null;
+        }
+    }
+
+    private Task DeleteAsync(TagRow tag) =>
+        _saving || !ReferenceEquals(_deleteTag, tag)
+            ? Task.CompletedTask
+            : MutateAsync((user, token) => Client.DeleteAsync(user, tag.Slug, token));
+
+    private async Task MutateAsync(Func<ClaimsPrincipal, CancellationToken, Task<TagMutationResult>> action)
     {
         _saving = true;
         _actionError = null;
@@ -147,16 +168,16 @@ public sealed partial class Tags
         try
         {
             var user = (await Authentication).User;
-            var status = await action(user, cancellationToken);
-            if (status != expectedStatus)
+            var result = await action(user, cancellationToken);
+            if (result != TagMutationResult.Success)
             {
-                _actionError = status switch
+                _actionError = result switch
                 {
-                    HttpStatusCode.BadRequest => "TagInvalidName",
-                    HttpStatusCode.Conflict => "TagConflict",
-                    HttpStatusCode.NotFound => "TagMissing",
-                    HttpStatusCode.Unauthorized => "TagSessionError",
-                    HttpStatusCode.Forbidden => "TagForbidden",
+                    TagMutationResult.InvalidName => "TagInvalidName",
+                    TagMutationResult.Conflict => "TagConflict",
+                    TagMutationResult.Missing => "TagMissing",
+                    TagMutationResult.SessionUnavailable => "TagSessionError",
+                    TagMutationResult.Forbidden => "TagForbidden",
                     _ => "TagSaveError",
                 };
                 return;
@@ -171,10 +192,6 @@ public sealed partial class Tags
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-        }
-        catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.Unauthorized)
-        {
-            _actionError = "TagSessionError";
         }
         catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or StackExchange.Redis.RedisException)
         {

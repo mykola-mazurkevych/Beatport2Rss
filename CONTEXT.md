@@ -75,7 +75,7 @@ header. See [ADR 0001](docs/adr/0001-api-versioning.md) for the reasoning.
 
 See [ADR 0002](docs/adr/0002-api-result-mapping.md) for API result mapping.
 
-The authenticated `GET /tags` endpoint accepts an optional `search` parameter. It matches a literal substring of the tag name without regard to case before applying the existing `size`, `next`, and `previous` parameters. Start without a cursor when changing the search term. The list handler uses the shared `ISearchBuilder` to search the owner-scoped repository query before handing it to the page builder. When a handler supplies several search fields, a match in any field includes the row.
+The authenticated `GET /tags` endpoint accepts an optional `search` parameter. It matches a literal substring of the tag name without regard to case before applying the existing `size`, `next`, and `previous` parameters. Start without a cursor when changing the search term. The list handler uses the shared `ISearchBuilder` to search the owner-scoped repository query before handing it to the page builder. The search builder supports string fields and value objects mapped to text columns. When a handler supplies several search fields, a match in any field includes the row.
 
 ## RSS generation
 
