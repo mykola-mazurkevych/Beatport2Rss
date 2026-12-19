@@ -1,4 +1,4 @@
-using Beatport2Rss.Common.Redis;
+using Beatport2Rss.Common.Cache.Redis;
 
 using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Containers;
@@ -195,7 +195,7 @@ public sealed class RedisDistributedLockTests : IAsyncLifetime
         builder.Configuration["RedisDistributedLockOptions:AcquisitionTimeout"] = "00:00:02";
         builder.Configuration["RedisDistributedLockOptions:MinLeaseTtl"] = "00:00:00.001";
         builder.Configuration["RedisDistributedLockOptions:MaxLeaseTtl"] = "00:05:00";
-        builder.Services.AddBeatport2RssRedis(builder.Configuration).AddRedisDistributedLock(builder.Configuration);
+        builder.Services.AddRedisCache(builder.Configuration).AddRedisDistributedLock(builder.Configuration);
         return builder.Build();
     }
 }

@@ -8,7 +8,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../../src/Beatport2Rss.Common.Redis/Beatport2Rss.Common.Redis.csproj" />
+    <ProjectReference Include="../../src/Beatport2Rss.Common.Cache.Redis/Beatport2Rss.Common.Cache.Redis.csproj" />
   </ItemGroup>
 
 </Project>

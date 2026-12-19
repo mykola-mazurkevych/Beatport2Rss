@@ -2,7 +2,7 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 using StackExchange.Redis;
 
-namespace Beatport2Rss.Common.Redis;
+namespace Beatport2Rss.Common.Cache.Redis.HealthChecks;
 
 internal sealed class RedisHealthCheck(IConnectionMultiplexer connection) :
     IHealthCheck

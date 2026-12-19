@@ -1,3 +1,6 @@
+using Beatport2Rss.Common.Cache.Redis;
+using Beatport2Rss.Common.Cache.Redis.Options;
+
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
@@ -14,7 +17,7 @@ public sealed class RedisOptionsTests
         var builder = Host.CreateEmptyApplicationBuilder(settings: null);
 
         var exception = Assert.Throws<InvalidOperationException>(
-            () => builder.Services.AddBeatport2RssRedis(builder.Configuration));
+            () => builder.Services.AddRedisCache(builder.Configuration));
 
         Assert.Contains(nameof(RedisOptions), exception.Message, StringComparison.Ordinal);
     }
@@ -53,7 +56,7 @@ public sealed class RedisOptionsTests
         }
 
         builder.Configuration.AddInMemoryCollection(configuration);
-        builder.Services.AddBeatport2RssRedis(builder.Configuration);
+        builder.Services.AddRedisCache(builder.Configuration);
         using var host = builder.Build();
 
         var exception = await Assert.ThrowsAsync<OptionsValidationException>(

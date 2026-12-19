@@ -125,15 +125,15 @@ Run one Web instance at a time. Each request checks whether the access token nee
 
 ## Redis integration
 
-Reference `Beatport2Rss.Common.Redis` and configure `RedisOptions:Host`, `RedisOptions:Port`, `RedisOptions:InstanceName`, and the password. The Compose `x-redis-client` template maps `REDIS_HOST`, `REDIS_PORT`, `REDIS_USER`, `REDIS_USE_TLS`, and `REDIS_KEY_PREFIX` to .NET configuration and mounts the password at `/run/secrets/RedisOptions__Password`. A consuming host can load that secret with `builder.Configuration.AddKeyPerFile("/run/secrets", optional: false)`. The bundled server uses the Redis `default` user and listens without TLS on `REDIS_PORT`. Set the cache instance name to a prefix such as `production:web:`. Replicas share the same prefix and database, while other environments and services use distinct prefixes. Prefixes separate keys by convention. Use separate Redis deployments or ACLs where access must be isolated.
+Reference `Beatport2Rss.Common.Cache.Redis` and configure `RedisOptions:Host`, `RedisOptions:Port`, `RedisOptions:InstanceName`, and the password. The Compose `x-redis-client` template maps `REDIS_HOST`, `REDIS_PORT`, `REDIS_USER`, `REDIS_USE_TLS`, and `REDIS_KEY_PREFIX` to .NET configuration and mounts the password at `/run/secrets/RedisOptions__Password`. A consuming host can load that secret with `builder.Configuration.AddKeyPerFile("/run/secrets", optional: false)`. The bundled server uses the Redis `default` user and listens without TLS on `REDIS_PORT`. Set the cache instance name to a prefix such as `production:web:`. Replicas share the same prefix and database, while other environments and services use distinct prefixes. Prefixes separate keys by convention. Use separate Redis deployments or ACLs where access must be isolated.
 
 Set `RedisOptions:ConnectTimeoutInMilliseconds`, `RedisOptions:SyncTimeoutInMilliseconds`, and `RedisOptions:AsyncTimeoutInMilliseconds` to tune connection, synchronous command, and asynchronous command timeouts. Each defaults to 2000 milliseconds and must be positive. `RedisOptions:ConnectRetry` controls retries during the initial connection and defaults to 0. For environment variables, use `__` in place of `:`, for example `RedisOptions__ConnectTimeoutInMilliseconds=3000`.
 
 ```csharp
-using Beatport2Rss.Common.Redis;
+using Beatport2Rss.Common.Cache.Redis;
 using Microsoft.Extensions.Caching.Distributed;
 
-builder.Services.AddBeatport2RssRedis(builder.Configuration);
+builder.Services.AddRedisCache(builder.Configuration);
 // In a consuming service, inject IDistributedCache as cache.
 await cache.SetStringAsync("example", "value", new DistributedCacheEntryOptions
 {
@@ -149,14 +149,14 @@ Run the Redis unit and integration test projects under `common/tests`. The integ
 ### Distributed locks
 
 Reference `Beatport2Rss.Common.DistributedLock` from code that consumes leases and
-`Beatport2Rss.Common.DistributedLock.Redis` from the host that configures Redis.
+`Beatport2Rss.Common.DistributedLock.Redis` from the host that configures Redis. For the setup below, the host also needs a project reference to `Beatport2Rss.Common.Cache.Redis`, which registers the shared Redis connection.
 
 ```csharp
 using Beatport2Rss.Common.DistributedLock;
 using Beatport2Rss.Common.DistributedLock.Redis;
-using Beatport2Rss.Common.Redis;
+using Beatport2Rss.Common.Cache.Redis;
 
-builder.Services.AddBeatport2RssRedis(builder.Configuration).AddRedisDistributedLock(builder.Configuration);
+builder.Services.AddRedisCache(builder.Configuration).AddRedisDistributedLock(builder.Configuration);
 ```
 
 Inject `IDistributedLockProvider` and pass a stable, nonempty logical resource key:
