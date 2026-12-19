@@ -75,6 +75,8 @@ header. See [ADR 0001](docs/adr/0001-api-versioning.md) for the reasoning.
 
 See [ADR 0002](docs/adr/0002-api-result-mapping.md) for API result mapping.
 
+The authenticated `GET /tags` endpoint accepts an optional `search` parameter. It matches a literal substring of the tag name without regard to case before applying the existing `size`, `next`, and `previous` parameters. Start without a cursor when changing the search term. The list handler uses the shared `ISearchBuilder` to search the owner-scoped repository query before handing it to the page builder. The search builder supports string fields and value objects mapped to text columns. When a handler supplies several search fields, a match in any field includes the row.
+
 ## RSS generation
 
 Compose passes this value to Builder as `RssFeedOptions__Website`. Outside Docker, configure `RssFeedOptions:Website` through configuration or that environment variable; development settings provide the same local default. Missing or invalid production configuration prevents startup.
@@ -119,7 +121,7 @@ rotation, retry behavior, and Web session coordination.
 
 Serve Web over HTTPS for the Secure, HttpOnly browser-session cookie. Sign in at `/login` to access `/app`. Web stores protected authentication tickets and API tokens in Redis. Compose persists the Data Protection key ring in the `web-keys` volume mounted at `/keys`. Restrict access to this volume and use encrypted storage in production. Losing the keys invalidates existing tickets.
 
-Run one Web instance at a time. Each request checks whether the access token needs renewal. Web serializes refreshes locally and re-reads the ticket before rotating tokens. Multiple instances require distributed coordination ([#155](https://github.com/mykola-mazurkevych/Beatport2Rss/issues/155)). Logout removes the local ticket and requests revocation of the current API session.
+Run one Web instance at a time. Each request checks whether the access token needs renewal. Web serializes refreshes locally and re-reads the ticket before rotating tokens. Multiple instances require distributed coordination ([#155](https://github.com/mykola-mazurkevych/Beatport2Rss/issues/155)). Logout removes the local ticket and requests revocation of the current API session. The interactive Tags page resolves the current ticket server-side for each API operation so it can use the latest access token and detect a removed ticket.
 
 ## Redis integration
 

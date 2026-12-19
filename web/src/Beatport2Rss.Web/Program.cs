@@ -4,6 +4,7 @@ using Beatport2Rss.Web.Components;
 using Beatport2Rss.Web.EmailConfirmations;
 using Beatport2Rss.Web.Registration;
 using Beatport2Rss.Web.Sessions;
+using Beatport2Rss.Web.Tags;
 using Beatport2Rss.Web.UserPlans;
 
 using Microsoft.AspNetCore.Antiforgery;
@@ -64,52 +65,26 @@ if (!Uri.TryCreate(apiBaseUrl, UriKind.Absolute, out var apiAddress)
     throw new InvalidOperationException("ApiBaseUrl must be an absolute HTTP or HTTPS base URL without credentials, a query, or a fragment.");
 }
 
-builder.Services.AddHttpClient<SessionClient>(client =>
-    {
-        client.BaseAddress = new Uri($"{apiAddress.AbsoluteUri.TrimEnd('/')}/");
-        client.Timeout = TimeSpan.FromSeconds(10);
-    })
-    .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
-    {
-        AllowAutoRedirect = false,
-        UseCookies = false,
-    })
-    .RemoveAllLoggers();
+var apiBaseAddress = new Uri($"{apiAddress.AbsoluteUri.TrimEnd('/')}/");
 
-builder.Services.AddHttpClient<EmailConfirmationClient>(client =>
-    {
-        client.BaseAddress = new Uri($"{apiAddress.AbsoluteUri.TrimEnd('/')}/");
-        client.Timeout = TimeSpan.FromSeconds(10);
-    })
-    .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
-    {
-        AllowAutoRedirect = false,
-        UseCookies = false,
-    })
-    .RemoveAllLoggers();
+AddApiClient<SessionClient>().RemoveAllLoggers();
+AddApiClient<EmailConfirmationClient>().RemoveAllLoggers();
+AddApiClient<UserRegistrationClient>().RemoveAllLoggers();
+AddApiClient<UserPlanClient>();
+AddApiClient<TagClient>().RemoveAllLoggers();
 
-builder.Services.AddHttpClient<UserRegistrationClient>(client =>
-    {
-        client.BaseAddress = new Uri($"{apiAddress.AbsoluteUri.TrimEnd('/')}/");
-        client.Timeout = TimeSpan.FromSeconds(10);
-    })
-    .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
-    {
-        AllowAutoRedirect = false,
-        UseCookies = false,
-    })
-    .RemoveAllLoggers();
-
-builder.Services.AddHttpClient<UserPlanClient>(client =>
-    {
-        client.BaseAddress = new Uri($"{apiAddress.AbsoluteUri.TrimEnd('/')}/");
-        client.Timeout = TimeSpan.FromSeconds(10);
-    })
-    .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
-    {
-        AllowAutoRedirect = false,
-        UseCookies = false,
-    });
+IHttpClientBuilder AddApiClient<TClient>()
+    where TClient : class =>
+    builder.Services.AddHttpClient<TClient>(client =>
+        {
+            client.BaseAddress = apiBaseAddress;
+            client.Timeout = TimeSpan.FromSeconds(10);
+        })
+        .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+        {
+            AllowAutoRedirect = false,
+            UseCookies = false,
+        });
 
 var app = builder.Build();
 

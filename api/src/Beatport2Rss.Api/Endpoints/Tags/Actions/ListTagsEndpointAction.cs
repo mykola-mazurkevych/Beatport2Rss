@@ -15,6 +15,7 @@ internal static class ListTagsEndpointAction
 {
     public static async Task<IResult> ExecuteAsync(
         [AsParameters] PaginationRequest pageNavigationRequest,
+        [FromQuery] string? search,
         [FromServices] IMediator mediator,
         [FromServices] IOptionsSnapshot<JsonSerializerOptions> jsonSerializerOptionsSnapshot,
         HttpContext context,
@@ -22,7 +23,8 @@ internal static class ListTagsEndpointAction
     {
         var query = new ListTagsQuery(
             context.User.Id,
-            pageNavigationRequest.ToPagination());
+            pageNavigationRequest.ToPagination(),
+            search);
         var result = await mediator.Send(query, cancellationToken);
         return result.ToAspNetCoreResult(
             page =>

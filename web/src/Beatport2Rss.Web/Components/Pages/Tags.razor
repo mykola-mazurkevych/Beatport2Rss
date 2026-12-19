@@ -1,0 +1,65 @@
+@attribute [Route(AppRoutes.Tags)]
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@layout AppLayout
+@rendermode InteractiveServer
+@implements IAsyncDisposable
+@using Beatport2Rss.Web.Tags
+@inject TagClient Client
+@inject IStringLocalizer<PublicPages> Text
+
+<PageTitle>@Text["Tags"]</PageTitle>
+<h1>@Text["Tags"]</h1>
+
+<label for="tag-search">@Text["TagSearch"]</label>
+<input id="tag-search" type="search" @bind="_search" @bind:event="oninput" @bind:after="SearchAsync" disabled="@_saving" />
+
+<form @onsubmit="SaveAsync" @onsubmit:preventDefault>
+    <label for="tag-name">@Text[_editingSlug is null ? "TagNewName" : "TagRename"]</label>
+    <input id="tag-name" required @bind="_name" @bind:event="oninput" disabled="@_saving" />
+    <button type="submit" disabled="@(_saving || _deleteTag is not null)">@Text[_editingSlug is null ? "TagCreate" : "TagSave"]</button>
+    @if (_editingSlug is not null)
+    {
+        <button type="button" disabled="@_saving" @onclick="ResetForm">@Text["TagCancel"]</button>
+    }
+</form>
+
+@if (_actionError is not null)
+{
+    <p role="alert">@Text[_actionError]</p>
+}
+
+@if (_deleteTag is { } deleting)
+{
+    <p>@Text["TagDeletePrompt", deleting.Name]</p>
+    <button type="button" disabled="@_saving" @onclick="() => DeleteAsync(deleting)">@Text["TagDelete"]</button>
+    <button type="button" disabled="@_saving" @onclick="() => CancelDelete(deleting)">@Text["TagCancel"]</button>
+}
+
+@if (_loading)
+{
+    <p role="status">@Text["TagLoading"]</p>
+}
+else if (_loadError is not null)
+{
+    <p role="alert">@Text[_loadError]</p>
+    <button type="button" disabled="@_saving" @onclick="() => LoadAsync(_navigation)">@Text["TagRetry"]</button>
+}
+else if (_page is { Tags.Length: 0 })
+{
+    <p role="status">@Text[string.IsNullOrWhiteSpace(_search) ? "TagEmpty" : "TagNoMatches"]</p>
+}
+else if (_page is { } page)
+{
+    <ul>
+        @foreach (var tag in page.Tags)
+        {
+            <li @key="tag.Slug">
+                @tag.Name
+                <button type="button" disabled="@(_saving || _deleteTag is not null)" @onclick="() => Edit(tag)">@Text["TagRename"]</button>
+                <button type="button" disabled="@(_saving || _editingSlug is not null || _deleteTag is not null)" @onclick="() => RequestDelete(tag)">@Text["TagDelete"]</button>
+            </li>
+        }
+    </ul>
+    <button type="button" disabled="@(_saving || page.Previous is null)" @onclick='() => NavigateAsync(page, page.Previous)'>@Text["TagPrevious"]</button>
+    <button type="button" disabled="@(_saving || page.Next is null)" @onclick='() => NavigateAsync(page, page.Next)'>@Text["TagNext"]</button>
+}
