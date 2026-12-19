@@ -1,7 +1,8 @@
-﻿using Beatport2Rss.Api.Application.Dtos.Tags;
+using Beatport2Rss.Api.Application.Dtos.Tags;
 using Beatport2Rss.Api.Application.Interfaces.Messages;
 using Beatport2Rss.Api.Application.Interfaces.Persistence.Repositories;
 using Beatport2Rss.Api.Application.Interfaces.Querying.Paging;
+using Beatport2Rss.Api.Application.Interfaces.Querying.Search;
 using Beatport2Rss.Api.Application.Querying.Paging;
 using Beatport2Rss.Api.Application.ReadModels.Tags;
 using Beatport2Rss.Common.Domain.Tags;
@@ -17,7 +18,8 @@ namespace Beatport2Rss.Api.Application.UseCases.Tags.Queries;
 
 public sealed record ListTagsQuery(
     UserId UserId,
-    Pagination Pagination) :
+    Pagination Pagination,
+    string? Search = null) :
     IQuery<Result<Page<TagPaginableDto>>>, IRequireValidation, IRequireUser;
 
 internal sealed class ListTagsQueryValidator :
@@ -33,6 +35,7 @@ internal sealed class ListTagsQueryValidator :
 
 internal sealed class ListTagsQueryHandler(
     ITagQueryRepository tagQueryRepository,
+    ISearchBuilder searchBuilder,
     IPageBuilder pageBuilder) :
     IQueryHandler<ListTagsQuery, Result<Page<TagPaginableDto>>>
 {
@@ -40,8 +43,10 @@ internal sealed class ListTagsQueryHandler(
         ListTagsQuery query,
         CancellationToken cancellationToken)
     {
+        var tags = tagQueryRepository.GetTagPaginableReadModelsAsQueryable(query.UserId);
+        var matches = searchBuilder.Apply(tags, query.Search, tag => tag.Name);
         var page = await pageBuilder.BuildAsync<TagPaginableReadModel, TagId>(
-            tagQueryRepository.GetTagPaginableReadModelsAsQueryable(query.UserId),
+            matches,
             query.Pagination,
             cancellationToken);
 

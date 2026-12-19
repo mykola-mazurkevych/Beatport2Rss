@@ -4,6 +4,7 @@ using Beatport2Rss.Web.Components;
 using Beatport2Rss.Web.EmailConfirmations;
 using Beatport2Rss.Web.Registration;
 using Beatport2Rss.Web.Sessions;
+using Beatport2Rss.Web.Tags;
 using Beatport2Rss.Web.UserPlans;
 
 using Microsoft.AspNetCore.Antiforgery;
@@ -110,6 +111,18 @@ builder.Services.AddHttpClient<UserPlanClient>(client =>
         AllowAutoRedirect = false,
         UseCookies = false,
     });
+
+builder.Services.AddHttpClient<TagClient>(client =>
+    {
+        client.BaseAddress = new Uri($"{apiAddress.AbsoluteUri.TrimEnd('/')}/");
+        client.Timeout = TimeSpan.FromSeconds(10);
+    })
+    .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+    {
+        AllowAutoRedirect = false,
+        UseCookies = false,
+    })
+    .RemoveAllLoggers();
 
 var app = builder.Build();
 

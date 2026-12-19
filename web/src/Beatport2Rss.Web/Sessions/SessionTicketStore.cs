@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Security.Claims;
 using System.Security.Cryptography;
 
 using Beatport2Rss.Common.Miscellaneous.Interfaces;
@@ -16,6 +17,8 @@ internal sealed class SessionTicketStore(
     SessionClient client,
     IClock clock) : ITicketStore, IDisposable
 {
+    internal const string SessionKeyClaim = "beatport2rss:web-session-key";
+
     private readonly IDataProtector _protector = protectionProvider.CreateProtector(nameof(SessionTicketStore));
 
     // Bound memory while serializing refresh and removal for each session in this Web instance.
@@ -36,10 +39,20 @@ internal sealed class SessionTicketStore(
 
     public Task<AuthenticationTicket?> RetrieveAsync(string key) => RetrieveAsync(key, CancellationToken.None);
 
-    public Task<AuthenticationTicket?> RetrieveAsync(string key, HttpContext httpContext, CancellationToken cancellationToken) =>
-        HttpMethods.IsPost(httpContext.Request.Method) && httpContext.Request.Path.StartsWithSegments("/logout", StringComparison.OrdinalIgnoreCase)
-            ? ReadAsync(key, cancellationToken)
-            : RetrieveCoreAsync(key, httpContext, cancellationToken);
+    public async Task<AuthenticationTicket?> RetrieveAsync(string key, HttpContext httpContext, CancellationToken cancellationToken)
+    {
+        var ticket = HttpMethods.IsPost(httpContext.Request.Method) && httpContext.Request.Path.StartsWithSegments("/logout", StringComparison.OrdinalIgnoreCase)
+            ? await ReadAsync(key, cancellationToken)
+            : await RetrieveCoreAsync(key, httpContext, cancellationToken);
+
+        if (ticket?.Principal.Identity is ClaimsIdentity identity
+            && !identity.HasClaim(claim => claim.Type == SessionKeyClaim))
+        {
+            identity.AddClaim(new Claim(SessionKeyClaim, key));
+        }
+
+        return ticket;
+    }
 
     public Task<AuthenticationTicket?> RetrieveAsync(string key, CancellationToken cancellationToken) =>
         RetrieveCoreAsync(key, null, cancellationToken);

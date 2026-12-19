@@ -1,4 +1,4 @@
-﻿using Beatport2Rss.Api.Application.Interfaces.Persistence.Repositories;
+using Beatport2Rss.Api.Application.Interfaces.Persistence.Repositories;
 using Beatport2Rss.Api.Application.ReadModels.Tags;
 using Beatport2Rss.Api.Infrastructure.Persistence.QueryModels;
 using Beatport2Rss.Common.Domain.Common;
@@ -17,13 +17,13 @@ internal sealed class TagQueryRepository(
 
     public IQueryable<TagPaginableReadModel> GetTagPaginableReadModelsAsQueryable(UserId userId) =>
         _tagQueryModels
-            .Where(tagQueryModel => tagQueryModel.UserId == userId)
-            .Select(tagQueryModel => new TagPaginableReadModel
+            .Where(tag => tag.UserId == userId)
+            .Select(tag => new TagPaginableReadModel
             {
-                Id = tagQueryModel.Id,
-                CreatedAt = tagQueryModel.CreatedAt,
-                Name = tagQueryModel.Name,
-                Slug = tagQueryModel.Slug,
+                Id = tag.Id,
+                CreatedAt = tag.CreatedAt,
+                Name = tag.Name,
+                Slug = tag.Slug,
             });
 
     public Task<bool> ExistsAsync(
