@@ -1,3 +1,5 @@
+using Beatport2Rss.Common.Cache.Redis;
+
 using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Containers;
 
@@ -127,7 +129,7 @@ public sealed class RedisCacheTests : IAsyncLifetime
             System.Globalization.CultureInfo.InvariantCulture);
         builder.Configuration["RedisOptions:Password"] = Password;
         builder.Configuration["RedisOptions:InstanceName"] = instanceName;
-        builder.Services.AddBeatport2RssRedis(builder.Configuration);
+        builder.Services.AddRedisCache(builder.Configuration);
         return builder.Build();
     }
 }

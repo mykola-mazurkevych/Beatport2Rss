@@ -9,7 +9,7 @@ COPY ["web/src/Beatport2Rss.Web/Beatport2Rss.Web.csproj", "web/src/Beatport2Rss.
 
 COPY ["common/src/Beatport2Rss.Common.Miscellaneous/", "common/src/Beatport2Rss.Common.Miscellaneous/"]
 COPY ["common/src/Beatport2Rss.Common.Options/", "common/src/Beatport2Rss.Common.Options/"]
-COPY ["common/src/Beatport2Rss.Common.Redis/", "common/src/Beatport2Rss.Common.Redis/"]
+COPY ["common/src/Beatport2Rss.Common.Cache.Redis/", "common/src/Beatport2Rss.Common.Cache.Redis/"]
 
 RUN dotnet restore "web/src/Beatport2Rss.Web/Beatport2Rss.Web.csproj"
 

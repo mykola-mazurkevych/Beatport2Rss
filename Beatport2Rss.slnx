@@ -23,6 +23,7 @@
     <Project Path="common/src/Beatport2Rss.Common.Beatport/Beatport2Rss.Common.Beatport.csproj" />
     <Project Path="common/src/Beatport2Rss.Common.BeatportTokenProvider/Beatport2Rss.Common.BeatportTokenProvider.csproj" />
     <Project Path="common/src/Beatport2Rss.Common.DistributedLock/Beatport2Rss.Common.DistributedLock.csproj" />
+    <Project Path="common/src/Beatport2Rss.Common.Cache.Redis/Beatport2Rss.Common.Cache.Redis.csproj" />
     <Project Path="common/src/Beatport2Rss.Common.DistributedLock.Redis/Beatport2Rss.Common.DistributedLock.Redis.csproj" />
     <Project Path="common/src/Beatport2Rss.Common.Domain/Beatport2Rss.Common.Domain.csproj" />
     <Project Path="common/src/Beatport2Rss.Common.Email/Beatport2Rss.Common.Email.csproj" />
@@ -32,7 +33,6 @@
     <Project Path="common/src/Beatport2Rss.Common.IntegrationEvents/Beatport2Rss.Common.IntegrationEvents.csproj" />
     <Project Path="common/src/Beatport2Rss.Common.Miscellaneous/Beatport2Rss.Common.Miscellaneous.csproj" />
     <Project Path="common/src/Beatport2Rss.Common.Options/Beatport2Rss.Common.Options.csproj" />
-    <Project Path="common/src/Beatport2Rss.Common.Redis/Beatport2Rss.Common.Redis.csproj" />
     <Project Path="common/src/Beatport2Rss.Common.Scriban/Beatport2Rss.Common.Scriban.csproj" />
     <Project Path="common/src/Beatport2Rss.Common.SharedKernel/Beatport2Rss.Common.SharedKernel.csproj" />
     <Project Path="common/src/Beatport2Rss.Common.Validation/Beatport2Rss.Common.Validation.csproj" />

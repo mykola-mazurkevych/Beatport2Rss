@@ -1,6 +1,6 @@
 using Beatport2Rss.Common.Options.Interfaces;
 
-namespace Beatport2Rss.Common.Redis;
+namespace Beatport2Rss.Common.Cache.Redis.Options;
 
 public sealed record RedisOptions :
     IBeatport2RssOptions<RedisOptions>

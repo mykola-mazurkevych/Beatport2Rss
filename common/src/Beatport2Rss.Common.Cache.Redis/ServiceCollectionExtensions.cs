@@ -1,3 +1,5 @@
+using Beatport2Rss.Common.Cache.Redis.HealthChecks;
+using Beatport2Rss.Common.Cache.Redis.Options;
 using Beatport2Rss.Common.Options;
 
 using Microsoft.Extensions.Caching.StackExchangeRedis;
@@ -8,13 +10,13 @@ using Microsoft.Extensions.Options;
 
 using StackExchange.Redis;
 
-namespace Beatport2Rss.Common.Redis;
+namespace Beatport2Rss.Common.Cache.Redis;
 
 public static class ServiceCollectionExtensions
 {
     extension(IServiceCollection services)
     {
-        public IServiceCollection AddBeatport2RssRedis(IConfiguration configuration) =>
+        public IServiceCollection AddRedisCache(IConfiguration configuration) =>
             services
                 .ConfigureOptions(configuration)
                 .AddRedisCache()

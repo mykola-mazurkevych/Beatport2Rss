@@ -14,8 +14,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\..\common\src\Beatport2Rss.Common.Miscellaneous\Beatport2Rss.Common.Miscellaneous.csproj" />
-    <ProjectReference Include="..\..\..\common\src\Beatport2Rss.Common.Redis\Beatport2Rss.Common.Redis.csproj" />
+    <ProjectReference Include="../../../common/src/Beatport2Rss.Common.Cache.Redis/Beatport2Rss.Common.Cache.Redis.csproj" />
+    <ProjectReference Include="../../../common/src/Beatport2Rss.Common.Miscellaneous/Beatport2Rss.Common.Miscellaneous.csproj" />
   </ItemGroup>
 
 </Project>

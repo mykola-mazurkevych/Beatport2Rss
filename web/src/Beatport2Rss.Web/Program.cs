@@ -1,5 +1,5 @@
+using Beatport2Rss.Common.Cache.Redis;
 using Beatport2Rss.Common.Miscellaneous;
-using Beatport2Rss.Common.Redis;
 using Beatport2Rss.Web.Components;
 using Beatport2Rss.Web.EmailConfirmations;
 using Beatport2Rss.Web.Registration;
@@ -19,7 +19,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Logging.AddFilter("Microsoft.AspNetCore.Hosting.Diagnostics", LogLevel.Warning);
 
 builder.Configuration.AddKeyPerFile("/run/secrets", optional: true);
-builder.Services.AddBeatport2RssRedis(builder.Configuration);
+builder.Services.AddRedisCache(builder.Configuration);
 var protection = builder.Services.AddDataProtection().SetApplicationName("Beatport2Rss.Web");
 if (builder.Configuration["DataProtectionKeyPath"] is { Length: > 0 } keyPath)
 {
