@@ -91,6 +91,8 @@
   </Folder>
   <Folder Name="/web/" />
   <Folder Name="/web/src/">
+    <Project Path="web/src/Beatport2Rss.Web.Application/Beatport2Rss.Web.Application.csproj" />
+    <Project Path="web/src/Beatport2Rss.Web.Infrastructure/Beatport2Rss.Web.Infrastructure.csproj" />
     <Project Path="web/src/Beatport2Rss.Web/Beatport2Rss.Web.csproj" />
   </Folder>
   <Folder Name="/web/tests/">

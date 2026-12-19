@@ -1,3 +1,5 @@
+using Beatport2Rss.Web.Application;
+
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.Extensions.Localization;
@@ -31,8 +33,8 @@ internal static class SessionCookieEvents
             return;
         }
 
-        var client = context.HttpContext.RequestServices.GetRequiredService<SessionClient>();
-        var result = await client.GetCurrentAsync(context.Properties.Items["access_token"]!, context.HttpContext.RequestAborted);
+        var client = context.HttpContext.RequestServices.GetRequiredService<ISessionClient>();
+        var result = await client.GetCurrentAsync(SessionTicketProperties.GetAccessToken(context.Properties)!, context.HttpContext.RequestAborted);
         if (result.IsRejected)
         {
             context.RejectPrincipal();

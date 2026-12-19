@@ -11,9 +11,15 @@ COPY ["common/src/Beatport2Rss.Common.Miscellaneous/", "common/src/Beatport2Rss.
 COPY ["common/src/Beatport2Rss.Common.Options/", "common/src/Beatport2Rss.Common.Options/"]
 COPY ["common/src/Beatport2Rss.Common.Cache.Redis/", "common/src/Beatport2Rss.Common.Cache.Redis/"]
 
+COPY ["web/src/Beatport2Rss.Web.Application/Beatport2Rss.Web.Application.csproj", "web/src/Beatport2Rss.Web.Application/"]
+COPY ["web/src/Beatport2Rss.Web.Infrastructure/Beatport2Rss.Web.Infrastructure.csproj", "web/src/Beatport2Rss.Web.Infrastructure/"]
+
 RUN dotnet restore "web/src/Beatport2Rss.Web/Beatport2Rss.Web.csproj"
 
 COPY ["web/src/Beatport2Rss.Web/", "web/src/Beatport2Rss.Web/"]
+
+COPY ["web/src/Beatport2Rss.Web.Application/", "web/src/Beatport2Rss.Web.Application/"]
+COPY ["web/src/Beatport2Rss.Web.Infrastructure/", "web/src/Beatport2Rss.Web.Infrastructure/"]
 
 RUN dotnet publish "web/src/Beatport2Rss.Web/Beatport2Rss.Web.csproj" \
     --configuration Release \
