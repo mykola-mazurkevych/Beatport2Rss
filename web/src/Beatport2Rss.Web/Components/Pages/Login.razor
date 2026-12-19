@@ -1,11 +1,11 @@
 @page "/login"
 @using System.Security.Claims
-@using Beatport2Rss.Web.Sessions
+@using Beatport2Rss.Web.Application
 @using Microsoft.AspNetCore.Authentication
 @using Microsoft.AspNetCore.Authentication.Cookies
 @using Microsoft.AspNetCore.Http.HttpResults
-@inject SessionClient Client
-@inject SessionTicketStore Store
+@inject ISessionClient Client
+@inject SessionRefreshService Refresh
 @inject NavigationManager Navigation
 @inject IStringLocalizer<PublicPages> Text
 
@@ -75,7 +75,7 @@
 
         var identity = new ClaimsIdentity([new Claim(ClaimTypes.Name, email)], CookieAuthenticationDefaults.AuthenticationScheme);
         var properties = new AuthenticationProperties();
-        Store.SetTokens(properties, result.Tokens);
+        Refresh.SetTokens(properties, result.Tokens);
         await Context.SignInAsync(new ClaimsPrincipal(identity), properties);
         var destination = ReturnUrl is not null && RedirectHttpResult.IsLocalUrl(ReturnUrl)
             && ReturnUrl.StartsWith(AppRoutes.Index + "/", StringComparison.OrdinalIgnoreCase) ? ReturnUrl : AppRoutes.Index;

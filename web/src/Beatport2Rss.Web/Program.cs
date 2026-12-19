@@ -1,7 +1,8 @@
-using Beatport2Rss.Common.Cache.Redis;
 using Beatport2Rss.Common.Miscellaneous;
+using Beatport2Rss.Web.Application;
 using Beatport2Rss.Web.Components;
 using Beatport2Rss.Web.EmailConfirmations;
+using Beatport2Rss.Web.Infrastructure;
 using Beatport2Rss.Web.Registration;
 using Beatport2Rss.Web.Sessions;
 using Beatport2Rss.Web.Tags;
@@ -10,7 +11,6 @@ using Beatport2Rss.Web.UserPlans;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Localization;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -19,14 +19,9 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Logging.AddFilter("Microsoft.AspNetCore.Hosting.Diagnostics", LogLevel.Warning);
 
 builder.Configuration.AddKeyPerFile("/run/secrets", optional: true);
-builder.Services.AddRedisCache(builder.Configuration);
-var protection = builder.Services.AddDataProtection().SetApplicationName("Beatport2Rss.Web");
-if (builder.Configuration["DataProtectionKeyPath"] is { Length: > 0 } keyPath)
-{
-    protection.PersistKeysToFileSystem(new DirectoryInfo(keyPath));
-}
-
 builder.Services.AddMiscellaneous();
+builder.Services.AddSingleton<TimeProvider, SessionTimeProvider>();
+builder.Services.AddSingleton<SessionRefreshService>();
 builder.Services.AddSingleton<SessionTicketStore>();
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
@@ -67,7 +62,7 @@ if (!Uri.TryCreate(apiBaseUrl, UriKind.Absolute, out var apiAddress)
 
 var apiBaseAddress = new Uri($"{apiAddress.AbsoluteUri.TrimEnd('/')}/");
 
-AddApiClient<SessionClient>().RemoveAllLoggers();
+ConfigureApiClient(builder.Services.AddSessionInfrastructure(builder.Configuration));
 AddApiClient<EmailConfirmationClient>().RemoveAllLoggers();
 AddApiClient<UserRegistrationClient>().RemoveAllLoggers();
 AddApiClient<UserPlanClient>();
@@ -75,7 +70,10 @@ AddApiClient<TagClient>().RemoveAllLoggers();
 
 IHttpClientBuilder AddApiClient<TClient>()
     where TClient : class =>
-    builder.Services.AddHttpClient<TClient>(client =>
+    ConfigureApiClient(builder.Services.AddHttpClient<TClient>());
+
+IHttpClientBuilder ConfigureApiClient(IHttpClientBuilder clientBuilder) =>
+    clientBuilder.ConfigureHttpClient(client =>
         {
             client.BaseAddress = apiBaseAddress;
             client.Timeout = TimeSpan.FromSeconds(10);
@@ -172,7 +170,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.UseAntiforgery();
 
-app.MapPost("/logout", async (HttpContext context, IAntiforgery antiforgery, SessionClient client) =>
+app.MapPost("/logout", async (HttpContext context, IAntiforgery antiforgery, ISessionClient client) =>
 {
     if (!await antiforgery.IsRequestValidAsync(context))
     {
@@ -181,13 +179,13 @@ app.MapPost("/logout", async (HttpContext context, IAntiforgery antiforgery, Ses
 
     var authentication = await context.AuthenticateAsync();
     await context.SignOutAsync();
-    if (authentication.Properties?.Items["access_token"] is { } token)
+    if (authentication.Properties is { } properties && SessionTicketProperties.GetAccessToken(properties) is { } token)
     {
         var deletion = await client.DeleteAsync(token, CancellationToken.None);
-        if (deletion.IsRejected && authentication.Properties.Items["refresh_token"] is { } refreshToken)
+        if (deletion.IsRejected && SessionTicketProperties.GetRefreshToken(properties) is not null)
         {
             // An expired access token may need renewal for remote revocation, after local sign-out.
-            var renewal = await client.RefreshAsync(token, refreshToken, authentication.Properties.Items["rotation_id"]!, CancellationToken.None);
+            var renewal = await client.RefreshAsync(SessionTicketProperties.GetRefreshRequest(properties), CancellationToken.None);
             if (renewal.Tokens is { } tokens)
             {
                 await client.DeleteAsync(tokens.AccessToken, CancellationToken.None);

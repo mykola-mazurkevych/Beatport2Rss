@@ -2,19 +2,19 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
 
-namespace Beatport2Rss.Web.Sessions;
+using Beatport2Rss.Web.Application;
 
-internal sealed class SessionClient(HttpClient httpClient)
+namespace Beatport2Rss.Web.Infrastructure;
+
+internal sealed class SessionClient(HttpClient httpClient) : ISessionClient
 {
     public Task<SessionResult> CreateAsync(string emailAddress, string password, CancellationToken cancellationToken) =>
         SendAsync(HttpMethod.Post, "sessions", new { emailAddress, password }, null, cancellationToken);
 
     public Task<SessionResult> RefreshAsync(
-        string accessToken,
-        string refreshToken,
-        string rotationId,
+        SessionRefreshRequest request,
         CancellationToken cancellationToken) =>
-        SendAsync(HttpMethod.Put, "sessions/current", new { refreshToken, rotationId }, accessToken, cancellationToken);
+        SendAsync(HttpMethod.Put, "sessions/current", new { request.RefreshToken, request.RotationId }, request.AccessToken, cancellationToken);
 
     public Task<SessionResult> DeleteAsync(string accessToken, CancellationToken cancellationToken) =>
         SendAsync(HttpMethod.Delete, "sessions/current", null, accessToken, cancellationToken);
@@ -93,13 +93,4 @@ internal sealed class SessionClient(HttpClient httpClient)
     }
 
     private sealed record CurrentSession(bool? IsExpired);
-}
-
-internal sealed record SessionTokens(string AccessToken, string RefreshToken, int ExpiresIn);
-
-internal sealed record SessionResult(SessionTokens? Tokens, bool IsRejected = false, bool IsUnavailable = false)
-{
-    public static SessionResult Success { get; } = new(Tokens: null);
-    public static SessionResult Rejected { get; } = new(null, IsRejected: true);
-    public static SessionResult Unavailable { get; } = new(null, IsUnavailable: true);
 }

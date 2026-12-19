@@ -6,6 +6,9 @@
 
   <ItemGroup>
     <None Update="Components/Pages/Register.razor.css;Components/Pages/Login.razor.css" CssScope="account-form" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="Beatport2Rss.Web.UnitTests" />
   </ItemGroup>
 
@@ -14,8 +17,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../../../common/src/Beatport2Rss.Common.Cache.Redis/Beatport2Rss.Common.Cache.Redis.csproj" />
     <ProjectReference Include="../../../common/src/Beatport2Rss.Common.Miscellaneous/Beatport2Rss.Common.Miscellaneous.csproj" />
+    <ProjectReference Include="../Beatport2Rss.Web.Application/Beatport2Rss.Web.Application.csproj" />
+    <ProjectReference Include="../Beatport2Rss.Web.Infrastructure/Beatport2Rss.Web.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

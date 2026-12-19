@@ -115,6 +115,11 @@ The application and migrator images run as the non-root .NET `app` user. The int
 
 ## Web sessions
 
+The Web host owns cookies, routes, and the ASP.NET Core ticket-store adapter.
+Web.Application coordinates ticket refresh and removal through interfaces implemented
+by Web.Infrastructure, which owns protected Redis tickets, the session HTTP client,
+and the in-process lock. Both libraries ship with the single Web host.
+
 See [ADR 0003](docs/adr/0003-refresh-token-rotation.md) for refresh-token
 rotation, retry behavior, and Web session coordination.
 
