@@ -43,15 +43,10 @@ public sealed class SendEmailConfirmationCommandTests
         var clock = new Mock<IClock>(MockBehavior.Strict);
         clock.SetupGet(value => value.UtcNow).Returns(now);
         var handlers = new List<CapturingHandler>();
-        var configuration = new ConfigurationBuilder()
-            .AddJsonFile("appsettings.json")
+        var configuration = ApiTestConfiguration.CreateBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
-                ["ConnectionStrings:ApiDbContext"] = "Host=localhost;Database=test",
-                ["RabbitMQOptions:HostName"] = "localhost",
-                ["JwtOptions:Issuer"] = "test",
                 ["RefreshTokenOptions:RotationKey"] = "test",
-                ["ResendOptions:ApiToken"] = "test-token",
             })
             .Build();
         var services = new ServiceCollection();
