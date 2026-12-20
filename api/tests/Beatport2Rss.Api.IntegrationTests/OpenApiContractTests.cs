@@ -7,6 +7,7 @@ using Beatport2Rss.Api.Application.Dtos.UserPlans;
 using Beatport2Rss.Api.Application.Querying.Paging;
 using Beatport2Rss.Api.Application.UseCases.Sessions.Queries;
 using Beatport2Rss.Api.Application.UseCases.Subscriptions.Commands;
+using Beatport2Rss.Api.Application.UseCases.Subscriptions.Queries;
 using Beatport2Rss.Api.Application.UseCases.UserPlans.Queries;
 using Beatport2Rss.Api.Domain.Sessions;
 using Beatport2Rss.Api.Domain.UserPlans;
@@ -22,6 +23,7 @@ using Beatport2Rss.Api.Endpoints.Tags;
 using Beatport2Rss.Api.Endpoints.UserPlans;
 using Beatport2Rss.Api.Endpoints.Users;
 using Beatport2Rss.Api.Infrastructure.Extensions;
+using Beatport2Rss.Common.Domain.Beatport;
 using Beatport2Rss.Common.Domain.Common;
 using Beatport2Rss.Common.Domain.Feeds;
 using Beatport2Rss.Common.Domain.Subscriptions;
@@ -98,6 +100,11 @@ public sealed class OpenApiContractTests
         Assert.NotNull(subscription);
         Assert.Equal("example", feedSubscription.SubscriptionSlug.Value);
         Assert.Equal(123, subscription.BeatportId.Value);
+
+        var hit = new SubscriptionSearchHit("Beatport artist", SubscriptionType.Artist, BeatportId.Create(123));
+        var json = JsonSerializer.SerializeToElement(hit, options);
+        Assert.Equal("Beatport artist", json.GetProperty("displayName").GetString());
+        Assert.Equal(subscription, json.Deserialize<RequestSubscriptionRequest>(options));
     }
 
     [Theory]
@@ -308,7 +315,13 @@ public sealed class OpenApiContractTests
                 .TryGetProperty("Last-Modified", out _));
         }
 
-        foreach (var path in new[] { "/feeds", "/tags", "/subscriptions", "/user-plans" })
+        var subscriptionResponses = paths.GetProperty("/subscriptions").GetProperty("get").GetProperty("responses");
+        Assert.True(subscriptionResponses.TryGetProperty("502", out _));
+        var subscriptionHeaders = subscriptionResponses.GetProperty("200").GetProperty("headers");
+        Assert.True(subscriptionHeaders.TryGetProperty("X-Page-Next", out _));
+        Assert.Single(subscriptionHeaders.EnumerateObject());
+
+        foreach (var path in new[] { "/feeds", "/tags", "/user-plans" })
         {
             var headers = paths.GetProperty(path).GetProperty("get").GetProperty("responses")
                 .GetProperty("200").GetProperty("headers");

@@ -20,6 +20,12 @@ internal static class ResponseHeadersOperationTransformer
         return Task.CompletedTask;
     }
 
+    public static Task NextPage(OpenApiOperation operation, OpenApiOperationTransformerContext context, CancellationToken cancellationToken)
+    {
+        GetHeaders(operation, "200")[ResponseHeaderNames.PageNext] = Header("Cursor for the next page, when available.", JsonSchemaType.String);
+        return Task.CompletedTask;
+    }
+
     public static Task CreatedLocation(OpenApiOperation operation, OpenApiOperationTransformerContext context, CancellationToken cancellationToken) =>
         AddLocation(operation, "201");
 

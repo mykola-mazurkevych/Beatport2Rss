@@ -58,6 +58,8 @@ The API and workers use PostgreSQL for persistence and RabbitMQ for asynchronous
 
 An API user belongs to a user plan and owns feeds, tags, sessions, and email confirmations. A feed references subscriptions through feed-subscription relationships. Subscriptions represent followed Beatport artists or labels and can be associated with tags. Subscription requests are processed by Collector, which publishes an event consumed by API and Builder.
 
+Authenticated `GET /subscriptions?search=...` searches the Beatport catalog. The optional `type` filter accepts `artist` or `label`. Results contain `displayName`, `type`, and `beatportId`. Pass `type` and `beatportId` to `POST /subscriptions` to request a subscription. Search returns up to 20 results per page. With both types enabled, each type receives up to 10 places and the other type can fill unused places. If present, pass `X-Page-Next` as the `next` query parameter with the same search and type. Empty results return an empty array, invalid search input or cursors return 400, and Beatport failures return 502.
+
 When applying the user-plan schema change, the migration inserts both built-in plans using the stable IDs in `UserPlanIds`, then assigns every existing user the Demo plan before making `Users.UserPlanId` required. Preserve all existing user data. The application seeder runs after migrations and idempotently ensures both plans exist.
 
 Query repositories expose read models through application interfaces. The current PostgreSQL implementation maps those models to versioned SQL views, such as `api.vwUserPlans`. See [ADR 0004](docs/adr/0004-versioned-sql-views-for-read-models.md) for the CQRS separation and migration strategy.

@@ -8,6 +8,7 @@ using System.Text.Json.Serialization;
 
 using Beatport2Rss.Common.Beatport.Interfaces;
 using Beatport2Rss.Common.Beatport.Models;
+using Beatport2Rss.Common.Domain.Subscriptions;
 using Beatport2Rss.Common.FluentResults.Extensions;
 
 using FluentResults;
@@ -91,6 +92,57 @@ internal sealed class BeatportV4Client(
         return ids.AsReadOnly();
     }
 
+    public async Task<Result<IReadOnlyList<BeatportSearchHit>>> SearchAsync(
+        SubscriptionType type,
+        string search,
+        int page,
+        int pageSize,
+        CancellationToken cancellationToken)
+    {
+        var segment = type switch
+        {
+            SubscriptionType.Artist => "artists",
+            SubscriptionType.Label => "labels",
+            _ => throw new ArgumentOutOfRangeException(nameof(type)),
+        };
+
+        try
+        {
+            var path = FormattableString.Invariant(
+                $"search/?q={Uri.EscapeDataString(search)}&type={segment}&page={page}&per_page={pageSize}");
+            var requestResult = await InitializeHttpRequestMessageAsync(path, cancellationToken);
+            if (requestResult.IsFailed)
+            {
+                return Result.Fail(requestResult);
+            }
+
+            using var request = requestResult.Value;
+            using var response = await httpClient.SendAsync(request, cancellationToken);
+            var result = await HandleResponseAsync<BeatportSearchResponse>(response, cancellationToken);
+            if (result.IsFailed)
+            {
+                return Result.Fail(result);
+            }
+
+            var hits = type == SubscriptionType.Artist ? result.Value?.Artists : result.Value?.Labels;
+            if (hits is null || hits.Length > pageSize ||
+                hits.Any(hit => hit is null || hit.Id <= 0 || string.IsNullOrWhiteSpace(hit.Name)))
+            {
+                return Result.Fail("Invalid Beatport search response.");
+            }
+
+            return Result.Ok<IReadOnlyList<BeatportSearchHit>>(hits);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            return Result.Fail("Beatport search timed out.");
+        }
+        catch (Exception exception) when (exception is HttpRequestException or JsonException)
+        {
+            return Result.Fail("Beatport search response could not be read.");
+        }
+    }
+
     private static string GetSegment<TBeatportDto>() =>
         typeof(TBeatportDto).Name switch
         {
@@ -167,6 +219,10 @@ internal sealed class BeatportV4Client(
 
         return errorMessage;
     }
+
+    private sealed record BeatportSearchResponse(
+        [property: JsonPropertyName("artists")] BeatportSearchHit[]? Artists,
+        [property: JsonPropertyName("labels")] BeatportSearchHit[]? Labels);
 
     private sealed record BeatportDetailedResponse(
         [property: JsonPropertyName("detail")] string? Detail);

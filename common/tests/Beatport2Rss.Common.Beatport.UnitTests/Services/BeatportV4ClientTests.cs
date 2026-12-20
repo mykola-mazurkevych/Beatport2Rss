@@ -4,6 +4,7 @@ using System.Text.Json;
 
 using Beatport2Rss.Common.Beatport.Interfaces;
 using Beatport2Rss.Common.Beatport.Models;
+using Beatport2Rss.Common.Domain.Subscriptions;
 using Beatport2Rss.Common.FluentResults.Errors;
 
 using FluentResults;
@@ -224,6 +225,33 @@ public sealed class BeatportV4ClientTests
                 new Uri("https://example.com/v4/labels/?name=A%26B&page=2"),
             },
             requestUris);
+    }
+
+    [Theory]
+    [InlineData(SubscriptionType.Artist, "artists")]
+    [InlineData(SubscriptionType.Label, "labels")]
+    public async Task SearchAsync_RequestsTheTypedPageAndReadsTheDisplayName(
+        SubscriptionType type,
+        string segment)
+    {
+        using var handler = new StubHttpMessageHandler((request, _) =>
+        {
+            var expectedUri = new Uri($"https://example.com/v4/search/?q=A%26B&type={segment}&page=2&per_page=25");
+            Assert.Equal(expectedUri, request.RequestUri);
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = JsonContent.Create(new Dictionary<string, object>
+                {
+                    [segment] = new[] { new { id = 42, name = "A&B" } },
+                }),
+            });
+        });
+        var tokenProvider = new StubTokenProvider(_ => Task.FromResult(Result.Ok("token")));
+        await using var provider = CreateProvider(tokenProvider, handler);
+        var result = await provider.GetRequiredService<IBeatportClient>()
+            .SearchAsync(type, "A&B", 2, 25, TestContext.Current.CancellationToken);
+
+        Assert.Equal(new BeatportSearchHit(42, "A&B"), Assert.Single(result.Value));
     }
 
     private static ServiceProvider CreateProvider(IBeatportTokenProvider tokenProvider, HttpMessageHandler handler)

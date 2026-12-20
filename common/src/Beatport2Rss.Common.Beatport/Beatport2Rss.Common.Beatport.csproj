@@ -6,6 +6,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\Beatport2Rss.Common.Domain\Beatport2Rss.Common.Domain.csproj" />
     <ProjectReference Include="..\Beatport2Rss.Common.FluentResults\Beatport2Rss.Common.FluentResults.csproj" />
   </ItemGroup>
 
