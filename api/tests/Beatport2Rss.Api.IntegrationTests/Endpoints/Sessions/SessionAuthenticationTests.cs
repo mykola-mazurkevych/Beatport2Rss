@@ -172,18 +172,13 @@ public sealed class SessionAuthenticationTests
 
     private static ServiceCollection CreateServices(string? rotationKey = null)
     {
-        var configuration = new ConfigurationBuilder()
-            .AddJsonFile("appsettings.json")
+        var configuration = ApiTestConfiguration.CreateBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
-                ["ConnectionStrings:ApiDbContext"] = "Host=localhost;Database=test",
-                ["RabbitMQOptions:HostName"] = "localhost",
-                ["ResendOptions:ApiToken"] = "test",
                 ["EmailConfirmationOptions:IsEnabled"] = "false",
                 ["RefreshTokenOptions:RotationKey"] = rotationKey ?? Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)),
                 ["RefreshTokenOptions:ExpiresIn"] = "3600",
                 ["JwtOptions:Audience"] = "test",
-                ["JwtOptions:Issuer"] = "test",
                 ["JwtOptions:SigningKey"] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)),
                 ["JwtOptions:ExpiresIn"] = "600",
             })

@@ -89,6 +89,8 @@ Builder stores the generated XML. The API retrieves it over gRPC when serving th
 
 ## Email confirmation
 
+API Application uses the contracts in `Common.Email` and owns the embedded confirmation templates. API Infrastructure registers the delivery provider from `Common.Email.Resend`.
+
 For delivery settings and log redaction, see [Email delivery](docs/operations.md#email-delivery).
 
 The current API and web behavior is:

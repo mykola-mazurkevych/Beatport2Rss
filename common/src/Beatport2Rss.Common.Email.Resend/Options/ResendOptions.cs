@@ -1,6 +1,6 @@
 using Beatport2Rss.Common.Options.Interfaces;
 
-namespace Beatport2Rss.Common.Email.Options;
+namespace Beatport2Rss.Common.Email.Resend.Options;
 
 internal sealed record ResendOptions :
     IBeatport2RssOptions<ResendOptions>
