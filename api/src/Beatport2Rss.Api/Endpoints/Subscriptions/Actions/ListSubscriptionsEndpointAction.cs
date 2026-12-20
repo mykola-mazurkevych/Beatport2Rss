@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Security.Cryptography;
 
 using Beatport2Rss.Api.Application.UseCases.Subscriptions.Queries;
@@ -16,16 +17,35 @@ namespace Beatport2Rss.Api.Endpoints.Subscriptions.Actions;
 internal static class ListSubscriptionsEndpointAction
 {
     private static readonly string[] InvalidCursorMessages = ["Use a cursor returned by the subscriptions endpoint."];
+    private static readonly string[] InvalidTypeMessages = ["Use artist or label."];
 
     public static async Task<IResult> ExecuteAsync(
         [FromQuery] string search,
-        [FromQuery] SubscriptionType? type,
+        [FromQuery] [Description("Optional filter: artist or label, case-insensitive.")] string? type,
         [FromQuery] string? next,
         [FromServices] IMediator mediator,
         [FromServices] IDataProtectionProvider protectionProvider,
         HttpContext context,
         CancellationToken cancellationToken)
     {
+        SubscriptionType? subscriptionType;
+        switch (type)
+        {
+            case null:
+                subscriptionType = null;
+                break;
+            case string name when name.Equals(nameof(SubscriptionType.Artist), StringComparison.OrdinalIgnoreCase):
+                subscriptionType = SubscriptionType.Artist;
+                break;
+            case string name when name.Equals(nameof(SubscriptionType.Label), StringComparison.OrdinalIgnoreCase):
+                subscriptionType = SubscriptionType.Label;
+                break;
+            default:
+                return new ValidationError("Invalid subscription type.")
+                    .WithMetadata("type", InvalidTypeMessages)
+                    .ToProblemDetails(context);
+        }
+
         var protector = protectionProvider.CreateProtector("SubscriptionSearchCursor");
         string? cursor;
         try
@@ -42,7 +62,7 @@ internal static class ListSubscriptionsEndpointAction
         var query = new ListSubscriptionsQuery(
             context.User.Id,
             search,
-            type,
+            subscriptionType,
             cursor);
         var result = await mediator.Send(query, cancellationToken);
         return result.ToAspNetCoreResult(

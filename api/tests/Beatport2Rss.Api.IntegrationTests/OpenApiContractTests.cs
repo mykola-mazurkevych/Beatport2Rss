@@ -201,21 +201,36 @@ public sealed class OpenApiContractTests
         using var client = CreateClient(app);
         var cancellationToken = TestContext.Current.CancellationToken;
 
-        using var first = await client.GetAsync(new Uri("/subscriptions?search=techno", UriKind.Relative), cancellationToken);
+        using var first = await client.GetAsync(new Uri("/subscriptions?search=techno&type=ARTIST", UriKind.Relative), cancellationToken);
         first.EnsureSuccessStatusCode();
         var cursor = Assert.Single(first.Headers.GetValues("X-Page-Next"));
         Assert.NotEqual(applicationCursor, cursor);
 
-        using var valid = await client.GetAsync(new Uri($"/subscriptions?search=techno&next={Uri.EscapeDataString(cursor)}", UriKind.Relative), cancellationToken);
+        using var valid = await client.GetAsync(new Uri($"/subscriptions?search=techno&type=artist&next={Uri.EscapeDataString(cursor)}", UriKind.Relative), cancellationToken);
         valid.EnsureSuccessStatusCode();
         using var invalid = await client.GetAsync(new Uri("/subscriptions?search=techno&next=application-cursor", UriKind.Relative), cancellationToken);
         Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
         mediator.Verify(
             value => value.Send(
-                It.Is<ListSubscriptionsQuery>(query => query.Next == applicationCursor),
+                It.Is<ListSubscriptionsQuery>(query => query.Next == applicationCursor && query.Type == SubscriptionType.Artist),
                 It.IsAny<CancellationToken>()),
             Times.Once);
         mediator.Verify(value => value.Send(It.IsAny<ListSubscriptionsQuery>(), It.IsAny<CancellationToken>()), Times.Exactly(2));
+    }
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("1")]
+    [InlineData("unknown")]
+    public async Task SubscriptionSearch_InvalidType_ReturnsBadRequest(string type)
+    {
+        await using var app = await StartAppAsync();
+        using var client = CreateClient(app);
+        using var response = await client.GetAsync(
+            new Uri($"/subscriptions?search=techno&type={type}", UriKind.Relative),
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
     [Fact]

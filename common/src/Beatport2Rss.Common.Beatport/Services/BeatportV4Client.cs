@@ -99,17 +99,17 @@ internal sealed class BeatportV4Client(
         int pageSize,
         CancellationToken cancellationToken)
     {
-        var segment = type switch
+        (string Segment, Func<BeatportSearchResponse, BeatportSearchHit[]?> SelectHits) target = type switch
         {
-            SubscriptionType.Artist => "artists",
-            SubscriptionType.Label => "labels",
+            SubscriptionType.Artist => ("artists", static response => response.Artists),
+            SubscriptionType.Label => ("labels", static response => response.Labels),
             _ => throw new ArgumentOutOfRangeException(nameof(type)),
         };
 
         try
         {
             var path = FormattableString.Invariant(
-                $"search/?q={Uri.EscapeDataString(search)}&type={segment}&page={page}&per_page={pageSize}");
+                $"search/?q={Uri.EscapeDataString(search)}&type={target.Segment}&page={page}&per_page={pageSize}");
             var requestResult = await InitializeHttpRequestMessageAsync(path, cancellationToken);
             if (requestResult.IsFailed)
             {
@@ -133,7 +133,7 @@ internal sealed class BeatportV4Client(
                 return Result.Fail(result);
             }
 
-            var hits = type == SubscriptionType.Artist ? result.Value?.Artists : result.Value?.Labels;
+            var hits = result.Value is { } searchResponse ? target.SelectHits(searchResponse) : null;
             var hasNext = !string.IsNullOrEmpty(result.Value?.Next);
             if (hits is null || hits.Length > pageSize || (hasNext && hits.Length != pageSize) ||
                 hits.Any(hit => hit is null || hit.Id <= 0 || string.IsNullOrWhiteSpace(hit.Name)))
