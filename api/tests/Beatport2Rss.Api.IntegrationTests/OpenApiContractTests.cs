@@ -31,6 +31,7 @@ using FluentResults;
 using Mediator;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
@@ -190,6 +191,34 @@ public sealed class OpenApiContractTests
     }
 
     [Fact]
+    public async Task SubscriptionSearch_ProtectsAndValidatesTheCursor()
+    {
+        const string applicationCursor = "application-cursor";
+        await using var app = await StartAppAsync();
+        var mediator = Mock.Get(app.Services.GetRequiredService<IMediator>());
+        mediator.Setup(value => value.Send(It.IsAny<ListSubscriptionsQuery>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Ok(new SubscriptionSearchPage([], applicationCursor)));
+        using var client = CreateClient(app);
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        using var first = await client.GetAsync(new Uri("/subscriptions?search=techno", UriKind.Relative), cancellationToken);
+        first.EnsureSuccessStatusCode();
+        var cursor = Assert.Single(first.Headers.GetValues("X-Page-Next"));
+        Assert.NotEqual(applicationCursor, cursor);
+
+        using var valid = await client.GetAsync(new Uri($"/subscriptions?search=techno&next={Uri.EscapeDataString(cursor)}", UriKind.Relative), cancellationToken);
+        valid.EnsureSuccessStatusCode();
+        using var invalid = await client.GetAsync(new Uri("/subscriptions?search=techno&next=application-cursor", UriKind.Relative), cancellationToken);
+        Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
+        mediator.Verify(
+            value => value.Send(
+                It.Is<ListSubscriptionsQuery>(query => query.Next == applicationCursor),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+        mediator.Verify(value => value.Send(It.IsAny<ListSubscriptionsQuery>(), It.IsAny<CancellationToken>()), Times.Exactly(2));
+    }
+
+    [Fact]
     public async Task OpenApi_DescribesAuthorizationResponsesAndRssHeaders()
     {
         await using var app = await StartAppAsync();
@@ -317,6 +346,7 @@ public sealed class OpenApiContractTests
 
         var subscriptionResponses = paths.GetProperty("/subscriptions").GetProperty("get").GetProperty("responses");
         Assert.True(subscriptionResponses.TryGetProperty("502", out _));
+        Assert.Contains("empty", subscriptionResponses.GetProperty("400").GetProperty("description").GetString(), StringComparison.Ordinal);
         var subscriptionHeaders = subscriptionResponses.GetProperty("200").GetProperty("headers");
         Assert.True(subscriptionHeaders.TryGetProperty("X-Page-Next", out _));
         Assert.Single(subscriptionHeaders.EnumerateObject());
@@ -363,7 +393,9 @@ public sealed class OpenApiContractTests
         builder.Services.ConfigureHttpJsonOptions(JsonOptionsConfiguration.Configure);
         builder.Services.AddAuthorization();
         builder.Services.AddAuthentication();
-        var principal = new ClaimsPrincipal(new ClaimsIdentity("Bearer"));
+        builder.Services.AddSingleton<IDataProtectionProvider, EphemeralDataProtectionProvider>();
+        var identity = new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString())], "Bearer");
+        var principal = new ClaimsPrincipal(identity);
         var schemes = new Mock<IAuthenticationSchemeProvider>();
         schemes.Setup(value => value.GetAllSchemesAsync()).ReturnsAsync(
             [new AuthenticationScheme("Bearer", null, typeof(IAuthenticationHandler))]);

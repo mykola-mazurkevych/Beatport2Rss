@@ -15,14 +15,14 @@ internal static class ResponseHeadersOperationTransformer
         headers[ResponseHeaderNames.PageTotalCount] = Header("Total number of pages.", JsonSchemaType.Integer);
         headers[ResponseHeaderNames.PageItemsCount] = Header("Number of items in this page.", JsonSchemaType.Integer);
         headers[ResponseHeaderNames.PageTotalItemsCount] = Header("Total number of items.", JsonSchemaType.Integer);
-        headers[ResponseHeaderNames.PageNext] = Header("Cursor for the next page, when available.", JsonSchemaType.String);
+        AddNextPageHeader(headers);
         headers[ResponseHeaderNames.PagePrevious] = Header("Cursor for the previous page, when available.", JsonSchemaType.String);
         return Task.CompletedTask;
     }
 
     public static Task NextPage(OpenApiOperation operation, OpenApiOperationTransformerContext context, CancellationToken cancellationToken)
     {
-        GetHeaders(operation, "200")[ResponseHeaderNames.PageNext] = Header("Cursor for the next page, when available.", JsonSchemaType.String);
+        AddNextPageHeader(GetHeaders(operation, "200"));
         return Task.CompletedTask;
     }
 
@@ -31,6 +31,9 @@ internal static class ResponseHeadersOperationTransformer
 
     public static Task RedirectLocation(OpenApiOperation operation, OpenApiOperationTransformerContext context, CancellationToken cancellationToken) =>
         AddLocation(operation, "302");
+
+    private static void AddNextPageHeader(IDictionary<string, IOpenApiHeader> headers) =>
+        headers[ResponseHeaderNames.PageNext] = Header("Cursor for the next page, when available.", JsonSchemaType.String);
 
     private static Task AddLocation(OpenApiOperation operation, string statusCode)
     {
