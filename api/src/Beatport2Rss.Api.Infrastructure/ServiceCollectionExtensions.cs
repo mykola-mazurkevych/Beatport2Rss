@@ -60,16 +60,16 @@ public static class ServiceCollectionExtensions
                 .ConfigureHttpJsonOptions(static options => options.SerializerOptions.Configure())
                 .ConfigureOptions(configuration)
                 .AddBeatportServices(configuration)
-                .AddResendEmail(configuration)
                 .AddHealthServices()
                 .AddHttpClient()
-                .AddRssFeedDocumentClient(configuration)
                 .AddJwtAuthentication(configuration.GetRequiredSection(nameof(JwtOptions)).Get<JwtOptions>()!)
                 .AddMiscellaneous()
-                .AddServices()
                 .AddPaging()
-                .AddSearch()
                 .AddPersistence(configuration)
+                .AddResendEmail(configuration)
+                .AddRssFeedDocumentClient(configuration)
+                .AddSearch()
+                .AddServices()
                 .AddWolverine<ApiDbContext, ApiApplication>(
                     configuration,
                     configurePublisher: options => options
