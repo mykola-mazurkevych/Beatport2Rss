@@ -86,7 +86,7 @@ public sealed partial class Tags
         {
             if (!load.IsCancellationRequested)
             {
-                _loadError = "TagSessionError";
+                _loadError = "SessionUnavailable";
             }
         }
         catch (Exception ex) when (ex is HttpRequestException or JsonException or OperationCanceledException
@@ -176,7 +176,7 @@ public sealed partial class Tags
                     TagMutationResult.InvalidName => "TagInvalidName",
                     TagMutationResult.Conflict => "TagConflict",
                     TagMutationResult.Missing => "TagMissing",
-                    TagMutationResult.SessionUnavailable => "TagSessionError",
+                    TagMutationResult.SessionUnavailable => "SessionUnavailable",
                     TagMutationResult.Forbidden => "TagForbidden",
                     _ => "TagSaveError",
                 };

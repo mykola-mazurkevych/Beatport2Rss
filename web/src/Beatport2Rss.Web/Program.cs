@@ -2,6 +2,7 @@ using Beatport2Rss.Common.Miscellaneous;
 using Beatport2Rss.Web.Application;
 using Beatport2Rss.Web.Components;
 using Beatport2Rss.Web.EmailConfirmations;
+using Beatport2Rss.Web.Feeds;
 using Beatport2Rss.Web.Infrastructure;
 using Beatport2Rss.Web.Registration;
 using Beatport2Rss.Web.Sessions;
@@ -67,6 +68,19 @@ AddApiClient<EmailConfirmationClient>().RemoveAllLoggers();
 AddApiClient<UserRegistrationClient>().RemoveAllLoggers();
 AddApiClient<UserPlanClient>();
 AddApiClient<TagClient>().RemoveAllLoggers();
+AddApiClient<FeedClient>().RemoveAllLoggers();
+
+var publicRssBaseUrl = builder.Configuration["PublicRssBaseUrl"] ?? apiBaseAddress.AbsoluteUri;
+if (!Uri.TryCreate(publicRssBaseUrl, UriKind.Absolute, out var rssAddress)
+    || rssAddress.Scheme is not ("http" or "https")
+    || rssAddress.UserInfo.Length != 0
+    || rssAddress.Query.Length != 0
+    || rssAddress.Fragment.Length != 0)
+{
+    throw new InvalidOperationException("PublicRssBaseUrl must be an absolute HTTP or HTTPS base URL without credentials, a query, or a fragment.");
+}
+
+builder.Services.AddSingleton(new PublicFeedAddress(new Uri($"{rssAddress.AbsoluteUri.TrimEnd('/')}/")));
 
 IHttpClientBuilder AddApiClient<TClient>()
     where TClient : class =>

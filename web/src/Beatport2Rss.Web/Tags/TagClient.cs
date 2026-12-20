@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Headers;
 using System.Security.Claims;
 using System.Text.Json;
 
@@ -103,14 +102,7 @@ internal sealed class TagClient(HttpClient httpClient, SessionTicketStore sessio
 
     private async Task<HttpResponseMessage> SendAsync(ClaimsPrincipal user, HttpRequestMessage request, CancellationToken cancellationToken)
     {
-        var accessToken = await sessions.GetAccessTokenAsync(user, cancellationToken);
-        if (string.IsNullOrEmpty(accessToken))
-        {
-            throw new HttpRequestException("The web session is unavailable.", null, HttpStatusCode.Unauthorized);
-        }
-
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
-        request.Headers.Add("Api-Version", "1.0");
+        await SessionApiRequest.AuthorizeAsync(sessions, user, request, cancellationToken);
         return await httpClient.SendAsync(request, cancellationToken);
     }
 }

@@ -24,7 +24,8 @@
 </div>
 
 @code {
-    private bool IsFeedPage => IsCurrentPage(AppRoutes.MyFeeds) || IsCurrentPage(AppRoutes.PublicFeeds);
+    private bool IsFeedPage => IsCurrentPage(AppRoutes.MyFeeds) || IsCurrentPage(AppRoutes.PublicFeeds)
+        || AppRoutes.CurrentPath(Navigation).StartsWith(AppRoutes.FeedManagement, StringComparison.OrdinalIgnoreCase);
 
     private bool IsCurrentPage(string path) =>
         string.Equals(AppRoutes.CurrentPath(Navigation), path, StringComparison.OrdinalIgnoreCase);

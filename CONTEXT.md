@@ -113,6 +113,8 @@ Compose defines the application health checks; images run without Compose do not
 
 The application and migrator images run as the non-root .NET `app` user. The interceptor still launches Chromium with its sandbox disabled.
 
+Feed management uses the existing feed update endpoint and asks whether to keep the current RSS URL or regenerate the slug.
+
 ## Web sessions
 
 The Web host owns cookies, routes, and the ASP.NET Core ticket-store adapter.
@@ -126,7 +128,7 @@ rotation, retry behavior, and Web session coordination.
 
 Serve Web over HTTPS for the Secure, HttpOnly browser-session cookie. Sign in at `/login` to access `/app`. Web stores protected authentication tickets and API tokens in Redis. Compose persists the Data Protection key ring in the `web-keys` volume mounted at `/keys`. Restrict access to this volume and use encrypted storage in production. Losing the keys invalidates existing tickets.
 
-Run one Web instance at a time. Each request checks whether the access token needs renewal. Web serializes refreshes locally and re-reads the ticket before rotating tokens. Multiple instances require distributed coordination ([#155](https://github.com/mykola-mazurkevych/Beatport2Rss/issues/155)). Logout removes the local ticket and requests revocation of the current API session. The interactive Tags page resolves the current ticket server-side for each API operation so it can use the latest access token and detect a removed ticket.
+Run one Web instance at a time. Each request checks whether the access token needs renewal. Web serializes refreshes locally and re-reads the ticket before rotating tokens. Multiple instances require distributed coordination ([#155](https://github.com/mykola-mazurkevych/Beatport2Rss/issues/155)). Logout removes the local ticket and requests revocation of the current API session. The interactive Tags and feed management pages resolve the current ticket server-side for each API operation so they can use the latest access token and detect a removed ticket.
 
 ## Redis integration
 

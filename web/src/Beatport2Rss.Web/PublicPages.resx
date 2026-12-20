@@ -126,7 +126,7 @@
   <data name="TagNoMatches" xml:space="preserve"><value>No tags match your search.</value></data>
   <data name="TagPrevious" xml:space="preserve"><value>Previous</value></data>
   <data name="TagNext" xml:space="preserve"><value>Next</value></data>
-  <data name="TagSessionError" xml:space="preserve"><value>Your session is unavailable. Reload the page to reconnect or sign in.</value></data>
+  <data name="SessionUnavailable" xml:space="preserve"><value>Your session is unavailable. Reload the page to reconnect or sign in.</value></data>
   <data name="TagSavedReloadError" xml:space="preserve"><value>Your change was saved, but the list could not be refreshed.</value></data>
   <data name="TagLoadError" xml:space="preserve"><value>Could not load tags.</value></data>
   <data name="TagInvalidName" xml:space="preserve"><value>Enter a valid tag name.</value></data>
@@ -134,4 +134,23 @@
   <data name="TagMissing" xml:space="preserve"><value>This tag is no longer available. Reload the list and try again.</value></data>
   <data name="TagForbidden" xml:space="preserve"><value>Your account cannot make this change.</value></data>
   <data name="TagSaveError" xml:space="preserve"><value>Could not complete the change. Check the tag list before trying again.</value></data>
+  <data name="FeedName" xml:space="preserve"><value>Feed name</value></data>
+  <data name="FeedCreate" xml:space="preserve"><value>Create feed</value></data>
+  <data name="FeedEmpty" xml:space="preserve"><value>You have no feeds yet. Create a feed to get started.</value></data>
+  <data name="FeedLoading" xml:space="preserve"><value>Loading feeds…</value></data>
+  <data name="FeedRssUrl" xml:space="preserve"><value>RSS URL</value></data>
+  <data name="FeedCopy" xml:space="preserve"><value>Copy RSS URL</value></data>
+  <data name="FeedCopied" xml:space="preserve"><value>RSS URL copied.</value></data>
+  <data name="FeedCopyFailed" xml:space="preserve"><value>Could not copy the RSS URL. You can select and copy it manually.</value></data>
+  <data name="FeedRename" xml:space="preserve"><value>Rename feed</value></data>
+  <data name="FeedDelete" xml:space="preserve"><value>Delete feed</value></data>
+  <data name="FeedDeletePrompt" xml:space="preserve"><value>Delete “{0}”?</value></data>
+  <data name="FeedInvalidName" xml:space="preserve"><value>Enter a valid feed name.</value></data>
+  <data name="FeedDuplicate" xml:space="preserve"><value>You already have a feed with that name.</value></data>
+  <data name="FeedMissing" xml:space="preserve"><value>This feed is unavailable.</value></data>
+  <data name="FeedCreateForbidden" xml:space="preserve"><value>Your account cannot create another feed.</value></data>
+  <data name="FeedError" xml:space="preserve"><value>The feed operation failed. Try again.</value></data>
+  <data name="FeedSlugPrompt" xml:space="preserve"><value>Regenerating the slug changes the RSS URL. You may need to update it in your feed reader.</value></data>
+  <data name="FeedKeepSlug" xml:space="preserve"><value>Keep current RSS URL</value></data>
+  <data name="FeedRegenerateSlug" xml:space="preserve"><value>Regenerate slug</value></data>
 </root>
