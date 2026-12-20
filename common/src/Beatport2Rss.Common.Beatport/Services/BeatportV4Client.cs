@@ -92,7 +92,7 @@ internal sealed class BeatportV4Client(
         return ids.AsReadOnly();
     }
 
-    public async Task<Result<IReadOnlyList<BeatportSearchHit>>> SearchAsync(
+    public async Task<Result<BeatportSearchPage>> SearchAsync(
         SubscriptionType type,
         string search,
         int page,
@@ -118,20 +118,30 @@ internal sealed class BeatportV4Client(
 
             using var request = requestResult.Value;
             using var response = await httpClient.SendAsync(request, cancellationToken);
-            var result = await HandleResponseAsync<BeatportSearchResponse>(response, cancellationToken);
+            Result<BeatportSearchResponse?> result;
+            try
+            {
+                result = await HandleResponseAsync<BeatportSearchResponse>(response, cancellationToken);
+            }
+            catch (InvalidOperationException)
+            {
+                return Result.Fail("Beatport search response could not be decoded.");
+            }
+
             if (result.IsFailed)
             {
                 return Result.Fail(result);
             }
 
             var hits = type == SubscriptionType.Artist ? result.Value?.Artists : result.Value?.Labels;
-            if (hits is null || hits.Length > pageSize ||
+            var hasNext = !string.IsNullOrEmpty(result.Value?.Next);
+            if (hits is null || hits.Length > pageSize || (hasNext && hits.Length != pageSize) ||
                 hits.Any(hit => hit is null || hit.Id <= 0 || string.IsNullOrWhiteSpace(hit.Name)))
             {
                 return Result.Fail("Invalid Beatport search response.");
             }
 
-            return Result.Ok<IReadOnlyList<BeatportSearchHit>>(hits);
+            return new BeatportSearchPage(hits, hasNext);
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
@@ -222,7 +232,8 @@ internal sealed class BeatportV4Client(
 
     private sealed record BeatportSearchResponse(
         [property: JsonPropertyName("artists")] BeatportSearchHit[]? Artists,
-        [property: JsonPropertyName("labels")] BeatportSearchHit[]? Labels);
+        [property: JsonPropertyName("labels")] BeatportSearchHit[]? Labels,
+        [property: JsonPropertyName("next")] string? Next);
 
     private sealed record BeatportDetailedResponse(
         [property: JsonPropertyName("detail")] string? Detail);

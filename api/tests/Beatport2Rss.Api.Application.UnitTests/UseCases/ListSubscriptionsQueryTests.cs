@@ -64,6 +64,22 @@ public sealed class ListSubscriptionsQueryTests
     }
 
     [Fact]
+    public async Task FilteredSearch_WithAFullFinalUpstreamPage_DoesNotRequestBeyondIt()
+    {
+        ArrangeHits(SubscriptionType.Artist, 25);
+        var query = _query with { Type = SubscriptionType.Artist };
+        var handler = new ListSubscriptionsQueryHandler(_client.Object);
+
+        var first = (await handler.Handle(query, _token)).Value;
+        Assert.NotNull(first.Next);
+        var last = (await handler.Handle(query with { Next = first.Next }, _token)).Value;
+
+        Assert.Equal(Enumerable.Range(21, 5), last.Items.Select(hit => hit.BeatportId.Value));
+        Assert.Null(last.Next);
+        _client.Verify(client => client.SearchAsync(SubscriptionType.Artist, "techno", 2, 25, _token), Times.Never);
+    }
+
+    [Fact]
     public async Task FilteredSearch_WithNoHits_ReturnsAnEmptyPage()
     {
         ArrangeHits(SubscriptionType.Artist, 0);
@@ -79,7 +95,7 @@ public sealed class ListSubscriptionsQueryTests
     {
         ArrangeHits(SubscriptionType.Label, 10);
         _client.Setup(client => client.SearchAsync(SubscriptionType.Artist, "techno", 1, 25, _token))
-            .ReturnsAsync(Result.Fail<IReadOnlyList<BeatportSearchHit>>("Upstream failure"));
+            .ReturnsAsync(Result.Fail<BeatportSearchPage>("Upstream failure"));
 
         var result = await new ListSubscriptionsQueryHandler(_client.Object).Handle(_query, _token);
 
@@ -89,9 +105,11 @@ public sealed class ListSubscriptionsQueryTests
     private void ArrangeHits(SubscriptionType type, int count) =>
         _client.Setup(client => client.SearchAsync(type, "techno", It.IsAny<int>(), 25, _token))
             .ReturnsAsync((SubscriptionType _, string _, int page, int size, CancellationToken _) =>
-                Result.Ok<IReadOnlyList<BeatportSearchHit>>(Enumerable.Range(1, count)
-                    .Skip((page - 1) * size)
-                    .Take(size)
-                    .Select(id => new BeatportSearchHit(id, $"{type} {id}"))
-                    .ToArray()));
+                Result.Ok(new BeatportSearchPage(
+                    Enumerable.Range(1, count)
+                        .Skip((page - 1) * size)
+                        .Take(size)
+                        .Select(id => new BeatportSearchHit(id, $"{type} {id}"))
+                        .ToArray(),
+                    HasNext: page * size < count)));
 }

@@ -13,7 +13,7 @@ public interface IBeatportClient
         CancellationToken cancellationToken = default)
         where TBeatportDto : BeatportDto;
 
-    Task<Result<IReadOnlyList<BeatportSearchHit>>> SearchAsync(
+    Task<Result<BeatportSearchPage>> SearchAsync(
         SubscriptionType type,
         string search,
         int page,

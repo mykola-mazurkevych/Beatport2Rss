@@ -21,7 +21,7 @@ internal static class ListSubscriptionsEndpointAction
     {
         var query = new ListSubscriptionsQuery(
             context.User.Id,
-            search.Trim(),
+            search,
             type,
             next);
         var result = await mediator.Send(query, cancellationToken);

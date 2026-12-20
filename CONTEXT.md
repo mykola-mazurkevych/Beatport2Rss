@@ -10,7 +10,7 @@ For local setup and validation commands, see the [README](README.md). For servic
 - **Plans:** the public `/plans` page lists visible user plans and their limits using the anonymous, cursor-paginated `GET /user-plans` API. Hidden plans are not returned; pricing is not yet available.
 - **Collector:** scheduled worker that retrieves releases from Beatport and publishes collected release events.
 - **Builder:** processes release and management events, stores the corresponding data, generates RSS documents on a schedule, and removes stale releases.
-- **Token interceptor:** gRPC service used by workers to obtain Beatport access tokens.
+- **Token interceptor:** gRPC service used by the API and Collector to obtain Beatport access tokens.
 - **RSS output:** the API exposes stored RSS documents at `/feeds/{slug}/rss`.
 
 ## Architecture
@@ -20,6 +20,8 @@ flowchart LR
     Clients --> API
     API --> PostgreSQL
     API --> RabbitMQ
+    API -- catalog search --> Beatport
+    API -- gRPC token --> Interceptor
     RabbitMQ --> Collector
     Collector --> Beatport
     Collector -- gRPC token --> Interceptor
@@ -30,7 +32,7 @@ flowchart LR
     API -- gRPC RSS fetch --> Builder
 ```
 
-The API and workers use PostgreSQL for persistence and RabbitMQ for asynchronous integration events. The collector calls Beatport and obtains access tokens through the interceptor service. The builder processes collected releases and API events.
+The API and workers use PostgreSQL for persistence and RabbitMQ for asynchronous integration events. The API searches the Beatport catalog and Collector retrieves releases from Beatport. Both obtain access tokens through the interceptor service. The builder processes collected releases and API events.
 
 ## Technology
 

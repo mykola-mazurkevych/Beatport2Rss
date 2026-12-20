@@ -29,7 +29,7 @@ internal static class SubscriptionEndpoints
             groupBuilder
                 .MapGet(string.Empty, ListSubscriptionsEndpointAction.ExecuteAsync)
                 .WithName(SubscriptionEndpointNames.List)
-                .WithDescription("Find Beatport artists and labels by name. Supply the returned next cursor with the same search and type.")
+                .WithDescription("Find Beatport artists and labels by name. Supply the returned next cursor with the same search and type. A missing search parameter or a type that cannot be parsed returns 400 with an empty body.")
                 .WithSummary("List Beatport subscription candidates")
                 .AddOpenApiOperationTransformer(ResponseHeadersOperationTransformer.NextPage)
                 .Produces<IReadOnlyList<SubscriptionSearchHit>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)

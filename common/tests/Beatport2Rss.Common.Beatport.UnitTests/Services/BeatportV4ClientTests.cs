@@ -251,7 +251,25 @@ public sealed class BeatportV4ClientTests
         var result = await provider.GetRequiredService<IBeatportClient>()
             .SearchAsync(type, "A&B", 2, 25, TestContext.Current.CancellationToken);
 
-        Assert.Equal(new BeatportSearchHit(42, "A&B"), Assert.Single(result.Value));
+        Assert.Equal(new BeatportSearchHit(42, "A&B"), Assert.Single(result.Value.Items));
+    }
+
+    [Fact]
+    public async Task SearchAsync_WithInvalidResponseCharset_ReturnsFailure()
+    {
+        using var handler = new StubHttpMessageHandler((_, _) =>
+        {
+            var content = new StringContent("""{"artists":[]}""", Encoding.UTF8, "application/json");
+            content.Headers.ContentType!.CharSet = "unsupported-charset";
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = content });
+        });
+        var tokenProvider = new StubTokenProvider(_ => Task.FromResult(Result.Ok("token")));
+        await using var provider = CreateProvider(tokenProvider, handler);
+
+        var result = await provider.GetRequiredService<IBeatportClient>()
+            .SearchAsync(SubscriptionType.Artist, "techno", 1, 25, TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsFailed);
     }
 
     private static ServiceProvider CreateProvider(IBeatportTokenProvider tokenProvider, HttpMessageHandler handler)

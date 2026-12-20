@@ -55,18 +55,18 @@ internal sealed class ListSubscriptionsQueryHandler(IBeatportClient client) :
             : Decode(query.Next);
 
         if (cursor is null || cursor.Search != search || cursor.Type != query.Type ||
-            cursor.Artists is < 0 or > int.MaxValue - PageSize ||
-            cursor.Labels is < 0 or > int.MaxValue - PageSize ||
-            (cursor.Artists is null && cursor.Labels is null) ||
-            (query.Type == SubscriptionType.Artist && cursor.Labels is not null) ||
-            (query.Type == SubscriptionType.Label && cursor.Artists is not null))
+            cursor.ArtistOffset is < 0 or > int.MaxValue - PageSize ||
+            cursor.LabelOffset is < 0 or > int.MaxValue - PageSize ||
+            (cursor.ArtistOffset is null && cursor.LabelOffset is null) ||
+            (query.Type == SubscriptionType.Artist && cursor.LabelOffset is not null) ||
+            (query.Type == SubscriptionType.Label && cursor.ArtistOffset is not null))
         {
             var errors = new Dictionary<string, object> { ["next"] = InvalidCursorMessages };
             return Result.Fail(Result.Validation("Invalid search cursor.", errors));
         }
 
-        var artistTask = ReadAsync(SubscriptionType.Artist, search, cursor.Artists, cancellationToken);
-        var labelTask = ReadAsync(SubscriptionType.Label, search, cursor.Labels, cancellationToken);
+        var artistTask = ReadAsync(SubscriptionType.Artist, search, cursor.ArtistOffset, cancellationToken);
+        var labelTask = ReadAsync(SubscriptionType.Label, search, cursor.LabelOffset, cancellationToken);
         await Task.WhenAll(artistTask, labelTask);
         cancellationToken.ThrowIfCancellationRequested();
 
@@ -85,11 +85,11 @@ internal sealed class ListSubscriptionsQueryHandler(IBeatportClient client) :
 
         var next = cursor with
         {
-            Artists = artists.Value.Count > artistCount ? cursor.Artists + artistCount : null,
-            Labels = labels.Value.Count > labelCount ? cursor.Labels + labelCount : null,
+            ArtistOffset = artists.Value.Count > artistCount ? cursor.ArtistOffset + artistCount : null,
+            LabelOffset = labels.Value.Count > labelCount ? cursor.LabelOffset + labelCount : null,
         };
 
-        var nextCursor = next.Artists is null && next.Labels is null
+        var nextCursor = next.ArtistOffset is null && next.LabelOffset is null
             ? null
             : Base64Url.EncodeToString(JsonSerializer.SerializeToUtf8Bytes(next));
         return new SubscriptionSearchPage(items, nextCursor);
@@ -133,8 +133,8 @@ internal sealed class ListSubscriptionsQueryHandler(IBeatportClient client) :
                 return Result.Fail(response);
             }
 
-            hits.AddRange(response.Value.Skip(skip).Take(PageSize + 1 - hits.Count));
-            if (response.Value.Count < BeatportPageSize)
+            hits.AddRange(response.Value.Items.Skip(skip).Take(PageSize + 1 - hits.Count));
+            if (!response.Value.HasNext)
             {
                 break;
             }
@@ -146,5 +146,5 @@ internal sealed class ListSubscriptionsQueryHandler(IBeatportClient client) :
         return Result.Ok<IReadOnlyList<BeatportSearchHit>>(hits);
     }
 
-    private sealed record SearchCursor(string Search, SubscriptionType? Type, int? Artists, int? Labels);
+    private sealed record SearchCursor(string Search, SubscriptionType? Type, int? ArtistOffset, int? LabelOffset);
 }
