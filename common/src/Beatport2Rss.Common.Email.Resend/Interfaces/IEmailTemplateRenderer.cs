@@ -1,6 +1,6 @@
-using Beatport2Rss.Common.Email.Models;
+using Beatport2Rss.Common.Email.Resend.Models;
 
-namespace Beatport2Rss.Common.Email.Interfaces;
+namespace Beatport2Rss.Common.Email.Resend.Interfaces;
 
 internal interface IEmailTemplateRenderer
 {

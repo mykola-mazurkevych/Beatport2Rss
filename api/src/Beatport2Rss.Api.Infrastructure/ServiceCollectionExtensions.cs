@@ -24,7 +24,7 @@ using Beatport2Rss.Api.Infrastructure.Services.Querying.Search;
 using Beatport2Rss.Api.Infrastructure.Services.Security;
 using Beatport2Rss.Common.Beatport;
 using Beatport2Rss.Common.BeatportTokenProvider;
-using Beatport2Rss.Common.Email;
+using Beatport2Rss.Common.Email.Resend;
 using Beatport2Rss.Common.EntityFrameworkCore.Extensions;
 using Beatport2Rss.Common.Grpc;
 using Beatport2Rss.Common.IntegrationEvents.EmailConfirmations;
@@ -60,7 +60,7 @@ public static class ServiceCollectionExtensions
                 .ConfigureHttpJsonOptions(static options => options.SerializerOptions.Configure())
                 .ConfigureOptions(configuration)
                 .AddBeatportServices(configuration)
-                .AddEmailClient(configuration)
+                .AddResendEmail(configuration)
                 .AddHealthServices()
                 .AddHttpClient()
                 .AddRssFeedDocumentClient(configuration)

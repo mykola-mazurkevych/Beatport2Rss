@@ -10,7 +10,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\Beatport2Rss.Common.Email\Beatport2Rss.Common.Email.csproj" />
+    <ProjectReference Include="..\..\src\Beatport2Rss.Common.Email.Resend\Beatport2Rss.Common.Email.Resend.csproj" />
     <ProjectReference Include="..\..\src\Beatport2Rss.Common.Scriban\Beatport2Rss.Common.Scriban.csproj" />
   </ItemGroup>
 

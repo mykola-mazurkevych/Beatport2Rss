@@ -1,8 +1,9 @@
-using Beatport2Rss.Common.Email.Interfaces;
 using Beatport2Rss.Common.Email.Models;
+using Beatport2Rss.Common.Email.Resend.Interfaces;
+using Beatport2Rss.Common.Email.Resend.Models;
 using Beatport2Rss.Common.Scriban.Interfaces;
 
-namespace Beatport2Rss.Common.Email.Services;
+namespace Beatport2Rss.Common.Email.Resend.Services;
 
 internal sealed class EmailTemplateLoader(ITemplateLoader templateLoader) :
     IEmailTemplateLoader

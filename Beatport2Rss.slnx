@@ -27,6 +27,7 @@
     <Project Path="common/src/Beatport2Rss.Common.DistributedLock.Redis/Beatport2Rss.Common.DistributedLock.Redis.csproj" />
     <Project Path="common/src/Beatport2Rss.Common.Domain/Beatport2Rss.Common.Domain.csproj" />
     <Project Path="common/src/Beatport2Rss.Common.Email/Beatport2Rss.Common.Email.csproj" />
+    <Project Path="common/src/Beatport2Rss.Common.Email.Resend/Beatport2Rss.Common.Email.Resend.csproj" />
     <Project Path="common/src/Beatport2Rss.Common.EntityFrameworkCore/Beatport2Rss.Common.EntityFrameworkCore.csproj" />
     <Project Path="common/src/Beatport2Rss.Common.Grpc/Beatport2Rss.Common.Grpc.csproj" />
     <Project Path="common/src/Beatport2Rss.Common.FluentResults/Beatport2Rss.Common.FluentResults.csproj" />
@@ -42,7 +43,7 @@
     <Project Path="common/tests/Beatport2Rss.Common.Beatport.UnitTests/Beatport2Rss.Common.Beatport.UnitTests.csproj" />
     <Project Path="common/tests/Beatport2Rss.Common.DistributedLock.Redis.IntegrationTests/Beatport2Rss.Common.DistributedLock.Redis.IntegrationTests.csproj" />
     <Project Path="common/tests/Beatport2Rss.Common.DistributedLock.Redis.UnitTests/Beatport2Rss.Common.DistributedLock.Redis.UnitTests.csproj" />
-    <Project Path="common/tests/Beatport2Rss.Common.Email.UnitTests/Beatport2Rss.Common.Email.UnitTests.csproj" />
+    <Project Path="common/tests/Beatport2Rss.Common.Email.Resend.UnitTests/Beatport2Rss.Common.Email.Resend.UnitTests.csproj" />
     <Project Path="common/tests/Beatport2Rss.Common.Redis.IntegrationTests/Beatport2Rss.Common.Redis.IntegrationTests.csproj" />
     <Project Path="common/tests/Beatport2Rss.Common.Redis.UnitTests/Beatport2Rss.Common.Redis.UnitTests.csproj" />
     <Project Path="common/tests/Beatport2Rss.Common.Testing/Beatport2Rss.Common.Testing.csproj" />

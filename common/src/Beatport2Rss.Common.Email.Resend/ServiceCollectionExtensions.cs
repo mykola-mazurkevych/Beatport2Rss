@@ -1,6 +1,7 @@
 using Beatport2Rss.Common.Email.Interfaces;
-using Beatport2Rss.Common.Email.Options;
-using Beatport2Rss.Common.Email.Services;
+using Beatport2Rss.Common.Email.Resend.Interfaces;
+using Beatport2Rss.Common.Email.Resend.Options;
+using Beatport2Rss.Common.Email.Resend.Services;
 using Beatport2Rss.Common.Options;
 using Beatport2Rss.Common.Scriban;
 
@@ -10,13 +11,13 @@ using Microsoft.Extensions.Options;
 
 using Resend;
 
-namespace Beatport2Rss.Common.Email;
+namespace Beatport2Rss.Common.Email.Resend;
 
 public static class ServiceCollectionExtensions
 {
     extension(IServiceCollection services)
     {
-        public IServiceCollection AddEmailClient(IConfiguration configuration) =>
+        public IServiceCollection AddResendEmail(IConfiguration configuration) =>
             services
                 .ConfigureOptions(configuration)
                 .AddResend()

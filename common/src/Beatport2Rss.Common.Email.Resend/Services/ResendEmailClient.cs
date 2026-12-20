@@ -1,9 +1,9 @@
-using Beatport2Rss.Common.Email.Interfaces;
-using Beatport2Rss.Common.Email.Models;
+using Beatport2Rss.Common.Email.Resend.Interfaces;
+using Beatport2Rss.Common.Email.Resend.Models;
 
-namespace Beatport2Rss.Common.Email.Services;
+namespace Beatport2Rss.Common.Email.Resend.Services;
 
-internal sealed class ResendEmailClient(Resend.IResend resend) :
+internal sealed class ResendEmailClient(global::Resend.IResend resend) :
     IEmailClient
 {
     public Task SendAsync(
@@ -11,10 +11,10 @@ internal sealed class ResendEmailClient(Resend.IResend resend) :
         string? idempotencyKey = null,
         CancellationToken cancellationToken = default)
     {
-        var resendEmailMessage = new Resend.EmailMessage
+        var resendEmailMessage = new global::Resend.EmailMessage
         {
             From = emailMessage.Sender,
-            To = new Resend.EmailAddress
+            To = new global::Resend.EmailAddress
             {
                 Email = emailMessage.Recipient.Address,
                 DisplayName = emailMessage.Recipient.DisplayName,

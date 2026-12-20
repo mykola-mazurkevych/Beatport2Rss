@@ -7,8 +7,8 @@ using Beatport2Rss.Api.Application.Options;
 using Beatport2Rss.Api.Application.ReadModels.EmailConfirmations;
 using Beatport2Rss.Api.Application.UseCases.EmailConfirmations.Commands;
 using Beatport2Rss.Api.Domain.EmailConfirmations;
+using Beatport2Rss.Api.Infrastructure;
 using Beatport2Rss.Common.Domain.Common;
-using Beatport2Rss.Common.Email;
 using Beatport2Rss.Common.Email.Interfaces;
 using Beatport2Rss.Common.Miscellaneous.Interfaces;
 using Microsoft.Extensions.Configuration;
@@ -19,7 +19,7 @@ using Xunit;
 using IResend = Resend.IResend;
 using ResendClient = Resend.ResendClient;
 
-namespace Beatport2Rss.Api.Application.UnitTests.UseCases.EmailConfirmations;
+namespace Beatport2Rss.Api.IntegrationTests.Endpoints.EmailConfirmations;
 
 public sealed class SendEmailConfirmationCommandTests
 {
@@ -43,11 +43,20 @@ public sealed class SendEmailConfirmationCommandTests
         var clock = new Mock<IClock>(MockBehavior.Strict);
         clock.SetupGet(value => value.UtcNow).Returns(now);
         var handlers = new List<CapturingHandler>();
-        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
-        {
-            ["ResendOptions:ApiToken"] = "test-token",
-        }).Build();
-        var services = new ServiceCollection().AddEmailClient(configuration);
+        var configuration = new ConfigurationBuilder()
+            .AddJsonFile("appsettings.json")
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["ConnectionStrings:ApiDbContext"] = "Host=localhost;Database=test",
+                ["RabbitMQOptions:HostName"] = "localhost",
+                ["JwtOptions:Issuer"] = "test",
+                ["RefreshTokenOptions:RotationKey"] = "test",
+                ["ResendOptions:ApiToken"] = "test-token",
+            })
+            .Build();
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddInfrastructure(configuration);
         services.AddHttpClient<IResend, ResendClient>()
             .ConfigurePrimaryHttpMessageHandler(() =>
             {
