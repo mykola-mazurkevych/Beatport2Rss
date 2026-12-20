@@ -31,7 +31,6 @@ using FluentResults;
 using Mediator;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
@@ -191,46 +190,26 @@ public sealed class OpenApiContractTests
     }
 
     [Fact]
-    public async Task SubscriptionSearch_ProtectsAndValidatesTheCursor()
+    public async Task SubscriptionSearch_ForwardsQueryAndReturnsContinuationHeader()
     {
-        const string applicationCursor = "application-cursor";
         await using var app = await StartAppAsync();
         var mediator = Mock.Get(app.Services.GetRequiredService<IMediator>());
         mediator.Setup(value => value.Send(It.IsAny<ListSubscriptionsQuery>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Result.Ok(new SubscriptionSearchPage([], applicationCursor)));
+            .ReturnsAsync(Result.Ok(new SubscriptionSearchPage([], "next-page")));
         using var client = CreateClient(app);
         var cancellationToken = TestContext.Current.CancellationToken;
 
-        using var first = await client.GetAsync(new Uri("/subscriptions?search=techno&type=ARTIST", UriKind.Relative), cancellationToken);
-        first.EnsureSuccessStatusCode();
-        var cursor = Assert.Single(first.Headers.GetValues("X-Page-Next"));
-        Assert.NotEqual(applicationCursor, cursor);
+        using var response = await client.GetAsync(
+            new Uri("/subscriptions?search=techno&type=ARTIST&next=previous-cursor", UriKind.Relative),
+            cancellationToken);
 
-        using var valid = await client.GetAsync(new Uri($"/subscriptions?search=techno&type=artist&next={Uri.EscapeDataString(cursor)}", UriKind.Relative), cancellationToken);
-        valid.EnsureSuccessStatusCode();
-        using var invalid = await client.GetAsync(new Uri("/subscriptions?search=techno&next=application-cursor", UriKind.Relative), cancellationToken);
-        Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
+        response.EnsureSuccessStatusCode();
+        Assert.Equal("next-page", Assert.Single(response.Headers.GetValues("X-Page-Next")));
         mediator.Verify(
             value => value.Send(
-                It.Is<ListSubscriptionsQuery>(query => query.Next == applicationCursor && query.Type == SubscriptionType.Artist),
+                It.Is<ListSubscriptionsQuery>(query => query.Search == "techno" && query.Type == "ARTIST" && query.Next == "previous-cursor"),
                 It.IsAny<CancellationToken>()),
             Times.Once);
-        mediator.Verify(value => value.Send(It.IsAny<ListSubscriptionsQuery>(), It.IsAny<CancellationToken>()), Times.Exactly(2));
-    }
-
-    [Theory]
-    [InlineData("0")]
-    [InlineData("1")]
-    [InlineData("unknown")]
-    public async Task SubscriptionSearch_InvalidType_ReturnsBadRequest(string type)
-    {
-        await using var app = await StartAppAsync();
-        using var client = CreateClient(app);
-        using var response = await client.GetAsync(
-            new Uri($"/subscriptions?search=techno&type={type}", UriKind.Relative),
-            TestContext.Current.CancellationToken);
-
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
     [Fact]
@@ -408,7 +387,6 @@ public sealed class OpenApiContractTests
         builder.Services.ConfigureHttpJsonOptions(JsonOptionsConfiguration.Configure);
         builder.Services.AddAuthorization();
         builder.Services.AddAuthentication();
-        builder.Services.AddSingleton<IDataProtectionProvider, EphemeralDataProtectionProvider>();
         var identity = new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString())], "Bearer");
         var principal = new ClaimsPrincipal(identity);
         var schemes = new Mock<IAuthenticationSchemeProvider>();

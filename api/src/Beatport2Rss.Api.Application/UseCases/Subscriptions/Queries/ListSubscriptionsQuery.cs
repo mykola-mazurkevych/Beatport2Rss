@@ -2,6 +2,7 @@ using System.Buffers.Text;
 using System.Text.Json;
 
 using Beatport2Rss.Api.Application.Interfaces.Messages;
+using Beatport2Rss.Api.Application.Interfaces.Services.Misc;
 using Beatport2Rss.Common.Beatport.Interfaces;
 using Beatport2Rss.Common.Beatport.Models;
 using Beatport2Rss.Common.Domain.Beatport;
@@ -16,7 +17,11 @@ using Mediator;
 
 namespace Beatport2Rss.Api.Application.UseCases.Subscriptions.Queries;
 
-public sealed record ListSubscriptionsQuery(UserId UserId, string Search, SubscriptionType? Type, string? Next) :
+public sealed record ListSubscriptionsQuery(
+    UserId UserId,
+    string Search,
+    string? Type,
+    string? Next) :
     IQuery<Result<SubscriptionSearchPage>>, IRequireValidation, IRequireUser;
 
 public sealed record SubscriptionSearchHit(string DisplayName, SubscriptionType Type, BeatportId BeatportId);
@@ -30,36 +35,56 @@ internal sealed class ListSubscriptionsQueryValidator : AbstractValidator<ListSu
     public ListSubscriptionsQueryValidator()
     {
         RuleFor(query => query.Search).NotEmpty();
-        RuleFor(query => query.Type).IsInEnum();
     }
 }
 
-internal sealed class ListSubscriptionsQueryHandler(IBeatportClient client) :
+internal sealed class ListSubscriptionsQueryHandler(
+    IBeatportClient client,
+    ISubscriptionSearchCursorProtector cursorProtector) :
     IQueryHandler<ListSubscriptionsQuery, Result<SubscriptionSearchPage>>
 {
     private const int PageSize = 20;
     private const int BeatportPageSize = 25;
     private static readonly string[] InvalidCursorMessages = ["Use a cursor from the same search and type."];
+    private static readonly string[] InvalidTypeMessages = ["Use artist or label."];
 
     public async ValueTask<Result<SubscriptionSearchPage>> Handle(
         ListSubscriptionsQuery query,
         CancellationToken cancellationToken)
     {
+        SubscriptionType? type;
+        switch (query.Type)
+        {
+            case null:
+                type = null;
+                break;
+            case string name when name.Equals(nameof(SubscriptionType.Artist), StringComparison.OrdinalIgnoreCase):
+                type = SubscriptionType.Artist;
+                break;
+            case string name when name.Equals(nameof(SubscriptionType.Label), StringComparison.OrdinalIgnoreCase):
+                type = SubscriptionType.Label;
+                break;
+            default:
+                return Result.Fail(Result.Validation(
+                    "Invalid subscription type.",
+                    new Dictionary<string, object> { ["type"] = InvalidTypeMessages }));
+        }
+
         var search = query.Search.Trim();
         var cursor = query.Next is null
             ? new SearchCursor(
                 search,
-                query.Type,
-                query.Type == SubscriptionType.Label ? null : 0,
-                query.Type == SubscriptionType.Artist ? null : 0)
-            : Decode(query.Next);
+                type,
+                type == SubscriptionType.Label ? null : 0,
+                type == SubscriptionType.Artist ? null : 0)
+            : Decode(cursorProtector.Unprotect(query.Next));
 
-        if (cursor is null || cursor.Search != search || cursor.Type != query.Type ||
+        if (cursor is null || cursor.Search != search || cursor.Type != type ||
             cursor.ArtistOffset is < 0 or > int.MaxValue - PageSize ||
             cursor.LabelOffset is < 0 or > int.MaxValue - PageSize ||
             (cursor.ArtistOffset is null && cursor.LabelOffset is null) ||
-            (query.Type == SubscriptionType.Artist && cursor.LabelOffset is not null) ||
-            (query.Type == SubscriptionType.Label && cursor.ArtistOffset is not null))
+            (type == SubscriptionType.Artist && cursor.LabelOffset is not null) ||
+            (type == SubscriptionType.Label && cursor.ArtistOffset is not null))
         {
             var errors = new Dictionary<string, object> { ["next"] = InvalidCursorMessages };
             return Result.Fail(Result.Validation("Invalid search cursor.", errors));
@@ -91,15 +116,20 @@ internal sealed class ListSubscriptionsQueryHandler(IBeatportClient client) :
 
         var nextCursor = next.ArtistOffset is null && next.LabelOffset is null
             ? null
-            : Base64Url.EncodeToString(JsonSerializer.SerializeToUtf8Bytes(next));
+            : cursorProtector.Protect(Base64Url.EncodeToString(JsonSerializer.SerializeToUtf8Bytes(next)));
         return new SubscriptionSearchPage(items, nextCursor);
     }
 
     private static SubscriptionSearchHit ToResult(BeatportSearchHit hit, SubscriptionType type) =>
         new(hit.Name, type, BeatportId.Create(hit.Id));
 
-    private static SearchCursor? Decode(string cursor)
+    private static SearchCursor? Decode(string? cursor)
     {
+        if (cursor is null)
+        {
+            return null;
+        }
+
         try
         {
             return JsonSerializer.Deserialize<SearchCursor>(Base64Url.DecodeFromChars(cursor));
@@ -117,7 +147,7 @@ internal sealed class ListSubscriptionsQueryHandler(IBeatportClient client) :
         CancellationToken cancellationToken)
     {
         List<BeatportSearchHit> hits = [];
-        if (position is not int offset)
+        if (position is not { } offset)
         {
             return Result.Ok<IReadOnlyList<BeatportSearchHit>>(hits);
         }

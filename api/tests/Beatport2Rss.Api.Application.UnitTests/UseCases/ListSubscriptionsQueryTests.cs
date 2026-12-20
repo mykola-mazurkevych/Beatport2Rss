@@ -1,3 +1,4 @@
+using Beatport2Rss.Api.Application.Interfaces.Services.Misc;
 using Beatport2Rss.Api.Application.UseCases.Subscriptions.Queries;
 using Beatport2Rss.Common.Beatport.Interfaces;
 using Beatport2Rss.Common.Beatport.Models;
@@ -23,7 +24,7 @@ public sealed class ListSubscriptionsQueryTests
     {
         ArrangeHits(SubscriptionType.Artist, 3);
         ArrangeHits(SubscriptionType.Label, 42);
-        var handler = new ListSubscriptionsQueryHandler(_client.Object);
+        var handler = CreateHandler();
 
         var first = (await handler.Handle(_query, _token)).Value;
         Assert.Equal(3, first.Items.Count(hit => hit.Type == SubscriptionType.Artist));
@@ -49,7 +50,7 @@ public sealed class ListSubscriptionsQueryTests
     {
         ArrangeHits(SubscriptionType.Artist, 20);
         ArrangeHits(SubscriptionType.Label, 20);
-        var handler = new ListSubscriptionsQueryHandler(_client.Object);
+        var handler = CreateHandler();
 
         var first = (await handler.Handle(_query, _token)).Value;
         Assert.Equal(20, first.Items.Count);
@@ -67,8 +68,8 @@ public sealed class ListSubscriptionsQueryTests
     public async Task FilteredSearch_WithAFullFinalUpstreamPage_DoesNotRequestBeyondIt()
     {
         ArrangeHits(SubscriptionType.Artist, 25);
-        var query = _query with { Type = SubscriptionType.Artist };
-        var handler = new ListSubscriptionsQueryHandler(_client.Object);
+        var query = _query with { Type = "Artist" };
+        var handler = CreateHandler();
 
         var first = (await handler.Handle(query, _token)).Value;
         Assert.NotNull(first.Next);
@@ -83,8 +84,8 @@ public sealed class ListSubscriptionsQueryTests
     public async Task FilteredSearch_WithNoHits_ReturnsAnEmptyPage()
     {
         ArrangeHits(SubscriptionType.Artist, 0);
-        var result = await new ListSubscriptionsQueryHandler(_client.Object)
-            .Handle(_query with { Type = SubscriptionType.Artist }, _token);
+        var result = await CreateHandler()
+            .Handle(_query with { Type = "Artist" }, _token);
 
         Assert.Empty(result.Value.Items);
         Assert.Null(result.Value.Next);
@@ -97,9 +98,40 @@ public sealed class ListSubscriptionsQueryTests
         _client.Setup(client => client.SearchAsync(SubscriptionType.Artist, "techno", 1, 25, _token))
             .ReturnsAsync(Result.Fail<BeatportSearchPage>("Upstream failure"));
 
-        var result = await new ListSubscriptionsQueryHandler(_client.Object).Handle(_query, _token);
+        var result = await CreateHandler().Handle(_query, _token);
 
         Assert.IsType<BeatportSearchError>(Assert.Single(result.Errors));
+    }
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("1")]
+    [InlineData("unknown")]
+    public async Task InvalidType_ReturnsValidationError(string type)
+    {
+        var result = await CreateHandler().Handle(_query with { Type = type }, _token);
+
+        Assert.True(Assert.Single(result.Errors).Metadata.ContainsKey("type"));
+        _client.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task InvalidProtectedCursor_ReturnsValidationError()
+    {
+        var result = await CreateHandler().Handle(_query with { Next = "invalid" }, _token);
+
+        Assert.True(Assert.Single(result.Errors).Metadata.ContainsKey("next"));
+        _client.VerifyNoOtherCalls();
+    }
+
+    private ListSubscriptionsQueryHandler CreateHandler()
+    {
+        const string prefix = "protected-";
+        var protector = new Mock<ISubscriptionSearchCursorProtector>(MockBehavior.Strict);
+        protector.Setup(value => value.Protect(It.IsAny<string>())).Returns((string cursor) => prefix + cursor);
+        protector.Setup(value => value.Unprotect(It.IsAny<string>())).Returns((string cursor) =>
+            cursor.StartsWith(prefix, StringComparison.Ordinal) ? cursor[prefix.Length..] : null);
+        return new ListSubscriptionsQueryHandler(_client.Object, protector.Object);
     }
 
     private void ArrangeHits(SubscriptionType type, int count) =>

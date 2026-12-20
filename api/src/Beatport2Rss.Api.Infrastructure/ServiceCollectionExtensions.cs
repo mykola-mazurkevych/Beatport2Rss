@@ -123,7 +123,8 @@ public static class ServiceCollectionExtensions
         private IServiceCollection AddBeatportServices(IConfiguration configuration) =>
             services
                 .AddBeatportTokenProvider(configuration)
-                .AddBeatportClient(configuration);
+                .AddBeatportClient(configuration)
+                .AddSingleton<ISubscriptionSearchCursorProtector, SubscriptionSearchCursorProtector>();
 
         private IServiceCollection AddDbContext(IConfiguration configuration) =>
             services
