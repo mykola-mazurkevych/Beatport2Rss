@@ -2,8 +2,8 @@ using System.Net;
 using System.Text;
 using System.Text.Json;
 
-using Beatport2Rss.Common.Email.Interfaces;
-using Beatport2Rss.Common.Email.Models;
+using Beatport2Rss.Common.Email.Resend.Interfaces;
+using Beatport2Rss.Common.Email.Resend.Models;
 
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -13,18 +13,18 @@ using Resend;
 
 using Xunit;
 
-using EmailMessage = Beatport2Rss.Common.Email.Models.EmailMessage;
+using EmailMessage = Beatport2Rss.Common.Email.Resend.Models.EmailMessage;
 
-namespace Beatport2Rss.Common.Email.UnitTests.Options;
+namespace Beatport2Rss.Common.Email.Resend.UnitTests.Options;
 
 public sealed class ResendOptionsTests
 {
     [Fact]
-    public async Task AddEmailClient_SendsApplicationRenderedMessage()
+    public async Task AddResendEmail_SendsApplicationRenderedMessage()
     {
         var configuration = CreateConfiguration("test-token");
         var handlers = new List<CapturingHandler>();
-        var services = new ServiceCollection().AddEmailClient(configuration);
+        var services = new ServiceCollection().AddResendEmail(configuration);
         services.AddHttpClient<IResend, ResendClient>()
             .ConfigurePrimaryHttpMessageHandler(() =>
             {
@@ -57,10 +57,10 @@ public sealed class ResendOptionsTests
     }
 
     [Fact]
-    public async Task AddEmailClient_ShouldValidateAndConfigureToken()
+    public async Task AddResendEmail_ShouldValidateAndConfigureToken()
     {
         var configuration = CreateConfiguration("test-token");
-        await using var provider = new ServiceCollection().AddEmailClient(configuration).BuildServiceProvider();
+        await using var provider = new ServiceCollection().AddResendEmail(configuration).BuildServiceProvider();
 
         await provider.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken);
 
@@ -71,21 +71,21 @@ public sealed class ResendOptionsTests
     [InlineData(null)]
     [InlineData("")]
     [InlineData(" ")]
-    public async Task AddEmailClient_ShouldRejectMissingOrBlankTokenAtStartup(string? token)
+    public async Task AddResendEmail_ShouldRejectMissingOrBlankTokenAtStartup(string? token)
     {
         var configuration = CreateConfiguration(token);
-        await using var provider = new ServiceCollection().AddEmailClient(configuration).BuildServiceProvider();
+        await using var provider = new ServiceCollection().AddResendEmail(configuration).BuildServiceProvider();
 
         await Assert.ThrowsAsync<OptionsValidationException>(
             () => provider.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken));
     }
 
     [Fact]
-    public void AddEmailClient_ShouldRequireResendSection()
+    public void AddResendEmail_ShouldRequireResendSection()
     {
         var configuration = new ConfigurationBuilder().Build();
 
-        Assert.Throws<InvalidOperationException>(() => new ServiceCollection().AddEmailClient(configuration));
+        Assert.Throws<InvalidOperationException>(() => new ServiceCollection().AddResendEmail(configuration));
     }
 
     private static IConfiguration CreateConfiguration(string? token)

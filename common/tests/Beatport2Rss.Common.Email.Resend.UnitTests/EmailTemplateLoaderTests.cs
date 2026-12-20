@@ -1,12 +1,12 @@
 // ReSharper disable ClassNeverInstantiated.Local
 
 using Beatport2Rss.Common.Email.Models;
-using Beatport2Rss.Common.Email.Services;
+using Beatport2Rss.Common.Email.Resend.Services;
 using Beatport2Rss.Common.Scriban.Services;
 
 using Xunit;
 
-namespace Beatport2Rss.Common.Email.UnitTests;
+namespace Beatport2Rss.Common.Email.Resend.UnitTests;
 
 public sealed class EmailTemplateLoaderTests
 {
