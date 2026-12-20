@@ -37,8 +37,17 @@ docker compose down
 
 ## Frontend
 
-After sign-in, `/app` opens My Feeds at `/app/feeds`. The signed-in menu
-also links to Public Feeds (`/app/feeds/public`), Tags (`/app/tags`), and
+After sign-in, `/app` opens My Feeds at `/app/feeds`. Create a feed by entering
+a name, then open its page to rename or delete it and copy its RSS URL.
+When renaming a feed, choose whether to keep its RSS URL or regenerate the slug. The RSS document becomes available
+after Builder generates it.
+
+Set Web's `PublicRssBaseUrl` to the public API base URL that feed readers can
+reach. Compose reads `PUBLIC_RSS_BASE_URL` and defaults to
+`http://localhost:<API_PORT>`. When running Web directly, the setting defaults
+to `ApiBaseUrl`.
+
+The signed-in menu also links to Public Feeds (`/app/feeds/public`), Tags (`/app/tags`), and
 Subscriptions (`/app/subscriptions`). Tags supports creating, renaming, and deleting your own tags, with name search and cursor pagination. If a page becomes empty after tags are removed, the list returns to the first page.
 
 The Blazor frontend is located in `web/src/Beatport2Rss.Web` and is also included in the normal full-stack Compose startup. To run only the web service, use the commands below from the `docker` directory:

@@ -1,0 +1,192 @@
+@attribute [Route(AppRoutes.FeedDetails)]
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@layout AppLayout
+@rendermode InteractiveServer
+@using Beatport2Rss.Web.Feeds
+@inject FeedClient Client
+@inject PublicFeedAddress PublicAddress
+@inject NavigationManager Navigation
+@inject IStringLocalizer<PublicPages> Text
+
+<PageTitle>@(_feed?.Name ?? Text["MyFeeds"].Value)</PageTitle>
+<a href="@AppRoutes.MyFeeds">@Text["MyFeeds"]</a>
+
+@if (_loading)
+{
+    <p role="status">@Text["FeedLoading"]</p>
+}
+else if (_feed is { } feed)
+{
+    var rssUrl = PublicAddress.RssUrl(feed.Slug);
+    <h1>@feed.Name</h1>
+    <label for="rss-url">@Text["FeedRssUrl"]</label>
+    <input id="rss-url" type="url" value="@rssUrl" readonly />
+    <button type="button" data-copy-rss="true"
+            data-copy-success="@Text["FeedCopied"]" data-copy-failure="@Text["FeedCopyFailed"]">@Text["FeedCopy"]</button>
+    <p role="status" id="rss-copy-status"></p>
+
+    <form @onsubmit="RequestRename" @onsubmit:preventDefault>
+        <label for="feed-name">@Text["FeedName"]</label>
+        <input id="feed-name" required @bind="_name" disabled="@(_busy || _confirmDelete || _pendingName is not null)" />
+        <button type="submit" disabled="@(_busy || _confirmDelete || _pendingName is not null)">@Text["FeedRename"]</button>
+    </form>
+
+    @if (_pendingName is not null)
+    {
+        <p>@Text["FeedSlugPrompt"]</p>
+        <button type="button" disabled="@_busy" @onclick="() => RenameAsync(false)">@Text["FeedKeepSlug"]</button>
+        <button type="button" disabled="@_busy" @onclick="() => RenameAsync(true)">@Text["FeedRegenerateSlug"]</button>
+        <button type="button" disabled="@_busy" @onclick="() => _pendingName = null">@Text["TagCancel"]</button>
+    }
+
+    @if (_confirmDelete)
+    {
+        <p>@Text["FeedDeletePrompt", feed.Name]</p>
+        <button type="button" disabled="@_busy" @onclick="DeleteAsync">@Text["FeedDelete"]</button>
+        <button type="button" disabled="@_busy" @onclick="() => _confirmDelete = false">@Text["TagCancel"]</button>
+    }
+    else
+    {
+        <button type="button" disabled="@(_busy || _pendingName is not null)" @onclick="() => _confirmDelete = true">@Text["FeedDelete"]</button>
+    }
+}
+
+@if (_error is not null)
+{
+    <p role="alert">@Text[_error]</p>
+    @if (_feed is null)
+    {
+        <button type="button" disabled="@_loading" @onclick="LoadAsync">@Text["TagRetry"]</button>
+    }
+}
+
+@code {
+    [Parameter]
+    public string Slug { get; set; } = string.Empty;
+
+    [CascadingParameter]
+    private Task<AuthenticationState> Authentication { get; set; } = null!;
+
+    private FeedDetails? _feed;
+    private string _name = string.Empty;
+    private string? _error;
+    private bool _loading = true;
+    private bool _busy;
+    private bool _confirmDelete;
+    private string? _pendingName;
+
+    protected override Task OnParametersSetAsync() =>
+        RendererInfo.IsInteractive ? LoadAsync() : Task.CompletedTask;
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        _feed = null;
+        _error = null;
+        _confirmDelete = false;
+        _pendingName = null;
+        var slug = Slug;
+        try
+        {
+            var feed = await Client.GetAsync((await Authentication).User, slug, CancellationToken.None);
+            if (Slug == slug)
+            {
+                _feed = feed;
+                _name = feed.Name;
+            }
+        }
+        catch (Exception error) when (FeedClient.IsOperationError(error))
+        {
+            if (Slug == slug)
+            {
+                _error = FeedClient.ErrorKey(error);
+            }
+        }
+        finally
+        {
+            if (Slug == slug)
+            {
+                _loading = false;
+            }
+        }
+    }
+
+    private void RequestRename()
+    {
+        var name = _name.Trim();
+        if (!_busy && !_confirmDelete && _feed is { } feed && name != feed.Name)
+        {
+            _error = null;
+            _pendingName = name;
+        }
+    }
+
+    private async Task RenameAsync(bool updateSlug)
+    {
+        if (_busy || _confirmDelete || _feed is not { } feed || _pendingName is not { } name)
+        {
+            return;
+        }
+
+        _busy = true;
+        _error = null;
+        try
+        {
+            var slug = await Client.RenameAsync((await Authentication).User, feed.Slug, name, updateSlug, CancellationToken.None);
+            if (ReferenceEquals(_feed, feed))
+            {
+                _pendingName = null;
+                if (slug == feed.Slug)
+                {
+                    _feed = feed with { Name = name };
+                    _name = name;
+                }
+                else
+                {
+                    Navigation.NavigateTo(AppRoutes.FeedDetailsPath(slug), replace: true);
+                }
+            }
+        }
+        catch (Exception error) when (FeedClient.IsOperationError(error))
+        {
+            if (ReferenceEquals(_feed, feed))
+            {
+                _error = FeedClient.ErrorKey(error);
+            }
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (_busy || !_confirmDelete || _feed is not { } feed)
+        {
+            return;
+        }
+
+        _busy = true;
+        _error = null;
+        try
+        {
+            await Client.DeleteAsync((await Authentication).User, feed.Slug, CancellationToken.None);
+            if (ReferenceEquals(_feed, feed))
+            {
+                Navigation.NavigateTo(AppRoutes.MyFeeds);
+            }
+        }
+        catch (Exception error) when (FeedClient.IsOperationError(error))
+        {
+            if (ReferenceEquals(_feed, feed))
+            {
+                _error = FeedClient.ErrorKey(error);
+            }
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

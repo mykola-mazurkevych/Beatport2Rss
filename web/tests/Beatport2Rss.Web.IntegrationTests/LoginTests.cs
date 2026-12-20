@@ -39,6 +39,7 @@ public sealed partial class LoginTests : IAsyncLifetime
     [InlineData(HttpStatusCode.NoContent, true, "/APP/feeds/public/?culture=en")]
     [InlineData(HttpStatusCode.ServiceUnavailable, false, "/app/tags")]
     [InlineData(HttpStatusCode.Unauthorized, false, "/app/subscriptions")]
+    [InlineData(HttpStatusCode.NoContent, false, "/app/feeds/manage/test-feed")]
     public async Task Login_RecoversFromOutage_AndLogoutEndsLocalSession(
         HttpStatusCode firstDeletion, bool refreshDue, string? protectedPath)
     {
@@ -112,6 +113,7 @@ public sealed partial class LoginTests : IAsyncLifetime
         var feeds = await client.GetStringAsync(new Uri("/app/feeds", UriKind.Relative), cancellationToken);
         Assert.Equal(refreshDue ? 2 : 0, _api.RefreshAttempts);
         Assert.Contains("listener@example.test", feeds, StringComparison.Ordinal);
+        Assert.Contains("Create feed", feeds, StringComparison.Ordinal);
         Assert.DoesNotContain("test-refresh", feeds, StringComparison.Ordinal);
 
         using var appEntry = await client.GetAsync(new Uri("/app", UriKind.Relative), cancellationToken);

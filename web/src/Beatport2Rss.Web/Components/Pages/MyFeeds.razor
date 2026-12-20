@@ -1,0 +1,119 @@
+@attribute [Route(AppRoutes.MyFeeds)]
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@layout AppLayout
+@rendermode InteractiveServer
+@using Beatport2Rss.Web.Feeds
+@inject FeedClient Client
+@inject NavigationManager Navigation
+@inject IStringLocalizer<PublicPages> Text
+
+<PageTitle>@Text["MyFeeds"]</PageTitle>
+<h1>@Text["MyFeeds"]</h1>
+
+<form @onsubmit="CreateAsync" @onsubmit:preventDefault>
+    <label for="feed-name">@Text["FeedName"]</label>
+    <input id="feed-name" required @bind="_name" disabled="@(_busy || !RendererInfo.IsInteractive)" />
+    <button type="submit" disabled="@(_busy || !RendererInfo.IsInteractive)">@Text["FeedCreate"]</button>
+</form>
+
+@if (_createError is not null)
+{
+    <p role="alert">@Text[_createError]</p>
+}
+
+@if (_loading)
+{
+    <p role="status">@Text["FeedLoading"]</p>
+}
+else if (_loadError is not null)
+{
+    <p role="alert">@Text[_loadError]</p>
+    <button disabled="@_busy" @onclick="() => LoadAsync()">@Text["TagRetry"]</button>
+}
+else if (_page is { Feeds.Length: 0 })
+{
+    <p>@Text["FeedEmpty"]</p>
+}
+else if (_page is { } page)
+{
+    <ul>
+        @foreach (var feed in page.Feeds)
+        {
+            <li @key="feed.Slug"><a href="@AppRoutes.FeedDetailsPath(feed.Slug)">@feed.Name</a></li>
+        }
+    </ul>
+    @if (page.Previous is not null)
+    {
+        <button disabled="@_busy" @onclick='() => LoadAsync(page.Previous)'>@Text["TagPrevious"]</button>
+    }
+    @if (page.Next is not null)
+    {
+        <button disabled="@_busy" @onclick='() => LoadAsync(page.Next)'>@Text["TagNext"]</button>
+    }
+}
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState> Authentication { get; set; } = null!;
+
+    private FeedPage? _page;
+    private string _name = string.Empty;
+    private string? _loadError;
+    private string? _createError;
+    private bool _loading = true;
+    private bool _busy;
+
+    protected override Task OnInitializedAsync() =>
+        RendererInfo.IsInteractive ? LoadAsync() : Task.CompletedTask;
+
+    private async Task LoadAsync(FeedPageRequest? navigation = null)
+    {
+        if (_busy)
+        {
+            return;
+        }
+
+        _busy = _loading = true;
+        _loadError = null;
+        try
+        {
+            var user = (await Authentication).User;
+            var page = await Client.ListAsync(user, navigation, CancellationToken.None);
+            _page = navigation is not null && page.Feeds.Length == 0
+                ? await Client.ListAsync(user, null, CancellationToken.None)
+                : page;
+        }
+        catch (Exception error) when (FeedClient.IsOperationError(error))
+        {
+            _loadError = FeedClient.ErrorKey(error);
+        }
+        finally
+        {
+            _busy = _loading = false;
+        }
+    }
+
+    private async Task CreateAsync()
+    {
+        if (_busy)
+        {
+            return;
+        }
+
+        _busy = true;
+        _createError = null;
+        try
+        {
+            var slug = await Client.CreateAsync((await Authentication).User, _name.Trim(), CancellationToken.None);
+            Navigation.NavigateTo(AppRoutes.FeedDetailsPath(slug));
+        }
+        catch (Exception error) when (FeedClient.IsOperationError(error))
+        {
+            _createError = FeedClient.ErrorKey(error, creating: true);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}
