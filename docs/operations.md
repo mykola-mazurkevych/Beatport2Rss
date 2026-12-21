@@ -40,6 +40,20 @@ RabbitMQ uses a fixed hostname and a persistent volume so its node data remains 
 
 When upgrading an existing RabbitMQ 3.13 volume, do not start it directly with the 4.4 image. Stop publishers and consumers, back up the stopped broker's data, and follow the supported upgrade path through RabbitMQ 4.2 before 4.4. Check broker health and enable all stable feature flags before each upgrade, preserving the hostname and volume. RabbitMQ 3.13 with Khepri enabled requires a different migration strategy. See the [RabbitMQ upgrade guide](https://www.rabbitmq.com/docs/upgrade) and [Erlang compatibility matrix](https://www.rabbitmq.com/docs/which-erlang). Downgrading an upgraded volume is not a supported rollback; keep a verified backup.
 
+## Wolverine startup
+
+Collector, Builder, and API share the Wolverine host configuration. It explicitly sets the Production profile to `TypeLoadMode.Dynamic`, so Wolverine compiles handlers at runtime. Development uses Wolverine's default dynamic mode. The shared project references `WolverineFx.RuntimeCompilation`, which is included in each host's published output. The standard Release publish requires neither a handler generation step nor an SDK in the runtime image.
+
+On a disposable Compose deployment with a configured `docker/.env`, rebuild and check all three hosts from the repository root:
+
+```powershell
+docker compose --project-directory docker up -d --build --wait --wait-timeout 180 collector builder api
+docker compose --project-directory docker ps -a collector builder api
+docker compose --project-directory docker logs --tail 400 collector builder api
+```
+
+Confirm the three hosts stay healthy across consecutive health checks and Wolverine starts without missing prebuilt types or runtime compiler errors. With a feed subscription that has a new Beatport release, let the Collector job run. Trace the release's Beatport ID from Collector through the `ReleaseCollected` event to a matching new row in `builder."Releases"`.
+
 ## Redis operations
 
 For local setup, see [Redis password](../README.md#redis-password).
