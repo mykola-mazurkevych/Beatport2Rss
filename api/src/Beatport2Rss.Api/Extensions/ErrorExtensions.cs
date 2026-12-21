@@ -14,30 +14,26 @@ internal static class ErrorExtensions
         public IResult ToProblemDetails(HttpContext context) =>
             error switch
             {
+                BadGatewayError badGateway => badGateway.ToAspNetCoreResult(context),
                 ConflictError conflict => conflict.ToAspNetCoreResult(context),
                 ForbiddenError forbidden => forbidden.ToAspNetCoreResult(context),
                 NotFoundError notFound => notFound.ToAspNetCoreResult(context),
-                ValidationError validation => validation.ToAspNetCoreResult(context),
                 UnauthorizedError unauthorized => unauthorized.ToAspNetCoreResult(context),
                 UnprocessableError unprocessable => unprocessable.ToAspNetCoreResult(context),
-                BadGatewayError badGateway => Results.Problem(
-                    detail: badGateway.Message,
-                    instance: context.Request.Path,
-                    statusCode: StatusCodes.Status502BadGateway,
-                    extensions: new Dictionary<string, object?> { { ResponseExtensionNames.TraceId, context.TraceIdentifier } }),
+                ValidationError validation => validation.ToAspNetCoreResult(context),
                 _ => UnhandledError(error, context),
             };
     }
 
-    extension(UnprocessableError unprocessable)
+    extension(BadGatewayError badGateway)
     {
         private IResult ToAspNetCoreResult(HttpContext context) =>
             Results.Problem(
-                detail: unprocessable.Message,
+                detail: badGateway.Message,
                 instance: context.Request.Path,
-                statusCode: (int)HttpStatusCode.UnprocessableEntity,
-                title: "Unprocessable Entity",
-                type: "https://datatracker.ietf.org/doc/html/rfc9110#status.422",
+                statusCode: (int)HttpStatusCode.BadGateway,
+                title: "Bad Gateway",
+                type: "https://datatracker.ietf.org/doc/html/rfc9110#status.502",
                 extensions: new Dictionary<string, object?> { { ResponseExtensionNames.TraceId, context.TraceIdentifier } });
     }
 
@@ -86,6 +82,18 @@ internal static class ErrorExtensions
                 statusCode: (int)HttpStatusCode.Unauthorized,
                 title: "Unauthorized",
                 type: "https://datatracker.ietf.org/doc/html/rfc9110#status.401",
+                extensions: new Dictionary<string, object?> { { ResponseExtensionNames.TraceId, context.TraceIdentifier } });
+    }
+
+    extension(UnprocessableError unprocessable)
+    {
+        private IResult ToAspNetCoreResult(HttpContext context) =>
+            Results.Problem(
+                detail: unprocessable.Message,
+                instance: context.Request.Path,
+                statusCode: (int)HttpStatusCode.UnprocessableEntity,
+                title: "Unprocessable Entity",
+                type: "https://datatracker.ietf.org/doc/html/rfc9110#status.422",
                 extensions: new Dictionary<string, object?> { { ResponseExtensionNames.TraceId, context.TraceIdentifier } });
     }
 
