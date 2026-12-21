@@ -117,7 +117,7 @@ services:
     ports:
       - "5000:5000"
     environment:
-      - ASPNETCORE_ENVIRONMENT=Production
+      - DOTNET_ENVIRONMENT=Development
       - Kestrel__Endpoints__gRpc__Url=${INTERCEPTOR_GRPC_URI}
       - BeatportCredentials__Username=${BEATPORT_USERNAME}
       - BeatportCredentials__Password=${BEATPORT_PASSWORD}
@@ -137,7 +137,6 @@ services:
     command: ["api"]
     container_name: api-migrator
     environment:
-      - DOTNET_ENVIRONMENT=Production
       - ConnectionStrings__ApiDbContext=${API_DB_CONNECTION};GSS Encryption Mode=Disable
 
   builder-migrator:
@@ -145,7 +144,6 @@ services:
     command: ["builder"]
     container_name: builder-migrator
     environment:
-      - DOTNET_ENVIRONMENT=Production
       - ConnectionStrings__BuilderDbContext=${BUILDER_DB_CONNECTION};GSS Encryption Mode=Disable
 
   collector-migrator:
@@ -153,7 +151,6 @@ services:
     command: ["collector"]
     container_name: collector-migrator
     environment:
-      - DOTNET_ENVIRONMENT=Production
       - ConnectionStrings__CollectorDbContext=${COLLECTOR_DB_CONNECTION};GSS Encryption Mode=Disable
 
   builder:
@@ -162,7 +159,7 @@ services:
       dockerfile: services/builder/src/Beatport2Rss.Builder/Dockerfile
     container_name: builder
     environment:
-      - DOTNET_ENVIRONMENT=Production
+      - DOTNET_ENVIRONMENT=Development
       - RssFeedOptions__Website=${RSS_FEED_WEBSITE:?Set RSS_FEED_WEBSITE to the public website URL}
       - ConnectionStrings__BuilderDbContext=${BUILDER_DB_CONNECTION};GSS Encryption Mode=Disable
       - RabbitMQOptions__HostName=${RABBITMQ_HOSTNAME}
@@ -199,7 +196,7 @@ services:
       dockerfile: services/collector/src/Beatport2Rss.Collector/Dockerfile
     container_name: collector
     environment:
-      - DOTNET_ENVIRONMENT=Production
+      - DOTNET_ENVIRONMENT=Development
       - ConnectionStrings__CollectorDbContext=${COLLECTOR_DB_CONNECTION};GSS Encryption Mode=Disable
       - RabbitMQOptions__HostName=${RABBITMQ_HOSTNAME}
       - RabbitMQOptions__Port=${RABBITMQ_PORT}
@@ -235,7 +232,7 @@ services:
     ports:
       - "${API_PORT}:8080"
     environment:
-      - ASPNETCORE_ENVIRONMENT=Development
+      - DOTNET_ENVIRONMENT=Development
       - ConnectionStrings__ApiDbContext=${API_DB_CONNECTION};GSS Encryption Mode=Disable
       - GrpcOptions__BeatportTokenProvider__Address=${INTERCEPTOR_GRPC_URI}
       - GrpcOptions__BeatportTokenProvider__DefaultTimeout=${INTERCEPTOR_GRPC_TIMEOUT:-00:05:00}
@@ -285,7 +282,7 @@ services:
       dockerfile: web/src/Beatport2Rss.Web/Dockerfile
     environment:
       <<: *redis-environment
-      ASPNETCORE_ENVIRONMENT: Production
+      DOTNET_ENVIRONMENT: Development
       ApiBaseUrl: http://api:8080
       PublicRssBaseUrl: ${PUBLIC_RSS_BASE_URL:-http://localhost:${API_PORT:-8080}}
       DataProtectionKeyPath: /keys
