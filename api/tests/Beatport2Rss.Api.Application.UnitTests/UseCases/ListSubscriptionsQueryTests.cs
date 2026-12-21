@@ -4,6 +4,7 @@ using Beatport2Rss.Common.Beatport.Interfaces;
 using Beatport2Rss.Common.Beatport.Models;
 using Beatport2Rss.Common.Domain.Subscriptions;
 using Beatport2Rss.Common.Domain.Users;
+using Beatport2Rss.Common.FluentResults.Errors;
 
 using FluentResults;
 
@@ -100,7 +101,7 @@ public sealed class ListSubscriptionsQueryTests
 
         var result = await CreateHandler().Handle(_query, _token);
 
-        Assert.IsType<BeatportSearchError>(Assert.Single(result.Errors));
+        Assert.IsType<BadGatewayError>(Assert.Single(result.Errors));
     }
 
     [Theory]

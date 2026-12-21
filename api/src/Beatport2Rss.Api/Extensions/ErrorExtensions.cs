@@ -1,6 +1,5 @@
 using System.Net;
 
-using Beatport2Rss.Api.Application.UseCases.Subscriptions.Queries;
 using Beatport2Rss.Api.Constants;
 using Beatport2Rss.Common.FluentResults.Errors;
 
@@ -21,8 +20,8 @@ internal static class ErrorExtensions
                 ValidationError validation => validation.ToAspNetCoreResult(context),
                 UnauthorizedError unauthorized => unauthorized.ToAspNetCoreResult(context),
                 UnprocessableError unprocessable => unprocessable.ToAspNetCoreResult(context),
-                BeatportSearchError beatport => Results.Problem(
-                    detail: beatport.Message,
+                BadGatewayError badGateway => Results.Problem(
+                    detail: badGateway.Message,
                     instance: context.Request.Path,
                     statusCode: StatusCodes.Status502BadGateway,
                     extensions: new Dictionary<string, object?> { { ResponseExtensionNames.TraceId, context.TraceIdentifier } }),

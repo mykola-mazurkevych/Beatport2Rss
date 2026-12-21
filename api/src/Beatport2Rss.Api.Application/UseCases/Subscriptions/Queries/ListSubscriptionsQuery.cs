@@ -8,6 +8,7 @@ using Beatport2Rss.Common.Beatport.Models;
 using Beatport2Rss.Common.Domain.Beatport;
 using Beatport2Rss.Common.Domain.Subscriptions;
 using Beatport2Rss.Common.Domain.Users;
+using Beatport2Rss.Common.FluentResults.Errors;
 using Beatport2Rss.Common.FluentResults.Extensions;
 
 using FluentResults;
@@ -27,8 +28,6 @@ public sealed record ListSubscriptionsQuery(
 public sealed record SubscriptionSearchHit(string DisplayName, SubscriptionType Type, BeatportId BeatportId);
 
 public sealed record SubscriptionSearchPage(IReadOnlyList<SubscriptionSearchHit> Items, string? Next);
-
-public sealed class BeatportSearchError() : Error("Beatport search is temporarily unavailable.");
 
 internal sealed class ListSubscriptionsQueryValidator : AbstractValidator<ListSubscriptionsQuery>
 {
@@ -99,7 +98,7 @@ internal sealed class ListSubscriptionsQueryHandler(
         var labels = await labelTask;
         if (artists.IsFailed || labels.IsFailed)
         {
-            return Result.Fail(new BeatportSearchError());
+            return Result.Fail(new BadGatewayError("Beatport search is temporarily unavailable."));
         }
 
         var artistCount = Math.Min(artists.Value.Count, PageSize - Math.Min(labels.Value.Count, PageSize / 2));
