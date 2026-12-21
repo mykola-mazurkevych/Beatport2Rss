@@ -2,7 +2,6 @@ using System.Buffers.Text;
 using System.Text.Json;
 
 using Beatport2Rss.Api.Application.Interfaces.Messages;
-using Beatport2Rss.Api.Application.Interfaces.Services.Misc;
 using Beatport2Rss.Common.Beatport.Interfaces;
 using Beatport2Rss.Common.Beatport.Models;
 using Beatport2Rss.Common.Domain.Beatport;
@@ -37,9 +36,7 @@ internal sealed class ListSubscriptionsQueryValidator : AbstractValidator<ListSu
     }
 }
 
-internal sealed class ListSubscriptionsQueryHandler(
-    IBeatportClient client,
-    ISubscriptionSearchCursorProtector cursorProtector) :
+internal sealed class ListSubscriptionsQueryHandler(IBeatportClient client) :
     IQueryHandler<ListSubscriptionsQuery, Result<SubscriptionSearchPage>>
 {
     private const int PageSize = 20;
@@ -76,7 +73,7 @@ internal sealed class ListSubscriptionsQueryHandler(
                 type,
                 type == SubscriptionType.Label ? null : 0,
                 type == SubscriptionType.Artist ? null : 0)
-            : Decode(cursorProtector.Unprotect(query.Next));
+            : Decode(query.Next);
 
         if (cursor is null || cursor.Search != search || cursor.Type != type ||
             cursor.ArtistOffset is < 0 or > int.MaxValue - PageSize ||
@@ -115,20 +112,15 @@ internal sealed class ListSubscriptionsQueryHandler(
 
         var nextCursor = next.ArtistOffset is null && next.LabelOffset is null
             ? null
-            : cursorProtector.Protect(Base64Url.EncodeToString(JsonSerializer.SerializeToUtf8Bytes(next)));
+            : Base64Url.EncodeToString(JsonSerializer.SerializeToUtf8Bytes(next));
         return new SubscriptionSearchPage(items, nextCursor);
     }
 
     private static SubscriptionSearchHit ToResult(BeatportSearchHit hit, SubscriptionType type) =>
         new(hit.Name, type, BeatportId.Create(hit.Id));
 
-    private static SearchCursor? Decode(string? cursor)
+    private static SearchCursor? Decode(string cursor)
     {
-        if (cursor is null)
-        {
-            return null;
-        }
-
         try
         {
             return JsonSerializer.Deserialize<SearchCursor>(Base64Url.DecodeFromChars(cursor));

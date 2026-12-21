@@ -1,4 +1,3 @@
-using Beatport2Rss.Api.Application.Interfaces.Services.Misc;
 using Beatport2Rss.Api.Application.UseCases.Subscriptions.Queries;
 using Beatport2Rss.Common.Beatport.Interfaces;
 using Beatport2Rss.Common.Beatport.Models;
@@ -117,7 +116,7 @@ public sealed class ListSubscriptionsQueryTests
     }
 
     [Fact]
-    public async Task InvalidProtectedCursor_ReturnsValidationError()
+    public async Task MalformedCursor_ReturnsValidationError()
     {
         var result = await CreateHandler().Handle(_query with { Next = "invalid" }, _token);
 
@@ -125,15 +124,7 @@ public sealed class ListSubscriptionsQueryTests
         _client.VerifyNoOtherCalls();
     }
 
-    private ListSubscriptionsQueryHandler CreateHandler()
-    {
-        const string prefix = "protected-";
-        var protector = new Mock<ISubscriptionSearchCursorProtector>(MockBehavior.Strict);
-        protector.Setup(value => value.Protect(It.IsAny<string>())).Returns((string cursor) => prefix + cursor);
-        protector.Setup(value => value.Unprotect(It.IsAny<string>())).Returns((string cursor) =>
-            cursor.StartsWith(prefix, StringComparison.Ordinal) ? cursor[prefix.Length..] : null);
-        return new ListSubscriptionsQueryHandler(_client.Object, protector.Object);
-    }
+    private ListSubscriptionsQueryHandler CreateHandler() => new(_client.Object);
 
     private void ArrangeHits(SubscriptionType type, int count) =>
         _client.Setup(client => client.SearchAsync(type, "techno", It.IsAny<int>(), 25, _token))
