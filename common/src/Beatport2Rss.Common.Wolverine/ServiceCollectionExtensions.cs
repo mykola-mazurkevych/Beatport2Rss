@@ -4,6 +4,8 @@ using Beatport2Rss.Common.Miscellaneous.Exceptions;
 using Beatport2Rss.Common.Wolverine.Extensions;
 using Beatport2Rss.Common.Wolverine.Persistence;
 
+using JasperFx;
+using JasperFx.CodeGeneration;
 using JasperFx.CodeGeneration.Model;
 using JasperFx.Resources;
 
@@ -28,34 +30,36 @@ public static class ServiceCollectionExtensions
             Action<RabbitMqListenerConfiguration>? configureListener = null,
             Action<WolverineOptions>? configureRetries = null)
             where TDbContext : DbContext, IBeatport2RssDbContext =>
-            services.AddWolverineHost<TDbContext>(configuration, options =>
-            {
-                if (configurePublisher is not null)
+            services
+                .AddWolverineHost<TDbContext>(configuration, options =>
                 {
-                    services
-                        .AddTransient<IIntegrationEventOutbox, WolverineIntegrationEventOutbox<TDbContext>>()
-                        .AddTransient<IUnitOfWork, WolverineUnitOfWork<TDbContext>>();
-                    configurePublisher(options);
-                }
+                    if (configurePublisher is not null)
+                    {
+                        services
+                            .AddTransient<IIntegrationEventOutbox, WolverineIntegrationEventOutbox<TDbContext>>()
+                            .AddTransient<IUnitOfWork, WolverineUnitOfWork<TDbContext>>();
+                        configurePublisher(options);
+                    }
 
-                if (configureListener is not null)
-                {
-                    options.Durability.KeepAfterMessageHandling = TimeSpan.FromDays(DefaultMessageRetentionInDays);
-                    options.Policies.UseDurableLocalQueues();
-                    options.Discovery.IncludeAssembly(typeof(THandlersMarker).Assembly);
+                    if (configureListener is not null)
+                    {
+                        options.Durability.KeepAfterMessageHandling = TimeSpan.FromDays(DefaultMessageRetentionInDays);
+                        options.Policies.UseDurableLocalQueues();
+                        options.Discovery.IncludeAssembly(typeof(THandlersMarker).Assembly);
 
-                    var listener = options.ListenToRabbitQueue($"{TDbContext.Schema}_events").UseDurableInbox();
-                    configureListener(listener);
-                }
+                        var listener = options.ListenToRabbitQueue($"{TDbContext.Schema}_events").UseDurableInbox();
+                        configureListener(listener);
+                    }
 
-                configureRetries?.Invoke(options);
-            });
+                    configureRetries?.Invoke(options);
+                });
 
         private IServiceCollection AddWolverineHost<TDbContext>(
             IConfiguration configuration,
             Action<WolverineOptions> configure)
             where TDbContext : DbContext, IBeatport2RssDbContext =>
             services
+                .CritterStackDefaults(options => options.Production.GeneratedCodeMode = TypeLoadMode.Dynamic)
                 .AddWolverine(options =>
                 {
                     options.ServiceLocationPolicy = ServiceLocationPolicy.AllowedButWarn;
