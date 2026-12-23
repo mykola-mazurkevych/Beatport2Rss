@@ -56,11 +56,13 @@ The API and workers use PostgreSQL for persistence and RabbitMQ for asynchronous
 
 ## Pagination
 
-List queries use the contracts in `Beatport2Rss.Common.Pagination`.
+List queries use the contracts in `Beatport2Rss.Common.Pagination`, which
+also defines the keyset `Cursor<TId>` and `ICursorEncoder`.
 `Beatport2Rss.Common.Pagination.EntityFrameworkCore` builds pages with
 keyset ordering by creation time and then ID, and a default size of 10.
-API Infrastructure registers the page builder and supplies the cursor codec
-with the API's JSON configuration. The HTTP API binds pagination parameters,
+Its `AddPagination()` extension registers the page builder and cursor encoder.
+API Infrastructure calls `AddPagination()` and supplies the JSON configuration
+used by the encoder. The HTTP API binds pagination parameters,
 maps page metadata to response headers, and describes those headers in OpenAPI.
 Beatport continuation metadata is independent of the API keyset cursor format.
 
