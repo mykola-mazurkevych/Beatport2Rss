@@ -4,9 +4,8 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-using Beatport2Rss.Api.Infrastructure.Services.Querying.Paging;
 using Beatport2Rss.Common.Domain.Interfaces;
-using Beatport2Rss.Common.Pagination.EntityFrameworkCore;
+using Beatport2Rss.Common.Pagination.EntityFrameworkCore.Services;
 using Beatport2Rss.Common.Pagination.Models;
 using Beatport2Rss.Common.SharedKernel.Interfaces;
 
@@ -14,7 +13,7 @@ using Microsoft.EntityFrameworkCore;
 
 using Xunit;
 
-namespace Beatport2Rss.Api.Infrastructure.IntegrationTests.Services.Querying.Paging;
+namespace Beatport2Rss.Common.Pagination.EntityFrameworkCore.IntegrationTests.Services;
 
 public sealed class PageBuilderTests : IAsyncLifetime
 {
@@ -209,8 +208,6 @@ public sealed class PageBuilderTests : IAsyncLifetime
         var dataFilePath = Path.Combine(
             AppContext.BaseDirectory,
             "Services",
-            "Querying",
-            "Paging",
             "PageBuilderTestsData.csv");
         var lines = await File.ReadAllLinesAsync(dataFilePath);
 

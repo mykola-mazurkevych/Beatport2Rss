@@ -3,12 +3,13 @@
 using System.Text.Json;
 
 using Beatport2Rss.Common.Domain.Interfaces;
-using Beatport2Rss.Common.Pagination.EntityFrameworkCore;
+using Beatport2Rss.Common.Pagination.Interfaces;
+using Beatport2Rss.Common.Pagination.Models;
 
-using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Options;
 
-namespace Beatport2Rss.Api.Infrastructure.Services.Querying.Paging;
+namespace Beatport2Rss.Common.Pagination.EntityFrameworkCore.Services;
 
 internal sealed class CursorEncoder(
     IOptions<JsonSerializerOptions> options) :

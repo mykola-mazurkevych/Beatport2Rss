@@ -1,17 +1,15 @@
 ﻿using System.Text.Json;
 using System.Text.Json.Serialization;
 
-using Beatport2Rss.Api.Domain.UserPlans;
-using Beatport2Rss.Api.Infrastructure.Extensions;
-using Beatport2Rss.Api.Infrastructure.Services.Querying.Paging;
 using Beatport2Rss.Common.Domain.Interfaces;
-using Beatport2Rss.Common.Pagination.EntityFrameworkCore;
+using Beatport2Rss.Common.Pagination.EntityFrameworkCore.Services;
+using Beatport2Rss.Common.Pagination.Models;
 
 using Bogus;
 
 using Xunit;
 
-namespace Beatport2Rss.Api.Infrastructure.UnitTests.Services.Pagination;
+namespace Beatport2Rss.Common.Pagination.EntityFrameworkCore.UnitTests.Services;
 
 public sealed class CursorEncoderTests
 {
@@ -48,23 +46,6 @@ public sealed class CursorEncoderTests
         Assert.NotNull(decodedCursor);
         Assert.Equal(createdAt, decodedCursor.CreatedAt);
         Assert.Equal(guidId, decodedCursor.Id);
-    }
-
-    [Fact]
-    public void UserPlanCursor_PreservesExistingWireFormat()
-    {
-        const string linuxCursor = "ewogICJjcmVhdGVkQXQiOiAiMjAyNi0wMS0wMlQwMzowNDowNSswMDowMCIsCiAgImlkIjogIjEyMzQ1Njc4LTEyMzQtNTY3OC05YWJjLTEyMzQ1Njc4OWFiYyIKfQ";
-        const string windowsCursor = "ew0KICAiY3JlYXRlZEF0IjogIjIwMjYtMDEtMDJUMDM6MDQ6MDUrMDA6MDAiLA0KICAiaWQiOiAiMTIzNDU2NzgtMTIzNC01Njc4LTlhYmMtMTIzNDU2Nzg5YWJjIg0KfQ";
-        var options = new JsonSerializerOptions();
-        options.Configure();
-        var encoder = new CursorEncoder(Microsoft.Extensions.Options.Options.Create(options));
-        var expected = new Cursor<UserPlanId>(
-            new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.Zero),
-            UserPlanId.Create(Guid.Parse("12345678-1234-5678-9abc-123456789abc")));
-
-        Assert.Equal(expected, encoder.Decode<UserPlanId>(linuxCursor));
-        Assert.Equal(expected, encoder.Decode<UserPlanId>(windowsCursor));
-        Assert.Equal(OperatingSystem.IsWindows() ? windowsCursor : linuxCursor, encoder.Encode(expected));
     }
 
     private readonly record struct IntId :

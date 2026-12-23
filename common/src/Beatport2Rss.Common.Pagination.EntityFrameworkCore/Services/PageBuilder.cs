@@ -9,9 +9,9 @@ using Microsoft.EntityFrameworkCore;
 
 using PaginationQuery = Beatport2Rss.Common.Pagination.Models.PaginationQuery;
 
-namespace Beatport2Rss.Common.Pagination.EntityFrameworkCore;
+namespace Beatport2Rss.Common.Pagination.EntityFrameworkCore.Services;
 
-public sealed class PageBuilder(
+internal sealed class PageBuilder(
     ICursorEncoder cursorEncoder) :
     IPageBuilder
 {

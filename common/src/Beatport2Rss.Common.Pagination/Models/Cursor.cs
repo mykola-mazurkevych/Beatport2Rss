@@ -1,6 +1,6 @@
 using Beatport2Rss.Common.Domain.Interfaces;
 
-namespace Beatport2Rss.Common.Pagination.EntityFrameworkCore;
+namespace Beatport2Rss.Common.Pagination.Models;
 
 public sealed record Cursor<TId>(
     DateTimeOffset CreatedAt,

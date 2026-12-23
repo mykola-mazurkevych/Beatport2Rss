@@ -7,13 +7,12 @@ using Beatport2Rss.Api.Domain.Users;
 using Beatport2Rss.Api.Infrastructure.Extensions;
 using Beatport2Rss.Api.Infrastructure.Persistence;
 using Beatport2Rss.Api.Infrastructure.Persistence.Repositories;
-using Beatport2Rss.Api.Infrastructure.Services.Querying.Paging;
 using Beatport2Rss.Api.Infrastructure.Services.Querying.Search;
 using Beatport2Rss.Common.Domain.Common;
 using Beatport2Rss.Common.Domain.Tags;
 using Beatport2Rss.Common.Domain.Users;
 using Beatport2Rss.Common.EntityFrameworkCore.Extensions;
-using Beatport2Rss.Common.Pagination.EntityFrameworkCore;
+using Beatport2Rss.Common.Pagination.EntityFrameworkCore.Services;
 using Beatport2Rss.Common.Pagination.Models;
 using Beatport2Rss.Common.Testing;
 
