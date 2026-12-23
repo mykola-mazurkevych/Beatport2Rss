@@ -5,7 +5,8 @@ using Beatport2Rss.Api.Application.ReadModels.Subscriptions;
 using Beatport2Rss.Common.Beatport.Interfaces;
 using Beatport2Rss.Common.Domain.Subscriptions;
 using Beatport2Rss.Common.Domain.Users;
-using Beatport2Rss.Common.Pagination;
+using Beatport2Rss.Common.Pagination.Interfaces;
+using Beatport2Rss.Common.Pagination.Models;
 
 using FluentResults;
 
@@ -17,7 +18,7 @@ namespace Beatport2Rss.Api.Application.UseCases.Subscriptions.Queries;
 
 public sealed record ListSubscriptionsQuery(
     UserId UserId,
-    PaginationParameters Pagination) :
+    PaginationQuery Pagination) :
     IQuery<Result<Page<SubscriptionPaginableDto>>>, IRequireValidation, IRequireUser;
 
 internal sealed class ListSubscriptionsQueryValidator :

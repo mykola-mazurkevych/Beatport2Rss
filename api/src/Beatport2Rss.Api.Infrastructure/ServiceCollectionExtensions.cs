@@ -33,8 +33,8 @@ using Beatport2Rss.Common.IntegrationEvents.Tags;
 using Beatport2Rss.Common.IntegrationEvents.Users;
 using Beatport2Rss.Common.Miscellaneous;
 using Beatport2Rss.Common.Options;
-using Beatport2Rss.Common.Pagination;
 using Beatport2Rss.Common.Pagination.EntityFrameworkCore;
+using Beatport2Rss.Common.Pagination.Interfaces;
 using Beatport2Rss.Common.Wolverine;
 using Beatport2Rss.Common.Wolverine.Extensions;
 

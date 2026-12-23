@@ -24,7 +24,8 @@ using Beatport2Rss.Api.Infrastructure.Extensions;
 using Beatport2Rss.Common.Domain.Common;
 using Beatport2Rss.Common.Domain.Feeds;
 using Beatport2Rss.Common.Domain.Subscriptions;
-using Beatport2Rss.Common.Pagination;
+using Beatport2Rss.Common.Pagination.Models;
+
 using FluentResults;
 using Mediator;
 using Microsoft.AspNetCore.Authentication;

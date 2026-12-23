@@ -9,7 +9,6 @@ using Beatport2Rss.Api.Infrastructure.Persistence.Repositories;
 using Beatport2Rss.Api.Infrastructure.Services.Querying.Paging;
 using Beatport2Rss.Common.Domain.Exceptions;
 using Beatport2Rss.Common.EntityFrameworkCore.Extensions;
-using Beatport2Rss.Common.Pagination;
 using Beatport2Rss.Common.Pagination.EntityFrameworkCore;
 using Beatport2Rss.Common.Testing;
 using EFPagination;
@@ -18,6 +17,8 @@ using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Migrations.Operations;
 using Npgsql;
 using Xunit;
+
+using PaginationQuery = Beatport2Rss.Common.Pagination.Models.PaginationQuery;
 
 namespace Beatport2Rss.Api.Infrastructure.IntegrationTests.Persistence;
 
@@ -70,9 +71,9 @@ public sealed class UserPlanQueryRepositoryTests
         var pageBuilder = new PageBuilder(new CursorEncoder(Microsoft.Extensions.Options.Options.Create(jsonOptions)));
         var query = new UserPlanQueryRepository(db.UserPlanQueryModels.AsNoTracking()).GetVisibleUserPlansAsQueryable();
         var token = TestContext.Current.CancellationToken;
-        var first = await pageBuilder.BuildAsync<UserPlanReadModel, UserPlanId>(query, new PaginationParameters(1, null, null), token);
-        var second = await pageBuilder.BuildAsync<UserPlanReadModel, UserPlanId>(query, new PaginationParameters(1, first.Info.Next, null), token);
-        var previous = await pageBuilder.BuildAsync<UserPlanReadModel, UserPlanId>(query, new PaginationParameters(1, null, second.Info.Previous), token);
+        var first = await pageBuilder.BuildAsync<UserPlanReadModel, UserPlanId>(query, new PaginationQuery(1, null, null), token);
+        var second = await pageBuilder.BuildAsync<UserPlanReadModel, UserPlanId>(query, new PaginationQuery(1, first.Info.Next, null), token);
+        var previous = await pageBuilder.BuildAsync<UserPlanReadModel, UserPlanId>(query, new PaginationQuery(1, null, second.Info.Previous), token);
 
         Assert.Equal("First", Assert.Single(first.Dtos).Name.Value);
         Assert.NotNull(first.Info.Next);
@@ -97,7 +98,7 @@ public sealed class UserPlanQueryRepositoryTests
         Assert.Contains("\"IsHidden\"", sql, StringComparison.Ordinal);
         Assert.Contains("\"CreatedAt\"", sql, StringComparison.Ordinal);
         var plans = new UserPlanQueryRepository(db.UserPlanQueryModels.AsNoTracking()).GetVisibleUserPlansAsQueryable();
-        var definition = PaginationQuery.Build<UserPlanReadModel>(builder => builder.Ascending(plan => plan.CreatedAt).Ascending(plan => plan.Id));
+        var definition = EFPagination.PaginationQuery.Build<UserPlanReadModel>(builder => builder.Ascending(plan => plan.CreatedAt).Ascending(plan => plan.Id));
         var reference = new UserPlanReadModel
         {
             Id = UserPlanIds.Demo,
@@ -165,9 +166,9 @@ public sealed class UserPlanPostgresPagingTests(PostgresFixture postgres)
             jsonOptions.Configure();
             var builder = new PageBuilder(new CursorEncoder(Microsoft.Extensions.Options.Options.Create(jsonOptions)));
             var query = new UserPlanQueryRepository(db.UserPlanQueryModels.AsNoTracking()).GetVisibleUserPlansAsQueryable();
-            var first = await builder.BuildAsync<UserPlanReadModel, UserPlanId>(query, new PaginationParameters(1, null, null), token);
-            var second = await builder.BuildAsync<UserPlanReadModel, UserPlanId>(query, new PaginationParameters(1, first.Info.Next, null), token);
-            var previous = await builder.BuildAsync<UserPlanReadModel, UserPlanId>(query, new PaginationParameters(1, null, second.Info.Previous), token);
+            var first = await builder.BuildAsync<UserPlanReadModel, UserPlanId>(query, new PaginationQuery(1, null, null), token);
+            var second = await builder.BuildAsync<UserPlanReadModel, UserPlanId>(query, new PaginationQuery(1, first.Info.Next, null), token);
+            var previous = await builder.BuildAsync<UserPlanReadModel, UserPlanId>(query, new PaginationQuery(1, null, second.Info.Previous), token);
 
             Assert.Equal("First", Assert.Single(first.Dtos).Name.Value);
             Assert.NotNull(first.Info.Next);

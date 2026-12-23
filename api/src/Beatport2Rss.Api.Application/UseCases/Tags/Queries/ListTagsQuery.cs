@@ -5,7 +5,8 @@ using Beatport2Rss.Api.Application.Interfaces.Querying.Search;
 using Beatport2Rss.Api.Application.ReadModels.Tags;
 using Beatport2Rss.Common.Domain.Tags;
 using Beatport2Rss.Common.Domain.Users;
-using Beatport2Rss.Common.Pagination;
+using Beatport2Rss.Common.Pagination.Interfaces;
+using Beatport2Rss.Common.Pagination.Models;
 
 using FluentResults;
 
@@ -17,7 +18,7 @@ namespace Beatport2Rss.Api.Application.UseCases.Tags.Queries;
 
 public sealed record ListTagsQuery(
     UserId UserId,
-    PaginationParameters Pagination,
+    PaginationQuery Pagination,
     string? Search = null) :
     IQuery<Result<Page<TagPaginableDto>>>, IRequireValidation, IRequireUser;
 

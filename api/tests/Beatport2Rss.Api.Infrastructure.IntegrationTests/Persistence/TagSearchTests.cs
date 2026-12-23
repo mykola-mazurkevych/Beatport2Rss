@@ -13,8 +13,8 @@ using Beatport2Rss.Common.Domain.Common;
 using Beatport2Rss.Common.Domain.Tags;
 using Beatport2Rss.Common.Domain.Users;
 using Beatport2Rss.Common.EntityFrameworkCore.Extensions;
-using Beatport2Rss.Common.Pagination;
 using Beatport2Rss.Common.Pagination.EntityFrameworkCore;
+using Beatport2Rss.Common.Pagination.Models;
 using Beatport2Rss.Common.Testing;
 
 using Microsoft.EntityFrameworkCore;
@@ -75,17 +75,17 @@ public sealed class TagSearchTests(PostgresFixture postgres)
             Assert.Equal(["Unrelated", "Progressive HOUSE_Two"], multiFieldMatches.Select(tag => tag.Name.Value));
 
             var matches = search.Apply(query, " house_ ", tag => tag.Name);
-            var first = await pages.BuildAsync<TagPaginableReadModel, TagId>(matches, new PaginationParameters(1, null, null), token);
+            var first = await pages.BuildAsync<TagPaginableReadModel, TagId>(matches, new PaginationQuery(1, null, null), token);
             Assert.Equal(2, first.Info.TotalItemsCount);
             Assert.Equal("House_One", Assert.Single(first.Dtos).Name.Value);
             Assert.NotNull(first.Info.Next);
 
-            var second = await pages.BuildAsync<TagPaginableReadModel, TagId>(matches, new PaginationParameters(1, first.Info.Next, null), token);
+            var second = await pages.BuildAsync<TagPaginableReadModel, TagId>(matches, new PaginationQuery(1, first.Info.Next, null), token);
             Assert.Equal("Progressive HOUSE_Two", Assert.Single(second.Dtos).Name.Value);
             Assert.Null(second.Info.Next);
             Assert.NotNull(second.Info.Previous);
 
-            var previous = await pages.BuildAsync<TagPaginableReadModel, TagId>(matches, new PaginationParameters(1, null, second.Info.Previous), token);
+            var previous = await pages.BuildAsync<TagPaginableReadModel, TagId>(matches, new PaginationQuery(1, null, second.Info.Previous), token);
             Assert.Equal("House_One", Assert.Single(previous.Dtos).Name.Value);
         }
         finally
