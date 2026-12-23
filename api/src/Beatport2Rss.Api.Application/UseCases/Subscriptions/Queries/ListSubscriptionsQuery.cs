@@ -1,7 +1,9 @@
 using System.Buffers.Text;
 using System.Text.Json;
 
+using Beatport2Rss.Api.Application.Dtos.Subscriptions;
 using Beatport2Rss.Api.Application.Interfaces.Messages;
+using Beatport2Rss.Api.Application.Querying.Paging;
 using Beatport2Rss.Common.Beatport.Interfaces;
 using Beatport2Rss.Common.Beatport.Models;
 using Beatport2Rss.Common.Domain.Beatport;
@@ -19,105 +21,112 @@ namespace Beatport2Rss.Api.Application.UseCases.Subscriptions.Queries;
 
 public sealed record ListSubscriptionsQuery(
     UserId UserId,
+    Pagination Pagination,
     string Search,
-    string? Type,
-    string? Next) :
-    IQuery<Result<SubscriptionSearchPage>>, IRequireValidation, IRequireUser;
-
-public sealed record SubscriptionSearchHit(string DisplayName, SubscriptionType Type, BeatportId BeatportId);
-
-public sealed record SubscriptionSearchPage(IReadOnlyList<SubscriptionSearchHit> Items, string? Next);
+    SubscriptionType? Type) :
+    IQuery<Result<Page<SubscriptionPaginableDto>>>, IRequireValidation, IRequireUser;
 
 internal sealed class ListSubscriptionsQueryValidator : AbstractValidator<ListSubscriptionsQuery>
 {
     public ListSubscriptionsQueryValidator()
     {
         RuleFor(query => query.Search).NotEmpty();
+        RuleFor(query => query.Type).IsInEnum();
     }
 }
 
 internal sealed class ListSubscriptionsQueryHandler(IBeatportClient client) :
-    IQueryHandler<ListSubscriptionsQuery, Result<SubscriptionSearchPage>>
+    IQueryHandler<ListSubscriptionsQuery, Result<Page<SubscriptionPaginableDto>>>
 {
-    private const int PageSize = 20;
+    private const int DefaultSize = 20;
+    private const int MaximumSize = 100;
     private const int BeatportPageSize = 25;
-    private static readonly string[] InvalidCursorMessages = ["Use a cursor from the same search and type."];
-    private static readonly string[] InvalidTypeMessages = ["Use artist or label."];
+    private static readonly BeatportSearchPage EmptySearch = new([], false, 0);
+    private static readonly string[] InvalidSizeMessages = ["Use a page size from 1 to 100."];
+    private static readonly string[] InvalidCursorMessages = ["Use one cursor from the same search, type, and size."];
 
-    public async ValueTask<Result<SubscriptionSearchPage>> Handle(
+    public async ValueTask<Result<Page<SubscriptionPaginableDto>>> Handle(
         ListSubscriptionsQuery query,
         CancellationToken cancellationToken)
     {
-        SubscriptionType? type;
-        switch (query.Type)
+        var (requestedSize, next, previous) = query.Pagination;
+        var size = requestedSize ?? DefaultSize;
+        if (size is < 1 or > MaximumSize)
         {
-            case null:
-                type = null;
-                break;
-            case string name when name.Equals(nameof(SubscriptionType.Artist), StringComparison.OrdinalIgnoreCase):
-                type = SubscriptionType.Artist;
-                break;
-            case string name when name.Equals(nameof(SubscriptionType.Label), StringComparison.OrdinalIgnoreCase):
-                type = SubscriptionType.Label;
-                break;
-            default:
-                return Result.Fail(Result.Validation(
-                    "Invalid subscription type.",
-                    new Dictionary<string, object> { ["type"] = InvalidTypeMessages }));
+            return InvalidPagination("size", InvalidSizeMessages);
         }
 
         var search = query.Search.Trim();
-        var cursor = query.Next is null
-            ? new SearchCursor(
-                search,
-                type,
-                type == SubscriptionType.Label ? null : 0,
-                type == SubscriptionType.Artist ? null : 0)
-            : Decode(query.Next);
-
-        if (cursor is null || cursor.Search != search || cursor.Type != type ||
-            cursor.ArtistOffset is < 0 or > int.MaxValue - PageSize ||
-            cursor.LabelOffset is < 0 or > int.MaxValue - PageSize ||
-            (cursor.ArtistOffset is null && cursor.LabelOffset is null) ||
-            (type == SubscriptionType.Artist && cursor.LabelOffset is not null) ||
-            (type == SubscriptionType.Label && cursor.ArtistOffset is not null))
+        var cursorKey = next is null && previous is not null ? "previous" : "next";
+        var token = next ?? previous;
+        var cursor = token is null ? new SearchCursor(search, query.Type, size, 1) : Decode(token);
+        if ((next is not null && previous is not null) ||
+            cursor is null || cursor.Search != search || cursor.Type != query.Type || cursor.Size != size || cursor.Page < 1)
         {
-            var errors = new Dictionary<string, object> { ["next"] = InvalidCursorMessages };
-            return Result.Fail(Result.Validation("Invalid search cursor.", errors));
+            return InvalidPagination(cursorKey, InvalidCursorMessages);
         }
 
-        var artistTask = ReadAsync(SubscriptionType.Artist, search, cursor.ArtistOffset, cancellationToken);
-        var labelTask = ReadAsync(SubscriptionType.Label, search, cursor.LabelOffset, cancellationToken);
+        var firstArtistsTask = LoadFirstPageAsync(SubscriptionType.Artist, query.Type, search, cancellationToken);
+        var firstLabelsTask = LoadFirstPageAsync(SubscriptionType.Label, query.Type, search, cancellationToken);
+        await Task.WhenAll(firstArtistsTask, firstLabelsTask);
+        cancellationToken.ThrowIfCancellationRequested();
+        var firstArtists = await firstArtistsTask;
+        var firstLabels = await firstLabelsTask;
+        if (firstArtists.IsFailed || firstLabels.IsFailed)
+        {
+            return UpstreamFailure();
+        }
+
+        var artistTotal = firstArtists.Value.TotalCount;
+        var labelTotal = firstLabels.Value.TotalCount;
+        var total = (long)artistTotal + labelTotal;
+        if (total > int.MaxValue)
+        {
+            return UpstreamFailure();
+        }
+
+        var offset = (cursor.Page - 1L) * size;
+        if (cursor.Page > 1 && offset >= total)
+        {
+            return InvalidPagination(cursorKey, InvalidCursorMessages);
+        }
+
+        var end = Math.Min(offset + size, total);
+        var artistStart = ArtistOffset(cursor.Page - 1, offset, size, artistTotal, labelTotal);
+        var artistEnd = ArtistOffset(cursor.Page, end, size, artistTotal, labelTotal);
+        var artistTask = ReadHitsAsync(SubscriptionType.Artist, search, artistStart, artistEnd, firstArtists.Value, cancellationToken);
+        var labelTask = ReadHitsAsync(SubscriptionType.Label, search, (int)offset - artistStart, (int)end - artistEnd, firstLabels.Value, cancellationToken);
         await Task.WhenAll(artistTask, labelTask);
         cancellationToken.ThrowIfCancellationRequested();
-
         var artists = await artistTask;
         var labels = await labelTask;
         if (artists.IsFailed || labels.IsFailed)
         {
-            return Result.Fail(new BadGatewayError("Beatport search is temporarily unavailable."));
+            return UpstreamFailure();
         }
 
-        var artistCount = Math.Min(artists.Value.Count, PageSize - Math.Min(labels.Value.Count, PageSize / 2));
-        var labelCount = Math.Min(labels.Value.Count, PageSize - artistCount);
-        var items = artists.Value.Take(artistCount).Select(hit => ToResult(hit, SubscriptionType.Artist))
-            .Concat(labels.Value.Take(labelCount).Select(hit => ToResult(hit, SubscriptionType.Label)))
-            .ToArray();
-
-        var next = cursor with
-        {
-            ArtistOffset = artists.Value.Count > artistCount ? cursor.ArtistOffset + artistCount : null,
-            LabelOffset = labels.Value.Count > labelCount ? cursor.LabelOffset + labelCount : null,
-        };
-
-        var nextCursor = next.ArtistOffset is null && next.LabelOffset is null
-            ? null
-            : Base64Url.EncodeToString(JsonSerializer.SerializeToUtf8Bytes(next));
-        return new SubscriptionSearchPage(items, nextCursor);
+        var items = artists.Value.Concat(labels.Value).ToArray();
+        var info = new PageInfo(
+            size,
+            items.Length,
+            (int)total,
+            end < total ? Encode(cursor with { Page = cursor.Page + 1 }) : null,
+            cursor.Page > 1 ? Encode(cursor with { Page = cursor.Page - 1 }) : null);
+        return new Page<SubscriptionPaginableDto>(items, info);
     }
 
-    private static SubscriptionSearchHit ToResult(BeatportSearchHit hit, SubscriptionType type) =>
-        new(hit.Name, type, BeatportId.Create(hit.Id));
+    private static int ArtistOffset(int pages, long offset, int size, int artists, int labels) =>
+        // Clamp the balanced allocation to the results available in each stream.
+        (int)Math.Clamp((long)pages * ((size + 1) / 2), Math.Max(0, offset - labels), Math.Min(offset, artists));
+
+    private static Result InvalidPagination(string key, string[] messages) =>
+        Result.Validation("Invalid search pagination.", new Dictionary<string, object> { [key] = messages });
+
+    private static Result UpstreamFailure() =>
+        Result.Fail(new BadGatewayError("Beatport search is temporarily unavailable."));
+
+    private static string Encode(SearchCursor cursor) =>
+        Base64Url.EncodeToString(JsonSerializer.SerializeToUtf8Bytes(cursor));
 
     private static SearchCursor? Decode(string cursor)
     {
@@ -131,41 +140,54 @@ internal sealed class ListSubscriptionsQueryHandler(IBeatportClient client) :
         }
     }
 
-    private async Task<Result<IReadOnlyList<BeatportSearchHit>>> ReadAsync(
+    private Task<Result<BeatportSearchPage>> LoadFirstPageAsync(
+        SubscriptionType type,
+        SubscriptionType? filter,
+        string search,
+        CancellationToken cancellationToken) =>
+        filter is null || filter == type
+            ? client.SearchAsync(type, search, 1, BeatportPageSize, cancellationToken)
+            : Task.FromResult(Result.Ok(EmptySearch));
+
+    private async Task<Result<IReadOnlyList<SubscriptionPaginableDto>>> ReadHitsAsync(
         SubscriptionType type,
         string search,
-        int? position,
+        int start,
+        int end,
+        BeatportSearchPage firstPage,
         CancellationToken cancellationToken)
     {
-        List<BeatportSearchHit> hits = [];
-        if (position is not { } offset)
+        List<SubscriptionPaginableDto> hits = [];
+        while (start < end)
         {
-            return Result.Ok<IReadOnlyList<BeatportSearchHit>>(hits);
-        }
-
-        // Read one extra hit to decide whether this stream can continue.
-        var page = (offset / BeatportPageSize) + 1;
-        var skip = offset % BeatportPageSize;
-        while (hits.Count <= PageSize)
-        {
-            var response = await client.SearchAsync(type, search, page, BeatportPageSize, cancellationToken);
+            var page = (start / BeatportPageSize) + 1;
+            var skip = start % BeatportPageSize;
+            var response = page == 1
+                ? Result.Ok(firstPage)
+                : await client.SearchAsync(type, search, page, BeatportPageSize, cancellationToken);
             if (response.IsFailed)
             {
                 return Result.Fail(response);
             }
 
-            hits.AddRange(response.Value.Items.Skip(skip).Take(PageSize + 1 - hits.Count));
-            if (!response.Value.HasNext)
+            var available = response.Value.Items.Count - skip;
+            if (available <= 0)
             {
-                break;
+                return Result.Fail("Beatport results changed during pagination.");
             }
 
-            page++;
-            skip = 0;
+            var count = Math.Min(available, end - start);
+            hits.AddRange(response.Value.Items.Skip(skip).Take(count)
+                .Select(hit => new SubscriptionPaginableDto(hit.Name, type, BeatportId.Create(hit.Id))));
+            start += count;
+            if (start < end && !response.Value.HasNext)
+            {
+                return Result.Fail("Beatport results changed during pagination.");
+            }
         }
 
-        return Result.Ok<IReadOnlyList<BeatportSearchHit>>(hits);
+        return Result.Ok<IReadOnlyList<SubscriptionPaginableDto>>(hits);
     }
 
-    private sealed record SearchCursor(string Search, SubscriptionType? Type, int? ArtistOffset, int? LabelOffset);
+    private sealed record SearchCursor(string Search, SubscriptionType? Type, int Size, int Page);
 }

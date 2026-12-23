@@ -135,13 +135,14 @@ internal sealed class BeatportV4Client(
 
             var hits = result.Value is { } searchResponse ? target.SelectHits(searchResponse) : null;
             var hasNext = !string.IsNullOrEmpty(result.Value?.Next);
-            if (hits is null || hits.Length > pageSize || (hasNext && hits.Length != pageSize) ||
+            if (result.Value?.Count is not int totalCount || totalCount < 0 ||
+                hits is null || hits.Length > totalCount || hits.Length > pageSize || (hasNext && hits.Length != pageSize) ||
                 hits.Any(hit => hit is null || hit.Id <= 0 || string.IsNullOrWhiteSpace(hit.Name)))
             {
                 return Result.Fail("Invalid Beatport search response.");
             }
 
-            return new BeatportSearchPage(hits, hasNext);
+            return new BeatportSearchPage(hits, hasNext, totalCount);
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
@@ -233,6 +234,7 @@ internal sealed class BeatportV4Client(
     private sealed record BeatportSearchResponse(
         [property: JsonPropertyName("artists")] BeatportSearchHit[]? Artists,
         [property: JsonPropertyName("labels")] BeatportSearchHit[]? Labels,
+        [property: JsonPropertyName("count")] int? Count,
         [property: JsonPropertyName("next")] string? Next);
 
     private sealed record BeatportDetailedResponse(

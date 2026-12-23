@@ -3,6 +3,7 @@ using System.Security.Claims;
 using System.Text;
 using System.Text.Json;
 
+using Beatport2Rss.Api.Application.Dtos.Subscriptions;
 using Beatport2Rss.Api.Application.Dtos.UserPlans;
 using Beatport2Rss.Api.Application.Querying.Paging;
 using Beatport2Rss.Api.Application.UseCases.Sessions.Queries;
@@ -101,7 +102,7 @@ public sealed class OpenApiContractTests
         Assert.Equal("example", feedSubscription.SubscriptionSlug.Value);
         Assert.Equal(123, subscription.BeatportId.Value);
 
-        var hit = new SubscriptionSearchHit("Beatport artist", SubscriptionType.Artist, BeatportId.Create(123));
+        var hit = new SubscriptionPaginableDto("Beatport artist", SubscriptionType.Artist, BeatportId.Create(123));
         var json = JsonSerializer.SerializeToElement(hit, options);
         Assert.Equal("Beatport artist", json.GetProperty("displayName").GetString());
         Assert.Equal(subscription, json.Deserialize<RequestSubscriptionRequest>(options));
@@ -195,21 +196,39 @@ public sealed class OpenApiContractTests
         await using var app = await StartAppAsync();
         var mediator = Mock.Get(app.Services.GetRequiredService<IMediator>());
         mediator.Setup(value => value.Send(It.IsAny<ListSubscriptionsQuery>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Result.Ok(new SubscriptionSearchPage([], "next-page")));
+            .ReturnsAsync(Result.Ok(new Page<SubscriptionPaginableDto>([], new PageInfo(5, 0, 12, "next-page", "prev-page"))));
         using var client = CreateClient(app);
         var cancellationToken = TestContext.Current.CancellationToken;
 
         using var response = await client.GetAsync(
-            new Uri("/subscriptions?search=techno&type=ARTIST&next=previous-cursor", UriKind.Relative),
+            new Uri("/subscriptions?search=techno&type=ARTIST&size=5&previous=previous-cursor", UriKind.Relative),
             cancellationToken);
 
         response.EnsureSuccessStatusCode();
         Assert.Equal("next-page", Assert.Single(response.Headers.GetValues("X-Page-Next")));
+        Assert.Equal("prev-page", Assert.Single(response.Headers.GetValues("X-Page-Previous")));
+        Assert.Equal("3", Assert.Single(response.Headers.GetValues("X-Page-Total-Count")));
         mediator.Verify(
             value => value.Send(
-                It.Is<ListSubscriptionsQuery>(query => query.Search == "techno" && query.Type == "ARTIST" && query.Next == "previous-cursor"),
+                It.Is<ListSubscriptionsQuery>(query => query.Search == "techno" && query.Type == SubscriptionType.Artist &&
+                    query.Pagination.Size == 5 && query.Pagination.Previous == "previous-cursor"),
                 It.IsAny<CancellationToken>()),
             Times.Once);
+    }
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("1")]
+    [InlineData("unknown")]
+    public async Task SubscriptionSearch_RejectsInvalidType(string type)
+    {
+        await using var app = await StartAppAsync();
+        using var client = CreateClient(app);
+        using var response = await client.GetAsync(
+            new Uri($"/subscriptions?search=techno&type={type}", UriKind.Relative),
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
     [Fact]
@@ -341,11 +360,7 @@ public sealed class OpenApiContractTests
         var subscriptionResponses = paths.GetProperty("/subscriptions").GetProperty("get").GetProperty("responses");
         Assert.True(subscriptionResponses.TryGetProperty("502", out _));
         Assert.Contains("empty", subscriptionResponses.GetProperty("400").GetProperty("description").GetString(), StringComparison.Ordinal);
-        var subscriptionHeaders = subscriptionResponses.GetProperty("200").GetProperty("headers");
-        Assert.True(subscriptionHeaders.TryGetProperty("X-Page-Next", out _));
-        Assert.Single(subscriptionHeaders.EnumerateObject());
-
-        foreach (var path in new[] { "/feeds", "/tags", "/user-plans" })
+        foreach (var path in new[] { "/feeds", "/tags", "/subscriptions", "/user-plans" })
         {
             var headers = paths.GetProperty(path).GetProperty("get").GetProperty("responses")
                 .GetProperty("200").GetProperty("headers");

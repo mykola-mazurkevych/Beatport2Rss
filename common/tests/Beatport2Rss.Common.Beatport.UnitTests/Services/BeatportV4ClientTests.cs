@@ -243,6 +243,7 @@ public sealed class BeatportV4ClientTests
                 Content = JsonContent.Create(new Dictionary<string, object>
                 {
                     [segment] = new[] { new { id = 42, name = "A&B" } },
+                    ["count"] = 26,
                 }),
             });
         });
@@ -252,6 +253,7 @@ public sealed class BeatportV4ClientTests
             .SearchAsync(type, "A&B", 2, 25, TestContext.Current.CancellationToken);
 
         Assert.Equal(new BeatportSearchHit(42, "A&B"), Assert.Single(result.Value.Items));
+        Assert.Equal(26, result.Value.TotalCount);
     }
 
     [Fact]
