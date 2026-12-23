@@ -34,6 +34,8 @@
     <Project Path="common/src/Beatport2Rss.Common.IntegrationEvents/Beatport2Rss.Common.IntegrationEvents.csproj" />
     <Project Path="common/src/Beatport2Rss.Common.Miscellaneous/Beatport2Rss.Common.Miscellaneous.csproj" />
     <Project Path="common/src/Beatport2Rss.Common.Options/Beatport2Rss.Common.Options.csproj" />
+    <Project Path="common/src/Beatport2Rss.Common.Pagination/Beatport2Rss.Common.Pagination.csproj" />
+    <Project Path="common/src/Beatport2Rss.Common.Pagination.EntityFrameworkCore/Beatport2Rss.Common.Pagination.EntityFrameworkCore.csproj" />
     <Project Path="common/src/Beatport2Rss.Common.Scriban/Beatport2Rss.Common.Scriban.csproj" />
     <Project Path="common/src/Beatport2Rss.Common.SharedKernel/Beatport2Rss.Common.SharedKernel.csproj" />
     <Project Path="common/src/Beatport2Rss.Common.Validation/Beatport2Rss.Common.Validation.csproj" />
@@ -44,6 +46,8 @@
     <Project Path="common/tests/Beatport2Rss.Common.DistributedLock.Redis.IntegrationTests/Beatport2Rss.Common.DistributedLock.Redis.IntegrationTests.csproj" />
     <Project Path="common/tests/Beatport2Rss.Common.DistributedLock.Redis.UnitTests/Beatport2Rss.Common.DistributedLock.Redis.UnitTests.csproj" />
     <Project Path="common/tests/Beatport2Rss.Common.Email.Resend.UnitTests/Beatport2Rss.Common.Email.Resend.UnitTests.csproj" />
+    <Project Path="common/tests/Beatport2Rss.Common.Pagination.EntityFrameworkCore.IntegrationTests/Beatport2Rss.Common.Pagination.EntityFrameworkCore.IntegrationTests.csproj" />
+    <Project Path="common/tests/Beatport2Rss.Common.Pagination.EntityFrameworkCore.UnitTests/Beatport2Rss.Common.Pagination.EntityFrameworkCore.UnitTests.csproj" />
     <Project Path="common/tests/Beatport2Rss.Common.Redis.IntegrationTests/Beatport2Rss.Common.Redis.IntegrationTests.csproj" />
     <Project Path="common/tests/Beatport2Rss.Common.Redis.UnitTests/Beatport2Rss.Common.Redis.UnitTests.csproj" />
     <Project Path="common/tests/Beatport2Rss.Common.Testing/Beatport2Rss.Common.Testing.csproj" />

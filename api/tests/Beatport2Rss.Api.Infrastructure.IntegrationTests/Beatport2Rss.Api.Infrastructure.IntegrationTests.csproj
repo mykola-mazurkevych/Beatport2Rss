@@ -15,10 +15,4 @@
     <ProjectReference Include="..\..\src\Beatport2Rss.Api.Infrastructure\Beatport2Rss.Api.Infrastructure.csproj" />
   </ItemGroup>
 
-  <ItemGroup>
-    <Content Include=".\Services\Querying\Paging\PageBuilderTestsData.csv">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-  </ItemGroup>
-
 </Project>

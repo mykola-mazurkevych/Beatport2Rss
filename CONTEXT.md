@@ -54,6 +54,18 @@ The API and workers use PostgreSQL for persistence and RabbitMQ for asynchronous
 | `tools/` | Database migrator and source generator |
 | `docker/` | Docker Compose configuration and environment template |
 
+## Pagination
+
+List queries use the contracts in `Beatport2Rss.Common.Pagination`, which
+also defines the keyset `Cursor<TId>` and `ICursorEncoder`.
+`Beatport2Rss.Common.Pagination.EntityFrameworkCore` builds pages with
+keyset ordering by creation time and then ID, and a default size of 10.
+Its `AddPagination()` extension registers the page builder and cursor encoder.
+API Infrastructure calls `AddPagination()` and supplies the JSON configuration
+used by the encoder. The HTTP API binds pagination parameters,
+maps page metadata to response headers, and describes those headers in OpenAPI.
+Beatport continuation metadata is independent of the API keyset cursor format.
+
 ## Domain model
 
 An API user belongs to a user plan and owns feeds, tags, sessions, and email confirmations. A feed references subscriptions through feed-subscription relationships. Subscriptions represent followed Beatport artists or labels and can be associated with tags. Subscription requests are processed by Collector, which publishes an event consumed by API and Builder.

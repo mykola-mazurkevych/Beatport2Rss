@@ -1,7 +1,7 @@
 using System.Globalization;
 
-using Beatport2Rss.Api.Application.Querying.Paging;
 using Beatport2Rss.Api.Constants;
+using Beatport2Rss.Common.Pagination.Models;
 
 namespace Beatport2Rss.Api.Extensions;
 

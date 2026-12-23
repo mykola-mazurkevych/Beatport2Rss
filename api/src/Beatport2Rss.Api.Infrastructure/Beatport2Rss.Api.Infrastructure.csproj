@@ -9,7 +9,6 @@
 
   <ItemGroup>
     <PackageReference Include="BCrypt.Net-Next" />
-    <PackageReference Include="EFPagination" />
     <PackageReference Include="Grpc.AspNetCore" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
     <PackageReference Include="Microsoft.EntityFrameworkCore" />
@@ -32,6 +31,8 @@
     <ProjectReference Include="..\..\..\common\src\Beatport2Rss.Common.IntegrationEvents\Beatport2Rss.Common.IntegrationEvents.csproj" />
     <ProjectReference Include="..\..\..\common\src\Beatport2Rss.Common.Miscellaneous\Beatport2Rss.Common.Miscellaneous.csproj" />
     <ProjectReference Include="..\..\..\common\src\Beatport2Rss.Common.Options\Beatport2Rss.Common.Options.csproj" />
+    <ProjectReference Include="..\..\..\common\src\Beatport2Rss.Common.Pagination\Beatport2Rss.Common.Pagination.csproj" />
+    <ProjectReference Include="..\..\..\common\src\Beatport2Rss.Common.Pagination.EntityFrameworkCore\Beatport2Rss.Common.Pagination.EntityFrameworkCore.csproj" />
     <ProjectReference Include="..\..\..\common\src\Beatport2Rss.Common.Wolverine\Beatport2Rss.Common.Wolverine.csproj" />
     <ProjectReference Include="..\Beatport2Rss.Api.Application\Beatport2Rss.Api.Application.csproj" />
     <ProjectReference Include="..\Beatport2Rss.Api.Domain\Beatport2Rss.Api.Domain.csproj" />
