@@ -16,7 +16,7 @@ internal static class ListUserPlansEndpointAction
         HttpContext context,
         CancellationToken cancellationToken)
     {
-        var query = new ListUserPlansQuery(pageNavigationRequest.ToPagination());
+        var query = new ListUserPlansQuery(pageNavigationRequest.ToPaginationQuery());
         var result = await mediator.Send(query, cancellationToken);
         return result.ToAspNetCoreResult(
             page =>

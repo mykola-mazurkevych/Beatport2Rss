@@ -7,7 +7,7 @@ internal static class PaginationRequestExtensions
 {
     extension(PaginationRequest request)
     {
-        public PaginationQuery ToPagination() =>
+        public PaginationQuery ToPaginationQuery() =>
             new(request.Size,
                 request.Next,
                 request.Previous);

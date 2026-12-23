@@ -22,7 +22,7 @@ internal static class ListFeedsEndpointAction
     {
         var query = new ListFeedsQuery(
             context.User.Id,
-            pageNavigationRequest.ToPagination());
+            pageNavigationRequest.ToPaginationQuery());
         var result = await mediator.Send(query, cancellationToken);
         return result.ToAspNetCoreResult(
             page =>

@@ -18,7 +18,7 @@ internal static class ListSubscriptionsEndpointAction
     {
         var query = new ListSubscriptionsQuery(
             context.User.Id,
-            pageNavigationRequest.ToPagination());
+            pageNavigationRequest.ToPaginationQuery());
         var result = await mediator.Send(query, cancellationToken);
         return result.ToAspNetCoreResult(
             page =>
