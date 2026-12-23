@@ -4,7 +4,6 @@ using System.Text;
 using System.Text.Json;
 
 using Beatport2Rss.Api.Application.Dtos.UserPlans;
-using Beatport2Rss.Api.Application.Querying.Paging;
 using Beatport2Rss.Api.Application.UseCases.Sessions.Queries;
 using Beatport2Rss.Api.Application.UseCases.Subscriptions.Commands;
 using Beatport2Rss.Api.Application.UseCases.UserPlans.Queries;
@@ -25,6 +24,7 @@ using Beatport2Rss.Api.Infrastructure.Extensions;
 using Beatport2Rss.Common.Domain.Common;
 using Beatport2Rss.Common.Domain.Feeds;
 using Beatport2Rss.Common.Domain.Subscriptions;
+using Beatport2Rss.Common.Pagination;
 using FluentResults;
 using Mediator;
 using Microsoft.AspNetCore.Authentication;

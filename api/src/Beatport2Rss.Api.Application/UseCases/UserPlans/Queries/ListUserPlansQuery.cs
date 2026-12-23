@@ -1,9 +1,8 @@
 using Beatport2Rss.Api.Application.Dtos.UserPlans;
 using Beatport2Rss.Api.Application.Interfaces.Persistence.Repositories;
-using Beatport2Rss.Api.Application.Interfaces.Querying.Paging;
-using Beatport2Rss.Api.Application.Querying.Paging;
 using Beatport2Rss.Api.Application.ReadModels.UserPlans;
 using Beatport2Rss.Api.Domain.UserPlans;
+using Beatport2Rss.Common.Pagination;
 
 using FluentResults;
 
@@ -11,7 +10,7 @@ using Mediator;
 
 namespace Beatport2Rss.Api.Application.UseCases.UserPlans.Queries;
 
-public sealed record ListUserPlansQuery(Pagination Pagination) :
+public sealed record ListUserPlansQuery(PaginationParameters Pagination) :
     IQuery<Result<Page<UserPlanPaginableDto>>>;
 
 internal sealed class ListUserPlansQueryHandler(

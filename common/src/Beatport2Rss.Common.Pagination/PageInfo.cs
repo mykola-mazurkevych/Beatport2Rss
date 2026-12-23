@@ -1,4 +1,4 @@
-namespace Beatport2Rss.Api.Application.Querying.Paging;
+namespace Beatport2Rss.Common.Pagination;
 
 public sealed record PageInfo(
     int Size,

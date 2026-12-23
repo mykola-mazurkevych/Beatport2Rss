@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <PackageReference Include="EFPagination" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Beatport2Rss.Common.Domain\Beatport2Rss.Common.Domain.csproj" />
+    <ProjectReference Include="..\Beatport2Rss.Common.Pagination\Beatport2Rss.Common.Pagination.csproj" />
+    <ProjectReference Include="..\Beatport2Rss.Common.SharedKernel\Beatport2Rss.Common.SharedKernel.csproj" />
+  </ItemGroup>
+
+</Project>

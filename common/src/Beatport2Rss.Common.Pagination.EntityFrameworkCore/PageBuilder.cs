@@ -1,5 +1,3 @@
-using Beatport2Rss.Api.Application.Interfaces.Querying.Paging;
-using Beatport2Rss.Api.Application.Querying.Paging;
 using Beatport2Rss.Common.Domain.Interfaces;
 using Beatport2Rss.Common.SharedKernel.Interfaces;
 
@@ -7,9 +5,9 @@ using EFPagination;
 
 using Microsoft.EntityFrameworkCore;
 
-namespace Beatport2Rss.Api.Infrastructure.Services.Querying.Paging;
+namespace Beatport2Rss.Common.Pagination.EntityFrameworkCore;
 
-internal sealed class PageBuilder(
+public sealed class PageBuilder(
     ICursorEncoder cursorEncoder) :
     IPageBuilder
 {
@@ -17,7 +15,7 @@ internal sealed class PageBuilder(
 
     public async Task<Page<TPaginable>> BuildAsync<TPaginable, TId>(
         IQueryable<TPaginable> paginables,
-        Pagination pagination,
+        PaginationParameters pagination,
         CancellationToken cancellationToken = default)
         where TPaginable : class, IPaginable<TId>
         where TId : struct, IId<TId>

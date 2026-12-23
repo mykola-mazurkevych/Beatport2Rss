@@ -1,6 +1,5 @@
 using System.Text.Json;
 
-using Beatport2Rss.Api.Application.Querying.Paging;
 using Beatport2Rss.Api.Application.ReadModels.UserPlans;
 using Beatport2Rss.Api.Domain.UserPlans;
 using Beatport2Rss.Api.Infrastructure.Extensions;
@@ -10,6 +9,8 @@ using Beatport2Rss.Api.Infrastructure.Persistence.Repositories;
 using Beatport2Rss.Api.Infrastructure.Services.Querying.Paging;
 using Beatport2Rss.Common.Domain.Exceptions;
 using Beatport2Rss.Common.EntityFrameworkCore.Extensions;
+using Beatport2Rss.Common.Pagination;
+using Beatport2Rss.Common.Pagination.EntityFrameworkCore;
 using Beatport2Rss.Common.Testing;
 using EFPagination;
 using Microsoft.EntityFrameworkCore;
@@ -69,9 +70,9 @@ public sealed class UserPlanQueryRepositoryTests
         var pageBuilder = new PageBuilder(new CursorEncoder(Microsoft.Extensions.Options.Options.Create(jsonOptions)));
         var query = new UserPlanQueryRepository(db.UserPlanQueryModels.AsNoTracking()).GetVisibleUserPlansAsQueryable();
         var token = TestContext.Current.CancellationToken;
-        var first = await pageBuilder.BuildAsync<UserPlanReadModel, UserPlanId>(query, new Pagination(1, null, null), token);
-        var second = await pageBuilder.BuildAsync<UserPlanReadModel, UserPlanId>(query, new Pagination(1, first.Info.Next, null), token);
-        var previous = await pageBuilder.BuildAsync<UserPlanReadModel, UserPlanId>(query, new Pagination(1, null, second.Info.Previous), token);
+        var first = await pageBuilder.BuildAsync<UserPlanReadModel, UserPlanId>(query, new PaginationParameters(1, null, null), token);
+        var second = await pageBuilder.BuildAsync<UserPlanReadModel, UserPlanId>(query, new PaginationParameters(1, first.Info.Next, null), token);
+        var previous = await pageBuilder.BuildAsync<UserPlanReadModel, UserPlanId>(query, new PaginationParameters(1, null, second.Info.Previous), token);
 
         Assert.Equal("First", Assert.Single(first.Dtos).Name.Value);
         Assert.NotNull(first.Info.Next);
@@ -164,9 +165,9 @@ public sealed class UserPlanPostgresPagingTests(PostgresFixture postgres)
             jsonOptions.Configure();
             var builder = new PageBuilder(new CursorEncoder(Microsoft.Extensions.Options.Options.Create(jsonOptions)));
             var query = new UserPlanQueryRepository(db.UserPlanQueryModels.AsNoTracking()).GetVisibleUserPlansAsQueryable();
-            var first = await builder.BuildAsync<UserPlanReadModel, UserPlanId>(query, new Pagination(1, null, null), token);
-            var second = await builder.BuildAsync<UserPlanReadModel, UserPlanId>(query, new Pagination(1, first.Info.Next, null), token);
-            var previous = await builder.BuildAsync<UserPlanReadModel, UserPlanId>(query, new Pagination(1, null, second.Info.Previous), token);
+            var first = await builder.BuildAsync<UserPlanReadModel, UserPlanId>(query, new PaginationParameters(1, null, null), token);
+            var second = await builder.BuildAsync<UserPlanReadModel, UserPlanId>(query, new PaginationParameters(1, first.Info.Next, null), token);
+            var previous = await builder.BuildAsync<UserPlanReadModel, UserPlanId>(query, new PaginationParameters(1, null, second.Info.Previous), token);
 
             Assert.Equal("First", Assert.Single(first.Dtos).Name.Value);
             Assert.NotNull(first.Info.Next);

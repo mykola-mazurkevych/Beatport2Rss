@@ -1,10 +1,9 @@
 using Beatport2Rss.Api.Application.Dtos.UserPlans;
 using Beatport2Rss.Api.Application.Interfaces.Persistence.Repositories;
-using Beatport2Rss.Api.Application.Interfaces.Querying.Paging;
-using Beatport2Rss.Api.Application.Querying.Paging;
 using Beatport2Rss.Api.Application.ReadModels.UserPlans;
 using Beatport2Rss.Api.Application.UseCases.UserPlans.Queries;
 using Beatport2Rss.Api.Domain.UserPlans;
+using Beatport2Rss.Common.Pagination;
 using Moq;
 using Xunit;
 
@@ -22,7 +21,7 @@ public sealed class ListVisibleUserPlansQueryHandlerTests
         {
             new UserPlanReadModel { Id = UserPlanIds.Demo, Name = name, MaxFeedsPerUser = 1, MaxSubscriptionsPerFeed = null, CreatedAt = DateTimeOffset.UtcNow },
         }.AsQueryable();
-        var pagination = new Pagination(1, null, null);
+        var pagination = new PaginationParameters(1, null, null);
         var info = new PageInfo(1, 1, 2, "next", null);
         repository.Setup(value => value.GetVisibleUserPlansAsQueryable()).Returns(plans);
         var pageBuilder = new Mock<IPageBuilder>();
