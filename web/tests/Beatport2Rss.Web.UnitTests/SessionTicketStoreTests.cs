@@ -28,9 +28,11 @@ public sealed class SessionTicketStoreTests
         var protection = new EphemeralDataProtectionProvider();
         var storage = new ProtectedSessionTicketStorage(cache, protection, clock);
         var key = $"session:{Guid.NewGuid():N}";
-        var properties = new AuthenticationProperties { ExpiresUtc = clock.UtcNow.AddHours(2) };
-        properties.Items["rotation_id"] = Guid.NewGuid().ToString("D");
-        properties.Items["access_token"] = "old-access";
+        var properties = new AuthenticationProperties
+        {
+            ExpiresUtc = clock.UtcNow.AddHours(2),
+            Items = { ["rotation_id"] = Guid.NewGuid().ToString("D"), ["access_token"] = "old-access" },
+        };
         var ticket = new AuthenticationTicket(new ClaimsPrincipal(new ClaimsIdentity("Cookies")), properties, "Cookies");
         var data = protection.CreateProtector("SessionTicketStore").Protect(TicketSerializer.Default.Serialize(ticket));
         await cache.SetAsync(key, data, new DistributedCacheEntryOptions { AbsoluteExpiration = properties.ExpiresUtc }, cancellationToken);
