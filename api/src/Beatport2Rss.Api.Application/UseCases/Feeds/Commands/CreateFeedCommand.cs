@@ -34,7 +34,7 @@ internal sealed class CreateFeedCommandValidator :
     public CreateFeedCommandValidator()
     {
         RuleFor(c => c.Name).IsFeedName();
-        RuleFor(c => c.AuthorName).NotEmpty().MaximumLength(AuthorName.MaxLength).When(c => c.AuthorName is not null);
+        RuleFor(c => c.AuthorName).IsAuthorName();
     }
 }
 
