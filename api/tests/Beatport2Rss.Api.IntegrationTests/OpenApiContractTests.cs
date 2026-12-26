@@ -3,9 +3,11 @@ using System.Security.Claims;
 using System.Text;
 using System.Text.Json;
 
+using Beatport2Rss.Api.Application.Dtos.Subscriptions;
 using Beatport2Rss.Api.Application.Dtos.UserPlans;
 using Beatport2Rss.Api.Application.UseCases.Sessions.Queries;
 using Beatport2Rss.Api.Application.UseCases.Subscriptions.Commands;
+using Beatport2Rss.Api.Application.UseCases.Subscriptions.Queries;
 using Beatport2Rss.Api.Application.UseCases.UserPlans.Queries;
 using Beatport2Rss.Api.Domain.Sessions;
 using Beatport2Rss.Api.Domain.UserPlans;
@@ -21,6 +23,7 @@ using Beatport2Rss.Api.Endpoints.Tags;
 using Beatport2Rss.Api.Endpoints.UserPlans;
 using Beatport2Rss.Api.Endpoints.Users;
 using Beatport2Rss.Api.Infrastructure.Extensions;
+using Beatport2Rss.Common.Domain.Beatport;
 using Beatport2Rss.Common.Domain.Common;
 using Beatport2Rss.Common.Domain.Feeds;
 using Beatport2Rss.Common.Domain.Subscriptions;
@@ -99,6 +102,11 @@ public sealed class OpenApiContractTests
         Assert.NotNull(subscription);
         Assert.Equal("example", feedSubscription.SubscriptionSlug.Value);
         Assert.Equal(123, subscription.BeatportId.Value);
+
+        var hit = new SubscriptionPaginableDto("Beatport artist", SubscriptionType.Artist, BeatportId.Create(123));
+        var json = JsonSerializer.SerializeToElement(hit, options);
+        Assert.Equal("Beatport artist", json.GetProperty("name").GetString());
+        Assert.Equal(subscription, json.Deserialize<RequestSubscriptionRequest>(options));
     }
 
     [Theory]
@@ -184,6 +192,49 @@ public sealed class OpenApiContractTests
     }
 
     [Fact]
+    public async Task SubscriptionSearch_ForwardsQueryAndReturnsContinuationHeader()
+    {
+        await using var app = await StartAppAsync();
+        var mediator = Mock.Get(app.Services.GetRequiredService<IMediator>());
+        mediator.Setup(value => value.Send(It.IsAny<ListSubscriptionsQuery>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Ok(new Page<SubscriptionPaginableDto>([], new PageInfo(5, 0, 12, "next-page", "prev-page"))));
+        using var client = CreateClient(app);
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        using var response = await client.GetAsync(
+            new Uri("/subscriptions?search=techno&filterRequest=ARTIST&size=5&previous=previous-cursor", UriKind.Relative),
+            cancellationToken);
+
+        response.EnsureSuccessStatusCode();
+        Assert.Equal("next-page", Assert.Single(response.Headers.GetValues("X-Page-Next")));
+        Assert.Equal("prev-page", Assert.Single(response.Headers.GetValues("X-Page-Previous")));
+        Assert.Equal("3", Assert.Single(response.Headers.GetValues("X-Page-Total-Count")));
+        mediator.Verify(
+            value => value.Send(
+                It.Is<ListSubscriptionsQuery>(query => query.Search == "techno" && query.Type == SubscriptionType.Artist &&
+                    query.Pagination.Size == 5 && query.Pagination.Previous == "previous-cursor"),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("&filterRequest=")]
+    [InlineData("&filterRequest=0")]
+    [InlineData("&filterRequest=1")]
+    [InlineData("&filterRequest=unknown")]
+    public async Task SubscriptionSearch_RejectsMissingOrInvalidFilter(string filter)
+    {
+        await using var app = await StartAppAsync();
+        using var client = CreateClient(app);
+        using var response = await client.GetAsync(
+            new Uri($"/subscriptions?search=techno{filter}", UriKind.Relative),
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
     public async Task OpenApi_DescribesAuthorizationResponsesAndRssHeaders()
     {
         await using var app = await StartAppAsync();
@@ -197,6 +248,10 @@ public sealed class OpenApiContractTests
             paths.GetProperty("/subscriptions").GetProperty("post")
                 .GetProperty("description").GetString(),
             StringComparison.Ordinal);
+        var searchParameters = paths.GetProperty("/subscriptions").GetProperty("get").GetProperty("parameters");
+        var filter = Assert.Single(searchParameters.EnumerateArray(),
+            parameter => parameter.GetProperty("name").GetString() == "filterRequest");
+        Assert.True(filter.GetProperty("required").GetBoolean());
         var feedParameters = paths.GetProperty("/feeds").GetProperty("get").GetProperty("parameters");
         Assert.Contains(feedParameters.EnumerateArray(),
             parameter => parameter.GetProperty("name").GetString() == "Api-Version" &&
@@ -309,6 +364,9 @@ public sealed class OpenApiContractTests
                 .TryGetProperty("Last-Modified", out _));
         }
 
+        var subscriptionResponses = paths.GetProperty("/subscriptions").GetProperty("get").GetProperty("responses");
+        Assert.True(subscriptionResponses.TryGetProperty("502", out _));
+        Assert.Contains("empty", subscriptionResponses.GetProperty("400").GetProperty("description").GetString(), StringComparison.Ordinal);
         foreach (var path in new[] { "/feeds", "/tags", "/subscriptions", "/user-plans" })
         {
             var headers = paths.GetProperty(path).GetProperty("get").GetProperty("responses")
@@ -351,7 +409,8 @@ public sealed class OpenApiContractTests
         builder.Services.ConfigureHttpJsonOptions(JsonOptionsConfiguration.Configure);
         builder.Services.AddAuthorization();
         builder.Services.AddAuthentication();
-        var principal = new ClaimsPrincipal(new ClaimsIdentity("Bearer"));
+        var identity = new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString())], "Bearer");
+        var principal = new ClaimsPrincipal(identity);
         var schemes = new Mock<IAuthenticationSchemeProvider>();
         schemes.Setup(value => value.GetAllSchemesAsync()).ReturnsAsync(
             [new AuthenticationScheme("Bearer", null, typeof(IAuthenticationHandler))]);

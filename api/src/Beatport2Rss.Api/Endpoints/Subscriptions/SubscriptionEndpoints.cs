@@ -2,6 +2,7 @@ using System.Net.Mime;
 
 using Asp.Versioning.Builder;
 
+using Beatport2Rss.Api.Application.Dtos.Subscriptions;
 using Beatport2Rss.Api.Endpoints.Subscriptions.Actions;
 using Beatport2Rss.Api.Endpoints.Subscriptions.Requests;
 using Beatport2Rss.Api.Endpoints.Subscriptions.Responses;
@@ -28,10 +29,11 @@ internal static class SubscriptionEndpoints
             groupBuilder
                 .MapGet(string.Empty, ListSubscriptionsEndpointAction.ExecuteAsync)
                 .WithName(SubscriptionEndpointNames.List)
-                .WithDescription("List subscriptions")
-                .WithSummary("List")
+                .WithDescription("Find Beatport artists or labels by name. The required filterRequest accepts artist or label, ignoring case. Page size defaults to 20 and accepts values from 1 to 100. Supply one cursor with the same search, filterRequest, and size.")
+                .WithSummary("List Beatport subscription candidates")
                 .AddOpenApiOperationTransformer(ResponseHeadersOperationTransformer.Pagination)
-                .Produces<IEnumerable<SubscriptionPaginableResponse>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)
+                .Produces<IReadOnlyList<SubscriptionPaginableDto>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)
+                .Produces<ProblemDetails>(StatusCodes.Status502BadGateway, MediaTypeNames.Application.ProblemJson)
                 .Produces<ProblemDetails>(StatusCodes.Status400BadRequest, MediaTypeNames.Application.ProblemJson)
                 .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized, MediaTypeNames.Application.ProblemJson)
                 .Produces<ProblemDetails>(StatusCodes.Status500InternalServerError, MediaTypeNames.Application.ProblemJson);

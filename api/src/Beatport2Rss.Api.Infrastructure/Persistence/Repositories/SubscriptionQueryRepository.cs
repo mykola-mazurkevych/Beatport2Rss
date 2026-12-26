@@ -13,31 +13,6 @@ internal sealed class SubscriptionQueryRepository(
     QueryRepository<SubscriptionQueryModel, SubscriptionId>(subscriptionQueryModels),
     ISubscriptionQueryRepository
 {
-    private readonly IQueryable<SubscriptionQueryModel> _subscriptionQueryModels = subscriptionQueryModels;
-
-    public IQueryable<SubscriptionPaginableReadModel> GetSubscriptionPaginableReadModelsAsQueryable(UserId userId) =>
-        from subscriptionQueryModel in _subscriptionQueryModels
-        select new SubscriptionPaginableReadModel
-        {
-            Id = subscriptionQueryModel.Id,
-            CreatedAt = subscriptionQueryModel.CreatedAt,
-            Type = subscriptionQueryModel.Type,
-            Name = subscriptionQueryModel.Name,
-            Slug = subscriptionQueryModel.Slug,
-            BeatportId = subscriptionQueryModel.BeatportId,
-            BeatportSlug = subscriptionQueryModel.BeatportSlug,
-            ImageUri = subscriptionQueryModel.ImageUri,
-            Country = subscriptionQueryModel.Country,
-            SubscribersCount = subscriptionQueryModel.SubscribersCount,
-            Tags = subscriptionQueryModel.Tags
-                .Where(subscriptionTagQueryModel => subscriptionTagQueryModel.UserId == userId)
-                .Select(subscriptionTagQueryModel => new SubscriptionTagDetailsReadModel
-                {
-                    Name = subscriptionTagQueryModel.Name,
-                    Slug = subscriptionTagQueryModel.Slug,
-                }),
-        };
-
     public Task<bool> ExistsAsync(
         Slug slug,
         CancellationToken cancellationToken = default) =>
