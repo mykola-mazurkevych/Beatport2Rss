@@ -13,6 +13,7 @@ using Beatport2Rss.Collector.Infrastructure.Persistence.Repositories;
 using Beatport2Rss.Collector.Jobs;
 using Beatport2Rss.Collector.Jobs.Jobs;
 using Beatport2Rss.Common.Beatport.Interfaces;
+using Beatport2Rss.Common.Beatport.Interfaces.Models;
 using Beatport2Rss.Common.Beatport.Models;
 using Beatport2Rss.Common.Domain.Beatport;
 using Beatport2Rss.Common.Domain.Feeds;
@@ -25,7 +26,6 @@ using Beatport2Rss.Common.IntegrationEvents.Releases;
 using Beatport2Rss.Common.IntegrationEvents.Subscriptions;
 using Beatport2Rss.Common.Miscellaneous.Exceptions;
 using Beatport2Rss.Common.Miscellaneous.Interfaces;
-using Beatport2Rss.Common.Pagination.Models;
 using Beatport2Rss.Common.Testing;
 using Beatport2Rss.Common.Wolverine.Extensions;
 
@@ -304,7 +304,7 @@ public sealed class CollectReleasesRetryTests(PostgresFixture postgres)
                 var artistId = parameters["artist_id"]!;
                 requests.Enqueue(artistId);
                 return artistId == "42"
-                    ? Result.Fail<Page<BeatportNamedDto>>(Result.TooManyRequests("Rate limited").Errors)
+                    ? Result.Fail<(IReadOnlyCollection<IBeatportDto> Items, int TotalItemsCount)>(Result.TooManyRequests("Rate limited").Errors)
                     : ReleasePage();
             });
 
@@ -459,7 +459,7 @@ public sealed class CollectReleasesRetryTests(PostgresFixture postgres)
             $"release-{id}",
             [],
             [],
-            new BeatportReleaseLabelDto(10, "label"),
+            new BeatportReleaseLabelDto(10, "label", "label"),
             "catalog",
             "release",
             null,
@@ -488,10 +488,10 @@ public sealed class CollectReleasesRetryTests(PostgresFixture postgres)
         return client;
     }
 
-    private static Result<Page<BeatportNamedDto>> ReleasePage(params int[] ids) =>
-        Result.Ok(new Page<BeatportNamedDto>(
-            ids.Select(id => new BeatportNamedDto(id, "release", "Release")),
-            new PageInfo(100, ids.Length, ids.Length, null, null)));
+    private static Result<(IReadOnlyCollection<IBeatportDto> Items, int TotalItemsCount)> ReleasePage(params int[] ids) =>
+        Result.Ok<(IReadOnlyCollection<IBeatportDto> Items, int TotalItemsCount)>((ids.Select(id => new SearchHit(id, "release", "Release")).ToArray(), ids.Length));
+
+    private sealed record SearchHit(int Id, string Slug, string Name) : IBeatportDto;
 
     private sealed class TestClock : IClock
     {

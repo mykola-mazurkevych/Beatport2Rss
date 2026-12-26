@@ -202,13 +202,50 @@ public sealed class BeatportV4ClientTests
         await using var provider = CreateProvider(tokenProvider, handler);
 
         var result = await provider.GetRequiredService<IBeatportClient>().SearchAsync<BeatportReleaseDto>(
-            new Dictionary<string, string?> { ["artist_id"] = "42", ["page"] = "1", ["per_page"] = "1" },
+            1,
+            1,
+            new Dictionary<string, string?> { ["artist_id"] = "42" },
             TestContext.Current.CancellationToken);
 
-        Assert.Equal(new BeatportNamedDto(42, "release", "Release"), Assert.Single(result.Value.Dtos));
-        Assert.Equal(2, result.Value.Info.TotalItemsCount);
-        Assert.NotNull(result.Value.Info.Next);
+        var hit = Assert.Single(result.Value.Items);
+        Assert.Equal(42, hit.Id);
+        Assert.Equal("release", hit.Slug);
+        Assert.Equal("Release", hit.Name);
+        Assert.Equal(2, result.Value.TotalItemsCount);
         Assert.Equal(1, requests);
+    }
+
+    [Fact]
+    public async Task SearchAsync_AllReleasePages_StopsAtAnEmptyPage()
+    {
+        var requests = 0;
+        using var handler = new StubHttpMessageHandler((request, _) =>
+        {
+            requests++;
+            Assert.InRange(requests, 1, 3);
+            Assert.Equal(new Uri($"https://example.com/v4/releases/?per_page=&page={requests}"), request.RequestUri);
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = JsonContent.Create(new
+                {
+                    Results = requests <= 2 ? new[] { new { Id = requests, Slug = "release", Name = "Release" } } : [],
+                    Count = 2,
+                }),
+            });
+        });
+        var tokenProvider = new StubTokenProvider(_ => Task.FromResult(Result.Ok("token")));
+        await using var provider = CreateProvider(tokenProvider, handler);
+
+        var result = await provider.GetRequiredService<IBeatportClient>().SearchAsync<BeatportReleaseDto>(
+            new Dictionary<string, string?> { ["per_page"] = "1" },
+            TestContext.Current.CancellationToken);
+
+        Assert.Collection(
+            result.Value.Items,
+            hit => Assert.Equal(1, hit.Id),
+            hit => Assert.Equal(2, hit.Id));
+        Assert.Equal(2, result.Value.TotalItemsCount);
+        Assert.Equal(3, requests);
     }
 
     [Theory]
@@ -218,13 +255,13 @@ public sealed class BeatportV4ClientTests
     {
         using var handler = new StubHttpMessageHandler((request, _) =>
         {
-            var expectedUri = new Uri($"https://example.com/v4/search/?q=A%26B&page=2&per_page=25&type={segment}");
+            var expectedUri = new Uri($"https://example.com/v4/{segment}/?name=A%26B&page=2&per_page=25");
             Assert.Equal(expectedUri, request.RequestUri);
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
             {
                 Content = JsonContent.Create(new Dictionary<string, object>
                 {
-                    [segment] = new[] { new { id = 42, slug = "a-b", name = "A&B" } },
+                    ["results"] = new[] { new { id = 42, slug = "a-b", name = "A&B" } },
                     ["count"] = 26,
                 }),
             });
@@ -232,58 +269,18 @@ public sealed class BeatportV4ClientTests
         var tokenProvider = new StubTokenProvider(_ => Task.FromResult(Result.Ok("token")));
         await using var provider = CreateProvider(tokenProvider, handler);
         var client = provider.GetRequiredService<IBeatportClient>();
-        var parameters = new Dictionary<string, string?> { ["q"] = "A&B", ["page"] = "2", ["per_page"] = "25" };
+        var parameters = new Dictionary<string, string?> { ["name"] = "A&B" };
         var cancellationToken = TestContext.Current.CancellationToken;
 
         var result = segment == "artists"
-            ? await client.SearchAsync<BeatportArtistDto>(parameters, cancellationToken)
-            : await client.SearchAsync<BeatportLabelDto>(parameters, cancellationToken);
+            ? await client.SearchAsync<BeatportArtistDto>(2, 25, parameters, cancellationToken)
+            : await client.SearchAsync<BeatportLabelDto>(2, 25, parameters, cancellationToken);
 
-        Assert.Equal(new BeatportNamedDto(42, "a-b", "A&B"), Assert.Single(result.Value.Dtos));
-        Assert.Equal(26, result.Value.Info.TotalItemsCount);
-        Assert.Null(result.Value.Info.Next);
-    }
-
-    [Theory]
-    [InlineData("""{"count":1,"artists":[null]}""")]
-    [InlineData("""{"count":2,"artists":[{"id":42,"slug":"artist","name":"Artist"}]}""")]
-    [InlineData("""{"count":1,"next":"next","artists":[{"id":42,"slug":"artist","name":"Artist"}]}""")]
-    [InlineData("""{"count":1,"artists":null}""")]
-    [InlineData("""{"artists":[]}""")]
-    public async Task SearchAsync_WithInvalidPage_ReturnsFailure(string body)
-    {
-        using var handler = new StubHttpMessageHandler((_, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
-        {
-            Content = new StringContent(body, Encoding.UTF8, "application/json"),
-        }));
-        var tokenProvider = new StubTokenProvider(_ => Task.FromResult(Result.Ok("token")));
-        await using var provider = CreateProvider(tokenProvider, handler);
-
-        var result = await provider.GetRequiredService<IBeatportClient>().SearchAsync<BeatportArtistDto>(
-            new Dictionary<string, string?> { ["q"] = "techno", ["page"] = "1", ["per_page"] = "1" },
-            TestContext.Current.CancellationToken);
-
-        Assert.True(result.IsFailed);
-    }
-
-    [Fact]
-    public async Task SearchAsync_WithInvalidResponseCharset_ReturnsFailure()
-    {
-        using var handler = new StubHttpMessageHandler((_, _) =>
-        {
-            var content = new StringContent("""{"artists":[]}""", Encoding.UTF8, "application/json");
-            content.Headers.ContentType!.CharSet = "unsupported-charset";
-            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = content });
-        });
-        var tokenProvider = new StubTokenProvider(_ => Task.FromResult(Result.Ok("token")));
-        await using var provider = CreateProvider(tokenProvider, handler);
-
-        var result = await provider.GetRequiredService<IBeatportClient>()
-            .SearchAsync<BeatportArtistDto>(
-                new Dictionary<string, string?> { ["q"] = "techno", ["page"] = "1", ["per_page"] = "25" },
-                TestContext.Current.CancellationToken);
-
-        Assert.True(result.IsFailed);
+        var hit = Assert.Single(result.Value.Items);
+        Assert.Equal(42, hit.Id);
+        Assert.Equal("a-b", hit.Slug);
+        Assert.Equal("A&B", hit.Name);
+        Assert.Equal(26, result.Value.TotalItemsCount);
     }
 
     private static ServiceProvider CreateProvider(IBeatportTokenProvider tokenProvider, HttpMessageHandler handler)

@@ -67,17 +67,16 @@ API Infrastructure calls `AddPagination()` and supplies the JSON configuration
 used by the encoder. The HTTP API binds pagination parameters,
 maps page metadata to response headers, and describes those headers in OpenAPI.
 Beatport continuation metadata is independent of the API keyset cursor format.
-The shared Beatport client accepts query parameters and returns one page of
-named results per call. It checks that the upstream count, page contents, and
-continuation agree. The API searches artists and labels in parallel when both
-types are enabled. Collector requests every release page and deduplicates IDs
-before fetching release details.
+The shared Beatport client supports fetching one page or collecting all pages.
+The API fetches one page for the selected type from Beatport's artists or
+labels list using the name filter. Collector uses the all-pages overload for
+releases and deduplicates IDs before fetching release details.
 
 ## Domain model
 
 An API user belongs to a user plan and owns feeds, tags, sessions, and email confirmations. A feed references subscriptions through feed-subscription relationships. Subscriptions represent followed Beatport artists or labels and can be associated with tags. Subscription requests are processed by Collector, which publishes an event consumed by API and Builder.
 
-Authenticated `GET /subscriptions?search=...` searches the Beatport catalog. The optional `filterRequest` filter accepts the names `artist` or `label`, ignoring case. Results contain `name`, `type`, and `beatportId`. Pass `type` and `beatportId` to `POST /subscriptions` to request a subscription. The optional `size` parameter accepts 1 to 100 and defaults to 20. With both types enabled, the page is split evenly, with the extra place going to artists for odd sizes. Each type can fill places left by the other. The standard pagination headers report the total number of hits and pages from Beatport's counts. Use `X-Page-Next` as `next` or `X-Page-Previous` as `previous`, with the same search, filter, and size. Start without a cursor when changing the page size. Empty results return an empty array, invalid search input or cursors return 400, and Beatport failures return 502.
+Authenticated `GET /subscriptions?search=...` searches the Beatport catalog. The required `filterRequest` filter accepts the names `artist` or `label`, ignoring case. Results contain `name`, `type`, and `beatportId`. Pass `type` and `beatportId` to `POST /subscriptions` to request a subscription. The optional `size` parameter accepts 1 to 100 and defaults to 20. Each request searches one type and fetches one Beatport page. The standard pagination headers report the total number of hits and pages from Beatport's counts. Use `X-Page-Next` as `next` or `X-Page-Previous` as `previous`, with the same search, filter, and size. Start without a cursor when changing the page size. Empty results return an empty array, invalid search input or cursors and missing or invalid filters return 400, and Beatport failures return 502.
 
 When applying the user-plan schema change, the migration inserts both built-in plans using the stable IDs in `UserPlanIds`, then assigns every existing user the Demo plan before making `Users.UserPlanId` required. Preserve all existing user data. The application seeder runs after migrations and idempotently ensures both plans exist.
 

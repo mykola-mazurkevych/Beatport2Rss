@@ -198,26 +198,11 @@ public sealed class CollectReleasesCommandHandler(
             ["publish_date"] = FormattableString.Invariant($"{subscription.RefreshedAt ?? refreshedAt.AddDays(-InitialPullDaysCount):yyyy-MM-dd}:{refreshedAt:yyyy-MM-dd}"),
             ["per_page"] = PageSize.ToString(CultureInfo.InvariantCulture),
         };
+        var searchResult = await beatportClient.SearchAsync<BeatportReleaseDto>(queryParameters, cancellationToken);
 
-        HashSet<BeatportId> ids = [];
-        for (var page = 1; ; page++)
-        {
-            var pageParameters = new Dictionary<string, string?>(queryParameters, queryParameters.Comparer)
-            {
-                ["page"] = page.ToString(CultureInfo.InvariantCulture),
-            };
-            var result = await beatportClient.SearchAsync<BeatportReleaseDto>(pageParameters, cancellationToken);
-            if (result.IsFailed)
-            {
-                return Result.Fail(result);
-            }
-
-            ids.UnionWith(result.Value.Dtos.Select(hit => BeatportId.Create(hit.Id)));
-            if (result.Value.Info.Next is null)
-            {
-                return ids.ToList().AsReadOnly();
-            }
-        }
+        return searchResult.IsFailed
+            ? Result.Fail(searchResult)
+            : searchResult.Value.Items.Select(dto => BeatportId.Create(dto.Id)).Distinct().ToList().AsReadOnly();
     }
 
     private async Task<Result<IReadOnlyCollection<BeatportTrackDto>>> CollectTracksAsync(
@@ -245,10 +230,7 @@ public sealed class CollectReleasesCommandHandler(
         IReadOnlyCollection<BeatportTrackDto> beatportTracks,
         CancellationToken cancellationToken)
     {
-        var subscriptions = new HashSet<(SubscriptionType Type, BeatportId BeatportId)>
-        {
-            (SubscriptionType.Label, BeatportId.Create(beatportRelease.Label.Id)),
-        };
+        var subscriptions = new HashSet<(SubscriptionType Type, BeatportId BeatportId)> { (SubscriptionType.Label, BeatportId.Create(beatportRelease.Label.Id)), };
         subscriptions.UnionWith(beatportRelease.Artists.Select(artist => (SubscriptionType.Artist, BeatportId.Create(artist.Id))));
         subscriptions.UnionWith(beatportRelease.Remixers.Select(remixer => (SubscriptionType.Artist, BeatportId.Create(remixer.Id))));
         subscriptions.UnionWith(beatportTracks.SelectMany(track => track.Artists).Select(artist => (SubscriptionType.Artist, BeatportId.Create(artist.Id))));

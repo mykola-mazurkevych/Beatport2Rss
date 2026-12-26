@@ -1,7 +1,6 @@
-using System.Globalization;
-
 using Beatport2Rss.Api.Application.UseCases.Subscriptions.Queries;
 using Beatport2Rss.Common.Beatport.Interfaces;
+using Beatport2Rss.Common.Beatport.Interfaces.Models;
 using Beatport2Rss.Common.Beatport.Models;
 using Beatport2Rss.Common.Domain.Subscriptions;
 using Beatport2Rss.Common.Domain.Users;
@@ -20,67 +19,39 @@ public sealed class ListSubscriptionsQueryTests
 {
     private readonly CancellationToken _token = TestContext.Current.CancellationToken;
     private readonly Mock<IBeatportClient> _client = new(MockBehavior.Strict);
-    private readonly ListSubscriptionsQuery _query = new(UserId.Create(Guid.NewGuid()), new PaginationQuery(null, null, null), "techno", null);
+    private readonly ListSubscriptionsQuery _query = new(UserId.Create(Guid.NewGuid()), new PaginationQuery(null, null, null), "techno", SubscriptionType.Artist);
 
-    [Fact]
-    public async Task MixedSearch_ContinuesAtTheFirstUndeliveredHit()
+    [Theory]
+    [InlineData(SubscriptionType.Artist)]
+    [InlineData(SubscriptionType.Label)]
+    public async Task FilteredSearch_RequestsOneBeatportPagePerRequest(SubscriptionType type)
     {
-        ArrangeHits(SubscriptionType.Artist, 3);
-        ArrangeHits(SubscriptionType.Label, 42);
+        ArrangeHits(type, 25);
+        var query = _query with { Type = type, Search = " techno " };
         var handler = CreateHandler();
-
-        var first = (await handler.Handle(_query, _token)).Value;
-        Assert.Equal(3, first.Dtos.Count(hit => hit.Type == SubscriptionType.Artist));
-        Assert.Equal(Enumerable.Range(1, 17), first.Dtos.Where(hit => hit.Type == SubscriptionType.Label)
-            .Select(hit => hit.BeatportId.Value));
-        Assert.NotNull(first.Info.Next);
-
-        var second = (await handler.Handle(_query with { Pagination = _query.Pagination with { Next = first.Info.Next } }, _token)).Value;
-        Assert.All(second.Dtos, hit => Assert.Equal(SubscriptionType.Label, hit.Type));
-        Assert.Equal(Enumerable.Range(18, 20), second.Dtos.Select(hit => hit.BeatportId.Value));
-        Assert.NotNull(second.Info.Next);
-
-        var last = (await handler.Handle(_query with { Pagination = _query.Pagination with { Next = second.Info.Next } }, _token)).Value;
-        Assert.Equal(Enumerable.Range(38, 5), last.Dtos.Select(hit => hit.BeatportId.Value));
-        Assert.Null(last.Info.Next);
-
-        var mismatched = await handler.Handle(_query with { Search = "house", Pagination = _query.Pagination with { Next = first.Info.Next } }, _token);
-        Assert.True(mismatched.IsFailed);
-    }
-
-    [Fact]
-    public async Task MixedSearch_WithTwentyHitsFromEachType_ReturnsTwoBalancedPages()
-    {
-        ArrangeHits(SubscriptionType.Artist, 20);
-        ArrangeHits(SubscriptionType.Label, 20);
-        var handler = CreateHandler();
-
-        var first = (await handler.Handle(_query, _token)).Value;
-        Assert.Equal(20, first.Info.ItemsCount);
-        Assert.Equal(10, first.Dtos.Count(hit => hit.Type == SubscriptionType.Artist));
-        Assert.NotNull(first.Info.Next);
-
-        var last = (await handler.Handle(_query with { Pagination = _query.Pagination with { Next = first.Info.Next } }, _token)).Value;
-        Assert.Equal(20, last.Info.ItemsCount);
-        Assert.Equal(10, last.Dtos.Count(hit => hit.Type == SubscriptionType.Artist));
-        Assert.All(last.Dtos, hit => Assert.InRange(hit.BeatportId.Value, 11, 20));
-        Assert.Null(last.Info.Next);
-    }
-
-    [Fact]
-    public async Task FilteredSearch_WithAFullFinalUpstreamPage_DoesNotRequestBeyondIt()
-    {
-        ArrangeHits(SubscriptionType.Artist, 25);
-        var query = _query with { Type = SubscriptionType.Artist };
-        var handler = CreateHandler();
-
         var first = (await handler.Handle(query, _token)).Value;
         Assert.NotNull(first.Info.Next);
-        var last = (await handler.Handle(query with { Pagination = _query.Pagination with { Next = first.Info.Next } }, _token)).Value;
+        Assert.Equal(25, first.Info.TotalItemsCount);
+        Assert.Equal(20, first.Info.Size);
+        Assert.Equal(2, first.Info.TotalCount);
 
+        var last = (await handler.Handle(query with { Pagination = query.Pagination with { Next = first.Info.Next } }, _token)).Value;
         Assert.Equal(Enumerable.Range(21, 5), last.Dtos.Select(hit => hit.BeatportId.Value));
+        Assert.All(last.Dtos, hit => Assert.Equal(type, hit.Type));
         Assert.Null(last.Info.Next);
-        _client.Verify(client => client.SearchAsync<BeatportArtistDto>(It.Is<IReadOnlyDictionary<string, string?>>(parameters => parameters["page"] == "2"), _token), Times.Never);
+        Assert.Equal(2, _client.Invocations.Count);
+
+        var mismatched = await handler.Handle(
+            query with { Search = "house", Pagination = query.Pagination with { Next = first.Info.Next } },
+            _token);
+        Assert.True(mismatched.IsFailed);
+
+        var differentType = type == SubscriptionType.Artist ? SubscriptionType.Label : SubscriptionType.Artist;
+        var wrongFilter = await handler.Handle(
+            query with { Type = differentType, Pagination = query.Pagination with { Next = first.Info.Next } },
+            _token);
+        Assert.True(wrongFilter.IsFailed);
+        Assert.Equal(2, _client.Invocations.Count);
     }
 
     [Fact]
@@ -95,11 +66,10 @@ public sealed class ListSubscriptionsQueryTests
     }
 
     [Fact]
-    public async Task MixedSearch_WhenOneTypeFails_ReturnsAnUpstreamError()
+    public async Task FilteredSearch_WhenBeatportFails_ReturnsAnUpstreamError()
     {
-        ArrangeHits(SubscriptionType.Label, 10);
-        _client.Setup(client => client.SearchAsync<BeatportArtistDto>(It.Is<IReadOnlyDictionary<string, string?>>(parameters => parameters["page"] == "1"), _token))
-            .ReturnsAsync(Result.Fail<Page<BeatportNamedDto>>("Upstream failure"));
+        _client.Setup(client => client.SearchAsync<BeatportArtistDto>(1, 20, It.IsAny<IReadOnlyDictionary<string, string?>>(), _token))
+            .ReturnsAsync(Result.Fail<(IReadOnlyCollection<IBeatportDto>, int)>("Upstream failure"));
 
         var result = await CreateHandler().Handle(_query, _token);
 
@@ -109,9 +79,8 @@ public sealed class ListSubscriptionsQueryTests
     [Fact]
     public async Task CustomSize_CanNavigateBackAndRejectsChangedSize()
     {
-        ArrangeHits(SubscriptionType.Artist, 3);
-        ArrangeHits(SubscriptionType.Label, 9);
-        var query = _query with { Pagination = new PaginationQuery(5, null, null) };
+        ArrangeHits(SubscriptionType.Label, 12);
+        var query = _query with { Type = SubscriptionType.Label, Pagination = new PaginationQuery(5, null, null) };
         var handler = CreateHandler();
 
         var first = (await handler.Handle(query, _token)).Value;
@@ -155,6 +124,19 @@ public sealed class ListSubscriptionsQueryTests
         _client.VerifyNoOtherCalls();
     }
 
+    [Fact]
+    public async Task CursorPastTheCurrentResultCount_ReturnsValidationError()
+    {
+        ArrangeHits(SubscriptionType.Artist, 25);
+        var handler = CreateHandler();
+        var first = (await handler.Handle(_query, _token)).Value;
+        Assert.NotNull(first.Info.Next);
+        ArrangeHits(SubscriptionType.Artist, 10);
+        var result = await handler.Handle(_query with { Pagination = _query.Pagination with { Next = first.Info.Next } }, _token);
+
+        Assert.True(Assert.Single(result.Errors).Metadata.ContainsKey("next"));
+    }
+
     private ListSubscriptionsQueryHandler CreateHandler() => new(_client.Object);
 
     private void ArrangeHits(SubscriptionType type, int count)
@@ -170,21 +152,22 @@ public sealed class ListSubscriptionsQueryTests
     }
 
     private void ArrangeHits<TBeatportDto>(SubscriptionType type, int count)
-        where TBeatportDto : BeatportDto =>
+        where TBeatportDto : IBeatportDto =>
         _client.Setup(client => client.SearchAsync<TBeatportDto>(
-                It.Is<IReadOnlyDictionary<string, string?>>(parameters => parameters["q"] == "techno" && parameters["per_page"] == "25"),
+                It.IsAny<int>(),
+                It.IsAny<int?>(),
+                It.Is<IReadOnlyDictionary<string, string?>>(parameters => parameters["name"] == "techno"),
                 _token))
-            .ReturnsAsync((IReadOnlyDictionary<string, string?> parameters, CancellationToken _) =>
+            .ReturnsAsync((int page, int? perPage, IReadOnlyDictionary<string, string?> _, CancellationToken _) =>
             {
-                const int size = 25;
-                var page = int.Parse(parameters["page"]!, CultureInfo.InvariantCulture);
+                var size = perPage!.Value;
                 var hits = Enumerable.Range(1, count)
                     .Skip((page - 1) * size)
                     .Take(size)
-                    .Select(id => new BeatportNamedDto(id, "slug", $"{type} {id}"))
+                    .Select(id => new SearchHit(id, "slug", $"{type} {id}"))
                     .ToArray();
-                return Result.Ok(new Page<BeatportNamedDto>(
-                    hits,
-                    new PageInfo(size, hits.Length, count, page * size < count ? "next" : null, null)));
+                return Result.Ok<(IReadOnlyCollection<IBeatportDto>, int)>((hits, count));
             });
+
+    private sealed record SearchHit(int Id, string Slug, string Name) : IBeatportDto;
 }

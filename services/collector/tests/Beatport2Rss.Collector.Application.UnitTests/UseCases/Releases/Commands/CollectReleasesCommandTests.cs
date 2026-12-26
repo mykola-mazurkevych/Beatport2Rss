@@ -8,6 +8,7 @@ using Beatport2Rss.Collector.Domain.Genres;
 using Beatport2Rss.Collector.Domain.Releases;
 using Beatport2Rss.Collector.Domain.Subscriptions;
 using Beatport2Rss.Common.Beatport.Interfaces;
+using Beatport2Rss.Common.Beatport.Interfaces.Models;
 using Beatport2Rss.Common.Beatport.Models;
 using Beatport2Rss.Common.Domain.Beatport;
 using Beatport2Rss.Common.Domain.Subscriptions;
@@ -18,7 +19,6 @@ using Beatport2Rss.Common.IntegrationEvents.Genres;
 using Beatport2Rss.Common.IntegrationEvents.Releases;
 using Beatport2Rss.Common.Miscellaneous.Exceptions;
 using Beatport2Rss.Common.Miscellaneous.Interfaces;
-using Beatport2Rss.Common.Pagination.Models;
 
 using FluentResults;
 
@@ -57,7 +57,7 @@ public sealed class CollectReleasesCommandTests
             "release",
             [],
             [],
-            new BeatportReleaseLabelDto(10, "label"),
+            new BeatportReleaseLabelDto(10, "label", "label"),
             "catalog",
             "Release",
             null,
@@ -79,13 +79,8 @@ public sealed class CollectReleasesCommandTests
             []);
         var client = new Mock<IBeatportClient>();
         client.Setup(value => value.SearchAsync<BeatportReleaseDto>(
-                It.Is<IReadOnlyDictionary<string, string?>>(parameters => parameters["page"] == "1"), cancellationToken))
-            .ReturnsAsync(Result.Ok(new Page<BeatportNamedDto>(
-                [new BeatportNamedDto(1, "release", "Release")],
-                new PageInfo(100, 1, 2, "next", null))));
-        client.Setup(value => value.SearchAsync<BeatportReleaseDto>(
-                It.Is<IReadOnlyDictionary<string, string?>>(parameters => parameters["page"] == "2"), cancellationToken))
-            .ReturnsAsync(ReleasePage(1));
+                It.IsAny<IReadOnlyDictionary<string, string?>>(), cancellationToken))
+            .ReturnsAsync(ReleasePage(1, 1));
         client.Setup(value => value.GetAsync<BeatportReleaseDto>(1, cancellationToken))
             .ReturnsAsync(Result.Ok<BeatportReleaseDto?>(release));
         client.Setup(value => value.GetAsync<BeatportTrackDto>(101, cancellationToken))
@@ -119,7 +114,7 @@ public sealed class CollectReleasesCommandTests
 
         client.Verify(
             value => value.SearchAsync<BeatportReleaseDto>(
-                It.Is<IReadOnlyDictionary<string, string?>>(parameters => parameters["page"] == "2"),
+                It.Is<IReadOnlyDictionary<string, string?>>(parameters => parameters["per_page"] == "100"),
                 cancellationToken),
             Times.Once);
         releaseRepository.Verify(
@@ -157,7 +152,7 @@ public sealed class CollectReleasesCommandTests
             "release",
             [],
             [],
-            new BeatportReleaseLabelDto(10, "label"),
+            new BeatportReleaseLabelDto(10, "label", "label"),
             "catalog",
             "Release",
             null,
@@ -234,7 +229,7 @@ public sealed class CollectReleasesCommandTests
         var client = new Mock<IBeatportClient>();
         client.Setup(value => value.SearchAsync<BeatportReleaseDto>(
                 It.IsAny<IReadOnlyDictionary<string, string?>>(), cancellationToken))
-            .ReturnsAsync(Result.Fail<Page<BeatportNamedDto>>(failures[errorIndex].Errors));
+            .ReturnsAsync(Result.Fail<(IReadOnlyCollection<IBeatportDto> Items, int TotalItemsCount)>(failures[errorIndex].Errors));
         var unitOfWork = new Mock<IUnitOfWork>();
         var handler = CreateHandler(subscription, client.Object, unitOfWork.Object);
         var command = new CollectReleasesCommand(subscription.Id.Value);
@@ -423,10 +418,10 @@ public sealed class CollectReleasesCommandTests
             NullLogger<CollectReleasesCommand>.Instance);
     }
 
-    private static Result<Page<BeatportNamedDto>> ReleasePage(params int[] ids) =>
-        Result.Ok(new Page<BeatportNamedDto>(
-            ids.Select(id => new BeatportNamedDto(id, "release", "Release")),
-            new PageInfo(100, ids.Length, ids.Length, null, null)));
+    private static Result<(IReadOnlyCollection<IBeatportDto> Items, int TotalItemsCount)> ReleasePage(params int[] ids) =>
+        Result.Ok<(IReadOnlyCollection<IBeatportDto> Items, int TotalItemsCount)>((ids.Select(id => new SearchHit(id, "release", "Release")).ToArray(), ids.Length));
+
+    private sealed record SearchHit(int Id, string Slug, string Name) : IBeatportDto;
 
     private sealed class UnusedSubscriptionService : ISubscriptionService
     {

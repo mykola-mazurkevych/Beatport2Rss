@@ -7,7 +7,6 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Beatport2Rss.Common.FluentResults\Beatport2Rss.Common.FluentResults.csproj" />
-    <ProjectReference Include="..\Beatport2Rss.Common.Pagination\Beatport2Rss.Common.Pagination.csproj" />
   </ItemGroup>
 
 </Project>

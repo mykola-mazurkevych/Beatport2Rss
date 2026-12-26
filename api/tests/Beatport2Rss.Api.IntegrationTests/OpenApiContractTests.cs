@@ -218,15 +218,17 @@ public sealed class OpenApiContractTests
     }
 
     [Theory]
-    [InlineData("0")]
-    [InlineData("1")]
-    [InlineData("unknown")]
-    public async Task SubscriptionSearch_RejectsInvalidType(string type)
+    [InlineData("")]
+    [InlineData("&filterRequest=")]
+    [InlineData("&filterRequest=0")]
+    [InlineData("&filterRequest=1")]
+    [InlineData("&filterRequest=unknown")]
+    public async Task SubscriptionSearch_RejectsMissingOrInvalidFilter(string filter)
     {
         await using var app = await StartAppAsync();
         using var client = CreateClient(app);
         using var response = await client.GetAsync(
-            new Uri($"/subscriptions?search=techno&filterRequest={type}", UriKind.Relative),
+            new Uri($"/subscriptions?search=techno{filter}", UriKind.Relative),
             TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
@@ -246,6 +248,10 @@ public sealed class OpenApiContractTests
             paths.GetProperty("/subscriptions").GetProperty("post")
                 .GetProperty("description").GetString(),
             StringComparison.Ordinal);
+        var searchParameters = paths.GetProperty("/subscriptions").GetProperty("get").GetProperty("parameters");
+        var filter = Assert.Single(searchParameters.EnumerateArray(),
+            parameter => parameter.GetProperty("name").GetString() == "filterRequest");
+        Assert.True(filter.GetProperty("required").GetBoolean());
         var feedParameters = paths.GetProperty("/feeds").GetProperty("get").GetProperty("parameters");
         Assert.Contains(feedParameters.EnumerateArray(),
             parameter => parameter.GetProperty("name").GetString() == "Api-Version" &&

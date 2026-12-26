@@ -29,7 +29,7 @@ internal static class SubscriptionEndpoints
             groupBuilder
                 .MapGet(string.Empty, ListSubscriptionsEndpointAction.ExecuteAsync)
                 .WithName(SubscriptionEndpointNames.List)
-                .WithDescription("Find Beatport artists and labels by name. Page size defaults to 20 and accepts values from 1 to 100. Supply one cursor with the same search, filterRequest, and size.")
+                .WithDescription("Find Beatport artists or labels by name. The required filterRequest accepts artist or label, ignoring case. Page size defaults to 20 and accepts values from 1 to 100. Supply one cursor with the same search, filterRequest, and size.")
                 .WithSummary("List Beatport subscription candidates")
                 .AddOpenApiOperationTransformer(ResponseHeadersOperationTransformer.Pagination)
                 .Produces<IReadOnlyList<SubscriptionPaginableDto>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)
