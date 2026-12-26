@@ -17,8 +17,6 @@ namespace Beatport2Rss.Common.Beatport.UnitTests.Services;
 
 public sealed class BeatportV4ClientTests
 {
-    private static readonly int[] Expected = [42, 43, 44];
-
     [Fact]
     public async Task GetAsync_DeserializesTrackLengthInMilliseconds()
     {
@@ -183,47 +181,106 @@ public sealed class BeatportV4ClientTests
     }
 
     [Fact]
-    public async Task SearchForIdsAsync_WhenResultsHaveNextPage_ShouldReturnAllIdsAndIncrementPage()
+    public async Task SearchAsync_RequestsOneReleasePage()
     {
-        var requestUris = new List<Uri?>();
+        var requests = 0;
         using var handler = new StubHttpMessageHandler((request, _) =>
         {
-            requestUris.Add(request.RequestUri);
-
-            var content = requestUris.Count switch
+            requests++;
+            Assert.Equal(new Uri("https://example.com/v4/releases/?artist_id=42&page=1&per_page=1"), request.RequestUri);
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
             {
-                1 => JsonContent.Create(new
+                Content = JsonContent.Create(new
                 {
-                    Results = new[] { new { Id = 42 }, new { Id = 43 } },
-                    Next = "https://example.com/v4/labels/?name=A%26B&page=2",
+                    Results = new[] { new { Id = 42, Slug = "release", Name = "Release" } },
+                    Count = 2,
+                    Next = "https://example.com/v4/releases/?artist_id=42&page=2&per_page=1",
                 }),
-                2 => JsonContent.Create(new
-                {
-                    Results = new[] { new { Id = 44 } },
-                    Next = (string?)null,
-                }),
-                _ => throw new InvalidOperationException("Search should stop after the final page."),
-            };
+            });
+        });
+        var tokenProvider = new StubTokenProvider(_ => Task.FromResult(Result.Ok("token")));
+        await using var provider = CreateProvider(tokenProvider, handler);
 
-            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = content });
+        var result = await provider.GetRequiredService<IBeatportClient>().SearchAsync<BeatportReleaseDto>(
+            1,
+            1,
+            new Dictionary<string, string?> { ["artist_id"] = "42" },
+            TestContext.Current.CancellationToken);
+
+        var hit = Assert.Single(result.Value.Items);
+        Assert.Equal(42, hit.Id);
+        Assert.Equal("release", hit.Slug);
+        Assert.Equal("Release", hit.Name);
+        Assert.Equal(2, result.Value.TotalItemsCount);
+        Assert.Equal(1, requests);
+    }
+
+    [Fact]
+    public async Task SearchAsync_AllReleasePages_StopsAtAnEmptyPage()
+    {
+        var requests = 0;
+        using var handler = new StubHttpMessageHandler((request, _) =>
+        {
+            requests++;
+            Assert.InRange(requests, 1, 3);
+            Assert.Equal(new Uri($"https://example.com/v4/releases/?per_page=&page={requests}"), request.RequestUri);
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = JsonContent.Create(new
+                {
+                    Results = requests <= 2 ? new[] { new { Id = requests, Slug = "release", Name = "Release" } } : [],
+                    Count = 2,
+                }),
+            });
+        });
+        var tokenProvider = new StubTokenProvider(_ => Task.FromResult(Result.Ok("token")));
+        await using var provider = CreateProvider(tokenProvider, handler);
+
+        var result = await provider.GetRequiredService<IBeatportClient>().SearchAsync<BeatportReleaseDto>(
+            new Dictionary<string, string?> { ["per_page"] = "1" },
+            TestContext.Current.CancellationToken);
+
+        Assert.Collection(
+            result.Value.Items,
+            hit => Assert.Equal(1, hit.Id),
+            hit => Assert.Equal(2, hit.Id));
+        Assert.Equal(2, result.Value.TotalItemsCount);
+        Assert.Equal(3, requests);
+    }
+
+    [Theory]
+    [InlineData("artists")]
+    [InlineData("labels")]
+    public async Task SearchAsync_RequestsTheTypedPageAndReadsTheDisplayName(string segment)
+    {
+        using var handler = new StubHttpMessageHandler((request, _) =>
+        {
+            var expectedUri = new Uri($"https://example.com/v4/{segment}/?name=A%26B&page=2&per_page=25");
+            Assert.Equal(expectedUri, request.RequestUri);
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = JsonContent.Create(new Dictionary<string, object>
+                {
+                    ["results"] = new[] { new { id = 42, slug = "a-b", name = "A&B" } },
+                    ["count"] = 26,
+                }),
+            });
         });
         var tokenProvider = new StubTokenProvider(_ => Task.FromResult(Result.Ok("token")));
         await using var provider = CreateProvider(tokenProvider, handler);
         var client = provider.GetRequiredService<IBeatportClient>();
+        var parameters = new Dictionary<string, string?> { ["name"] = "A&B" };
+        var cancellationToken = TestContext.Current.CancellationToken;
 
-        var result = await client.SearchForIdsAsync<BeatportLabelDto>(
-            new Dictionary<string, string?> { ["name"] = "A&B" },
-            TestContext.Current.CancellationToken);
+        var result = segment == "artists"
+            ? await client.SearchAsync<BeatportArtistDto>(2, 25, parameters, cancellationToken)
+            : await client.SearchAsync<BeatportLabelDto>(2, 25, parameters, cancellationToken);
 
-        Assert.True(result.IsSuccess);
-        Assert.Equal(Expected, result.Value);
-        Assert.Equal(
-            new[]
-            {
-                new Uri("https://example.com/v4/labels/?name=A%26B&page=1"),
-                new Uri("https://example.com/v4/labels/?name=A%26B&page=2"),
-            },
-            requestUris);
+        var hit = Assert.Single(result.Value.Items);
+        Assert.Equal(42, hit.Id);
+        Assert.Equal("a-b", hit.Slug);
+        Assert.Equal("A&B", hit.Name);
+        Assert.Equal(26, result.Value.TotalItemsCount);
     }
 
     private static ServiceProvider CreateProvider(IBeatportTokenProvider tokenProvider, HttpMessageHandler handler)
