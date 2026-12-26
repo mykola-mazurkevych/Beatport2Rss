@@ -15,7 +15,7 @@ public interface IBeatportClient
 
     Task<Result<BeatportSearchPage>> SearchAsync(
         SubscriptionType type,
-        string search,
+        string? search,
         int page,
         int pageSize,
         CancellationToken cancellationToken);

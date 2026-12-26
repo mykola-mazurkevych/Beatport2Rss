@@ -10,7 +10,6 @@ using Beatport2Rss.Common.Domain.Subscriptions;
 using Beatport2Rss.Common.Domain.Users;
 using Beatport2Rss.Common.FluentResults.Errors;
 using Beatport2Rss.Common.FluentResults.Extensions;
-using Beatport2Rss.Common.Pagination.Interfaces;
 using Beatport2Rss.Common.Pagination.Models;
 
 using FluentResults;
@@ -23,7 +22,7 @@ namespace Beatport2Rss.Api.Application.UseCases.Subscriptions.Queries;
 public sealed record ListSubscriptionsQuery(
     UserId UserId,
     PaginationQuery Pagination,
-    string Search,
+    string? Search,
     SubscriptionType? Type) :
     IQuery<Result<Page<SubscriptionPaginableDto>>>, IRequireValidation, IRequireUser;
 
@@ -57,7 +56,7 @@ internal sealed class ListSubscriptionsQueryHandler(IBeatportClient client) :
             return InvalidPagination("size", InvalidSizeMessages);
         }
 
-        var search = query.Search.Trim();
+        var search = query.Search?.Trim();
         var cursorKey = next is null && previous is not null ? "previous" : "next";
         var token = next ?? previous;
         var cursor = token is null ? new SearchCursor(search, query.Type, size, 1) : Decode(token);
@@ -144,7 +143,7 @@ internal sealed class ListSubscriptionsQueryHandler(IBeatportClient client) :
     private Task<Result<BeatportSearchPage>> LoadFirstPageAsync(
         SubscriptionType type,
         SubscriptionType? filter,
-        string search,
+        string? search,
         CancellationToken cancellationToken) =>
         filter is null || filter == type
             ? client.SearchAsync(type, search, 1, BeatportPageSize, cancellationToken)
@@ -152,7 +151,7 @@ internal sealed class ListSubscriptionsQueryHandler(IBeatportClient client) :
 
     private async Task<Result<IReadOnlyList<SubscriptionPaginableDto>>> ReadHitsAsync(
         SubscriptionType type,
-        string search,
+        string? search,
         int start,
         int end,
         BeatportSearchPage firstPage,
@@ -190,5 +189,5 @@ internal sealed class ListSubscriptionsQueryHandler(IBeatportClient client) :
         return Result.Ok<IReadOnlyList<SubscriptionPaginableDto>>(hits);
     }
 
-    private sealed record SearchCursor(string Search, SubscriptionType? Type, int Size, int Page);
+    private sealed record SearchCursor(string? Search, SubscriptionType? Type, int Size, int Page);
 }

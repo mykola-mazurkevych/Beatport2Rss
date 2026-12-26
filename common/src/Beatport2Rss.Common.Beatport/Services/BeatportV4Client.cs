@@ -94,7 +94,7 @@ internal sealed class BeatportV4Client(
 
     public async Task<Result<BeatportSearchPage>> SearchAsync(
         SubscriptionType type,
-        string search,
+        string? search,
         int page,
         int pageSize,
         CancellationToken cancellationToken)
@@ -109,7 +109,7 @@ internal sealed class BeatportV4Client(
         try
         {
             var path = FormattableString.Invariant(
-                $"search/?q={Uri.EscapeDataString(search)}&type={target.Segment}&page={page}&per_page={pageSize}");
+                $"search/?q={Uri.EscapeDataString(search ?? string.Empty)}&type={target.Segment}&page={page}&per_page={pageSize}");
             var requestResult = await InitializeHttpRequestMessageAsync(path, cancellationToken);
             if (requestResult.IsFailed)
             {
@@ -135,9 +135,9 @@ internal sealed class BeatportV4Client(
 
             var hits = result.Value is { } searchResponse ? target.SelectHits(searchResponse) : null;
             var hasNext = !string.IsNullOrEmpty(result.Value?.Next);
-            if (result.Value?.Count is not int totalCount || totalCount < 0 ||
+            if (result.Value?.Count is not { } totalCount || totalCount < 0 ||
                 hits is null || hits.Length > totalCount || hits.Length > pageSize || (hasNext && hits.Length != pageSize) ||
-                hits.Any(hit => hit is null || hit.Id <= 0 || string.IsNullOrWhiteSpace(hit.Name)))
+                hits.Any(hit => hit.Id <= 0 || string.IsNullOrWhiteSpace(hit.Name)))
             {
                 return Result.Fail("Invalid Beatport search response.");
             }
