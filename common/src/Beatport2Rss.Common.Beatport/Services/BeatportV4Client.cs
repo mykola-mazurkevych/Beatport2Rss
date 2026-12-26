@@ -8,8 +8,8 @@ using System.Text.Json.Serialization;
 
 using Beatport2Rss.Common.Beatport.Interfaces;
 using Beatport2Rss.Common.Beatport.Models;
-using Beatport2Rss.Common.Domain.Subscriptions;
 using Beatport2Rss.Common.FluentResults.Extensions;
+using Beatport2Rss.Common.Pagination.Models;
 
 using FluentResults;
 
@@ -43,73 +43,27 @@ internal sealed class BeatportV4Client(
         return beatportDto;
     }
 
-    public async Task<Result<IReadOnlyCollection<int>>> SearchForIdsAsync<TBeatportDto>(
+    public async Task<Result<Page<BeatportNamedDto>>> SearchAsync<TBeatportDto>(
         IReadOnlyDictionary<string, string?> queryParameters,
         CancellationToken cancellationToken = default)
         where TBeatportDto : BeatportDto
     {
-        HashSet<int> ids = [];
-
-        var parameters = new Dictionary<string, string?>(queryParameters);
-
-        var page = 1;
-
-        do
+        if (!int.TryParse(queryParameters.GetValueOrDefault("page"), CultureInfo.InvariantCulture, out var page) || page < 1 ||
+            !int.TryParse(queryParameters.GetValueOrDefault("per_page"), CultureInfo.InvariantCulture, out var pageSize) || pageSize < 1)
         {
-            parameters[nameof(page)] = page.ToString(CultureInfo.InvariantCulture);
-
-            var query = string.Join(
-                separator: "&",
-                values: parameters.Select(pair => $"{Uri.EscapeDataString(pair.Key)}={Uri.EscapeDataString(pair.Value ?? string.Empty)}"));
-            var httpRequestMessageResult = await InitializeHttpRequestMessageAsync($"{GetSegment<TBeatportDto>()}/?{query}", cancellationToken);
-            if (httpRequestMessageResult.IsFailed)
-            {
-                return Result.Fail(httpRequestMessageResult);
-            }
-
-            using var request = httpRequestMessageResult.Value;
-            using var response = await httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
-
-            var pagedResult = await HandleResponseAsync<BeatportPagedResponse>(response, cancellationToken);
-            if (pagedResult.IsFailed)
-            {
-                return Result.Fail(pagedResult);
-            }
-
-            var pagedResponse = pagedResult.Value!;
-
-            ids.UnionWith(pagedResponse.Results.Select(result => result.Id));
-
-            if (pagedResponse.Next is null)
-            {
-                break;
-            }
-
-            page++;
+            return Result.Fail("Beatport search requires positive page and per_page parameters.");
         }
-        while (true);
 
-        return ids.AsReadOnly();
-    }
-
-    public async Task<Result<BeatportSearchPage>> SearchAsync(
-        SubscriptionType type,
-        string? search,
-        int page,
-        int pageSize,
-        CancellationToken cancellationToken)
-    {
-        (string Segment, Func<BeatportSearchResponse, BeatportSearchHit[]?> SelectHits) target = type switch
-        {
-            SubscriptionType.Artist => ("artists", static response => response.Artists),
-            SubscriptionType.Label => ("labels", static response => response.Labels),
-            _ => throw new ArgumentOutOfRangeException(nameof(type)),
-        };
+        var segment = GetSegment<TBeatportDto>();
+        var query = string.Join(
+            separator: "&",
+            values: queryParameters.Select(pair => $"{Uri.EscapeDataString(pair.Key)}={Uri.EscapeDataString(pair.Value ?? string.Empty)}"));
+        var path = segment is "artists" or "labels"
+            ? $"search/?{query}&type={segment}"
+            : $"{segment}/?{query}";
 
         try
         {
-            var path = FormattableString.Invariant(
-                $"search/?q={Uri.EscapeDataString(search ?? string.Empty)}&type={target.Segment}&page={page}&per_page={pageSize}");
             var requestResult = await InitializeHttpRequestMessageAsync(path, cancellationToken);
             if (requestResult.IsFailed)
             {
@@ -133,22 +87,42 @@ internal sealed class BeatportV4Client(
                 return Result.Fail(result);
             }
 
-            var hits = result.Value is { } searchResponse ? target.SelectHits(searchResponse) : null;
-            var hasNext = !string.IsNullOrEmpty(result.Value?.Next);
-            if (result.Value?.Count is not { } totalCount || totalCount < 0 ||
-                hits is null || hits.Length > totalCount || hits.Length > pageSize || (hasNext && hits.Length != pageSize) ||
-                hits.Any(hit => hit.Id <= 0 || string.IsNullOrWhiteSpace(hit.Name)))
+            var searchResponse = result.Value;
+            var hits = segment switch
+            {
+                "artists" => searchResponse?.Artists,
+                "labels" => searchResponse?.Labels,
+                _ => searchResponse?.Results,
+            };
+            var offset = (page - 1L) * pageSize;
+            if (searchResponse?.Count is not >= 0 || hits is null)
             {
                 return Result.Fail("Invalid Beatport search response.");
             }
 
-            return new BeatportSearchPage(hits, hasNext, totalCount);
+            var totalCount = searchResponse.Count.Value;
+            var expectedCount = Math.Clamp(totalCount - offset, 0, pageSize);
+            var hasNext = offset + pageSize < totalCount;
+            if (hits.Length != expectedCount || (searchResponse.Next is not null) != hasNext ||
+                (hasNext && string.IsNullOrWhiteSpace(searchResponse.Next)) ||
+                hits.Any(hit => hit is null || hit.Id <= 0 || string.IsNullOrWhiteSpace(hit.Slug) || string.IsNullOrWhiteSpace(hit.Name)))
+            {
+                return Result.Fail("Invalid Beatport search response.");
+            }
+
+            return new Page<BeatportNamedDto>(
+                hits,
+                new PageInfo(pageSize, hits.Length, totalCount, searchResponse.Next, searchResponse.Previous));
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
-            return Result.Fail("Beatport search timed out.");
+            return Result.Fail(Result.RequestTimeout("Beatport search timed out."));
         }
-        catch (Exception exception) when (exception is HttpRequestException or JsonException)
+        catch (HttpRequestException)
+        {
+            return Result.Fail(Result.Transient("Beatport search request failed."));
+        }
+        catch (JsonException)
         {
             return Result.Fail("Beatport search response could not be read.");
         }
@@ -232,18 +206,13 @@ internal sealed class BeatportV4Client(
     }
 
     private sealed record BeatportSearchResponse(
-        [property: JsonPropertyName("artists")] BeatportSearchHit[]? Artists,
-        [property: JsonPropertyName("labels")] BeatportSearchHit[]? Labels,
+        [property: JsonPropertyName("artists")] BeatportNamedDto[]? Artists,
+        [property: JsonPropertyName("labels")] BeatportNamedDto[]? Labels,
+        [property: JsonPropertyName("results")] BeatportNamedDto[]? Results,
         [property: JsonPropertyName("count")] int? Count,
-        [property: JsonPropertyName("next")] string? Next);
+        [property: JsonPropertyName("next")] string? Next,
+        [property: JsonPropertyName("previous")] string? Previous);
 
     private sealed record BeatportDetailedResponse(
         [property: JsonPropertyName("detail")] string? Detail);
-
-    private sealed record IdDto(
-        [property: JsonPropertyName("id")] int Id);
-
-    private sealed record BeatportPagedResponse(
-        [property: JsonPropertyName("results")] IReadOnlyCollection<IdDto> Results,
-        [property: JsonPropertyName("next")] string? Next);
 }

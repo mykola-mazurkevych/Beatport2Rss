@@ -25,6 +25,7 @@ using Beatport2Rss.Common.IntegrationEvents.Releases;
 using Beatport2Rss.Common.IntegrationEvents.Subscriptions;
 using Beatport2Rss.Common.Miscellaneous.Exceptions;
 using Beatport2Rss.Common.Miscellaneous.Interfaces;
+using Beatport2Rss.Common.Pagination.Models;
 using Beatport2Rss.Common.Testing;
 using Beatport2Rss.Common.Wolverine.Extensions;
 
@@ -89,9 +90,9 @@ public sealed class CollectReleasesRetryTests(PostgresFixture postgres)
         await using var database = await IsolatedPostgresDatabase.CreateAsync(postgres.ConnectionString);
         var race = new SubscriptionCreationRace();
         var client = CreateClientWithTracks();
-        client.Setup(value => value.SearchForIdsAsync<BeatportReleaseDto>(
+        client.Setup(value => value.SearchAsync<BeatportReleaseDto>(
                 It.IsAny<IReadOnlyDictionary<string, string?>>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Result.Ok<IReadOnlyCollection<int>>([1]));
+            .ReturnsAsync(ReleasePage(1));
         client.Setup(value => value.GetAsync<BeatportReleaseDto>(1, It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Ok<BeatportReleaseDto?>(CreateRelease(1)));
         client.Setup(value => value.GetAsync<BeatportLabelDto>(10, It.IsAny<CancellationToken>()))
@@ -183,7 +184,7 @@ public sealed class CollectReleasesRetryTests(PostgresFixture postgres)
         var secondStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var requests = 0;
         var client = new Mock<IBeatportClient>();
-        client.Setup(value => value.SearchForIdsAsync<BeatportReleaseDto>(
+        client.Setup(value => value.SearchAsync<BeatportReleaseDto>(
                 It.IsAny<IReadOnlyDictionary<string, string?>>(), It.IsAny<CancellationToken>()))
             .Returns(async (IReadOnlyDictionary<string, string?> _, CancellationToken token) =>
             {
@@ -197,7 +198,7 @@ public sealed class CollectReleasesRetryTests(PostgresFixture postgres)
                     secondStarted.TrySetResult();
                 }
 
-                return Result.Ok<IReadOnlyCollection<int>>([]);
+                return ReleasePage();
             });
 
         using var host = await CreateHostAsync(client.Object, connectionString);
@@ -243,9 +244,9 @@ public sealed class CollectReleasesRetryTests(PostgresFixture postgres)
     public async Task RetriesWholeSubscriptionWithoutRetainingPartialAttempt(int failureType)
     {
         var client = CreateClientWithTracks();
-        client.Setup(value => value.SearchForIdsAsync<BeatportReleaseDto>(
+        client.Setup(value => value.SearchAsync<BeatportReleaseDto>(
                 It.IsAny<IReadOnlyDictionary<string, string?>>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Result.Ok<IReadOnlyCollection<int>>([1, 2]));
+            .ReturnsAsync(ReleasePage(1, 2));
         var secondReleaseRequests = 0;
         client.Setup(value => value.GetAsync<BeatportReleaseDto>(It.IsAny<int>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((int id, CancellationToken _) =>
@@ -286,7 +287,7 @@ public sealed class CollectReleasesRetryTests(PostgresFixture postgres)
         Assert.Equal(2, host.Services.GetRequiredService<CommittedEvents>().Events.OfType<ReleaseCollected>().Count());
         Assert.Equal(2, secondReleaseRequests);
         client.Verify(
-            value => value.SearchForIdsAsync<BeatportReleaseDto>(
+            value => value.SearchAsync<BeatportReleaseDto>(
             It.IsAny<IReadOnlyDictionary<string, string?>>(), It.IsAny<CancellationToken>()),
             Times.Exactly(2));
     }
@@ -296,15 +297,15 @@ public sealed class CollectReleasesRetryTests(PostgresFixture postgres)
     {
         var requests = new ConcurrentQueue<string>();
         var client = new Mock<IBeatportClient>();
-        client.Setup(value => value.SearchForIdsAsync<BeatportReleaseDto>(
+        client.Setup(value => value.SearchAsync<BeatportReleaseDto>(
                 It.IsAny<IReadOnlyDictionary<string, string?>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((IReadOnlyDictionary<string, string?> parameters, CancellationToken _) =>
             {
                 var artistId = parameters["artist_id"]!;
                 requests.Enqueue(artistId);
                 return artistId == "42"
-                    ? Result.Fail<IReadOnlyCollection<int>>(Result.TooManyRequests("Rate limited").Errors)
-                    : Result.Ok<IReadOnlyCollection<int>>([]);
+                    ? Result.Fail<Page<BeatportNamedDto>>(Result.TooManyRequests("Rate limited").Errors)
+                    : ReleasePage();
             });
 
         using var host = await CreateHostAsync(client.Object);
@@ -486,6 +487,11 @@ public sealed class CollectReleasesRetryTests(PostgresFixture postgres)
                     [])));
         return client;
     }
+
+    private static Result<Page<BeatportNamedDto>> ReleasePage(params int[] ids) =>
+        Result.Ok(new Page<BeatportNamedDto>(
+            ids.Select(id => new BeatportNamedDto(id, "release", "Release")),
+            new PageInfo(100, ids.Length, ids.Length, null, null)));
 
     private sealed class TestClock : IClock
     {

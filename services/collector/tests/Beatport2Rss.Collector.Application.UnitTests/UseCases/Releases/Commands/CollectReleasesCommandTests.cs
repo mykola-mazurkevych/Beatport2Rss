@@ -18,6 +18,7 @@ using Beatport2Rss.Common.IntegrationEvents.Genres;
 using Beatport2Rss.Common.IntegrationEvents.Releases;
 using Beatport2Rss.Common.Miscellaneous.Exceptions;
 using Beatport2Rss.Common.Miscellaneous.Interfaces;
+using Beatport2Rss.Common.Pagination.Models;
 
 using FluentResults;
 
@@ -77,9 +78,14 @@ public sealed class CollectReleasesCommandTests
             [],
             []);
         var client = new Mock<IBeatportClient>();
-        client.Setup(value => value.SearchForIdsAsync<BeatportReleaseDto>(
-                It.IsAny<IReadOnlyDictionary<string, string?>>(), cancellationToken))
-            .ReturnsAsync(Result.Ok<IReadOnlyCollection<int>>([1]));
+        client.Setup(value => value.SearchAsync<BeatportReleaseDto>(
+                It.Is<IReadOnlyDictionary<string, string?>>(parameters => parameters["page"] == "1"), cancellationToken))
+            .ReturnsAsync(Result.Ok(new Page<BeatportNamedDto>(
+                [new BeatportNamedDto(1, "release", "Release")],
+                new PageInfo(100, 1, 2, "next", null))));
+        client.Setup(value => value.SearchAsync<BeatportReleaseDto>(
+                It.Is<IReadOnlyDictionary<string, string?>>(parameters => parameters["page"] == "2"), cancellationToken))
+            .ReturnsAsync(ReleasePage(1));
         client.Setup(value => value.GetAsync<BeatportReleaseDto>(1, cancellationToken))
             .ReturnsAsync(Result.Ok<BeatportReleaseDto?>(release));
         client.Setup(value => value.GetAsync<BeatportTrackDto>(101, cancellationToken))
@@ -111,6 +117,16 @@ public sealed class CollectReleasesCommandTests
 
         await handler.HandleAsync(new CollectReleasesCommand(subscription.Id.Value), cancellationToken);
 
+        client.Verify(
+            value => value.SearchAsync<BeatportReleaseDto>(
+                It.Is<IReadOnlyDictionary<string, string?>>(parameters => parameters["page"] == "2"),
+                cancellationToken),
+            Times.Once);
+        releaseRepository.Verify(
+            value => value.FindAllAsync(
+                It.Is<IEnumerable<BeatportId>>(ids => ids.SequenceEqual(new[] { BeatportId.Create(1) })),
+                cancellationToken),
+            Times.Once);
         var genreCreated = Assert.IsType<GenreCreated>(events[0]);
         var releaseCollected = Assert.IsType<ReleaseCollected>(events[1]);
         Assert.Equal(5, genreCreated.BeatportId);
@@ -133,9 +149,9 @@ public sealed class CollectReleasesCommandTests
         var releases = new Mock<IReleaseCommandRepository>();
         releases.Setup(value => value.FindAllAsync(It.IsAny<IEnumerable<BeatportId>>(), cancellationToken)).ReturnsAsync([]);
         var client = new Mock<IBeatportClient>();
-        client.Setup(value => value.SearchForIdsAsync<BeatportReleaseDto>(
+        client.Setup(value => value.SearchAsync<BeatportReleaseDto>(
             It.IsAny<IReadOnlyDictionary<string, string?>>(), cancellationToken))
-            .ReturnsAsync(Result.Ok<IReadOnlyCollection<int>>([1, 2]));
+            .ReturnsAsync(ReleasePage(1, 2));
         var release = new BeatportReleaseDto(
             1,
             "release",
@@ -216,9 +232,9 @@ public sealed class CollectReleasesCommandTests
         var subscription = CreateSubscription();
         subscription.MarkRefreshed(new DateOnly(2026, 11, 5));
         var client = new Mock<IBeatportClient>();
-        client.Setup(value => value.SearchForIdsAsync<BeatportReleaseDto>(
+        client.Setup(value => value.SearchAsync<BeatportReleaseDto>(
                 It.IsAny<IReadOnlyDictionary<string, string?>>(), cancellationToken))
-            .ReturnsAsync(Result.Fail<IReadOnlyCollection<int>>(failures[errorIndex].Errors));
+            .ReturnsAsync(Result.Fail<Page<BeatportNamedDto>>(failures[errorIndex].Errors));
         var unitOfWork = new Mock<IUnitOfWork>();
         var handler = CreateHandler(subscription, client.Object, unitOfWork.Object);
         var command = new CollectReleasesCommand(subscription.Id.Value);
@@ -247,7 +263,7 @@ public sealed class CollectReleasesCommandTests
         var subscription = CreateSubscription();
         var client = new Mock<IBeatportClient>();
         Exception failure = timeout ? new TaskCanceledException("Timeout") : new HttpRequestException("Network error");
-        client.Setup(value => value.SearchForIdsAsync<BeatportReleaseDto>(
+        client.Setup(value => value.SearchAsync<BeatportReleaseDto>(
                 It.IsAny<IReadOnlyDictionary<string, string?>>(), cancellationToken))
             .ThrowsAsync(failure);
         var unitOfWork = new Mock<IUnitOfWork>();
@@ -276,7 +292,7 @@ public sealed class CollectReleasesCommandTests
         var cancellationToken = cancellation.Token;
         var subscription = CreateSubscription();
         var client = new Mock<IBeatportClient>();
-        client.Setup(value => value.SearchForIdsAsync<BeatportReleaseDto>(
+        client.Setup(value => value.SearchAsync<BeatportReleaseDto>(
                 It.IsAny<IReadOnlyDictionary<string, string?>>(), cancellationToken))
             .ThrowsAsync(new OperationCanceledException(cancellationToken));
         var unitOfWork = new Mock<IUnitOfWork>();
@@ -308,10 +324,10 @@ public sealed class CollectReleasesCommandTests
 
             IReadOnlyDictionary<string, string?>? queryParameters = null;
             var client = new Mock<IBeatportClient>();
-            client.Setup(value => value.SearchForIdsAsync<BeatportReleaseDto>(
+            client.Setup(value => value.SearchAsync<BeatportReleaseDto>(
                     It.IsAny<IReadOnlyDictionary<string, string?>>(), cancellationToken))
                 .Callback<IReadOnlyDictionary<string, string?>, CancellationToken>((parameters, _) => queryParameters = parameters)
-                .ReturnsAsync(Result.Ok<IReadOnlyCollection<int>>([]));
+                .ReturnsAsync(ReleasePage());
             var unitOfWork = new Mock<IUnitOfWork>();
             var handler = CreateHandler(subscription, client.Object, unitOfWork.Object);
 
@@ -346,10 +362,10 @@ public sealed class CollectReleasesCommandTests
             .Returns(new DateOnly(2026, 11, 13));
         IReadOnlyDictionary<string, string?>? queryParameters = null;
         var client = new Mock<IBeatportClient>();
-        client.Setup(value => value.SearchForIdsAsync<BeatportReleaseDto>(
+        client.Setup(value => value.SearchAsync<BeatportReleaseDto>(
                 It.IsAny<IReadOnlyDictionary<string, string?>>(), cancellationToken))
             .Callback<IReadOnlyDictionary<string, string?>, CancellationToken>((parameters, _) => queryParameters = parameters)
-            .ReturnsAsync(Result.Ok<IReadOnlyCollection<int>>([]));
+            .ReturnsAsync(ReleasePage());
         var handler = CreateHandler(subscription, client.Object, Mock.Of<IUnitOfWork>(), clock.Object);
 
         await handler.HandleAsync(new CollectReleasesCommand(subscription.Id.Value), cancellationToken);
@@ -406,6 +422,11 @@ public sealed class CollectReleasesCommandTests
             new UnusedSubscriptionService(),
             NullLogger<CollectReleasesCommand>.Instance);
     }
+
+    private static Result<Page<BeatportNamedDto>> ReleasePage(params int[] ids) =>
+        Result.Ok(new Page<BeatportNamedDto>(
+            ids.Select(id => new BeatportNamedDto(id, "release", "Release")),
+            new PageInfo(100, ids.Length, ids.Length, null, null)));
 
     private sealed class UnusedSubscriptionService : ISubscriptionService
     {

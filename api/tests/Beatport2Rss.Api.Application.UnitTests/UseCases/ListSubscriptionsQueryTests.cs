@@ -1,3 +1,5 @@
+using System.Globalization;
+
 using Beatport2Rss.Api.Application.UseCases.Subscriptions.Queries;
 using Beatport2Rss.Common.Beatport.Interfaces;
 using Beatport2Rss.Common.Beatport.Models;
@@ -78,7 +80,7 @@ public sealed class ListSubscriptionsQueryTests
 
         Assert.Equal(Enumerable.Range(21, 5), last.Dtos.Select(hit => hit.BeatportId.Value));
         Assert.Null(last.Info.Next);
-        _client.Verify(client => client.SearchAsync(SubscriptionType.Artist, "techno", 2, 25, _token), Times.Never);
+        _client.Verify(client => client.SearchAsync<BeatportArtistDto>(It.Is<IReadOnlyDictionary<string, string?>>(parameters => parameters["page"] == "2"), _token), Times.Never);
     }
 
     [Fact]
@@ -96,8 +98,8 @@ public sealed class ListSubscriptionsQueryTests
     public async Task MixedSearch_WhenOneTypeFails_ReturnsAnUpstreamError()
     {
         ArrangeHits(SubscriptionType.Label, 10);
-        _client.Setup(client => client.SearchAsync(SubscriptionType.Artist, "techno", 1, 25, _token))
-            .ReturnsAsync(Result.Fail<BeatportSearchPage>("Upstream failure"));
+        _client.Setup(client => client.SearchAsync<BeatportArtistDto>(It.Is<IReadOnlyDictionary<string, string?>>(parameters => parameters["page"] == "1"), _token))
+            .ReturnsAsync(Result.Fail<Page<BeatportNamedDto>>("Upstream failure"));
 
         var result = await CreateHandler().Handle(_query, _token);
 
@@ -155,15 +157,34 @@ public sealed class ListSubscriptionsQueryTests
 
     private ListSubscriptionsQueryHandler CreateHandler() => new(_client.Object);
 
-    private void ArrangeHits(SubscriptionType type, int count) =>
-        _client.Setup(client => client.SearchAsync(type, "techno", It.IsAny<int>(), 25, _token))
-            .ReturnsAsync((SubscriptionType _, string _, int page, int size, CancellationToken _) =>
-                Result.Ok(new BeatportSearchPage(
-                    Enumerable.Range(1, count)
-                        .Skip((page - 1) * size)
-                        .Take(size)
-                        .Select(id => new BeatportSearchHit(id, $"{type} {id}"))
-                        .ToArray(),
-                    HasNext: page * size < count,
-                    TotalCount: count)));
+    private void ArrangeHits(SubscriptionType type, int count)
+    {
+        if (type == SubscriptionType.Artist)
+        {
+            ArrangeHits<BeatportArtistDto>(type, count);
+        }
+        else
+        {
+            ArrangeHits<BeatportLabelDto>(type, count);
+        }
+    }
+
+    private void ArrangeHits<TBeatportDto>(SubscriptionType type, int count)
+        where TBeatportDto : BeatportDto =>
+        _client.Setup(client => client.SearchAsync<TBeatportDto>(
+                It.Is<IReadOnlyDictionary<string, string?>>(parameters => parameters["q"] == "techno" && parameters["per_page"] == "25"),
+                _token))
+            .ReturnsAsync((IReadOnlyDictionary<string, string?> parameters, CancellationToken _) =>
+            {
+                const int size = 25;
+                var page = int.Parse(parameters["page"]!, CultureInfo.InvariantCulture);
+                var hits = Enumerable.Range(1, count)
+                    .Skip((page - 1) * size)
+                    .Take(size)
+                    .Select(id => new BeatportNamedDto(id, "slug", $"{type} {id}"))
+                    .ToArray();
+                return Result.Ok(new Page<BeatportNamedDto>(
+                    hits,
+                    new PageInfo(size, hits.Length, count, page * size < count ? "next" : null, null)));
+            });
 }

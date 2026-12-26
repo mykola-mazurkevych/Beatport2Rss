@@ -198,11 +198,26 @@ public sealed class CollectReleasesCommandHandler(
             ["publish_date"] = FormattableString.Invariant($"{subscription.RefreshedAt ?? refreshedAt.AddDays(-InitialPullDaysCount):yyyy-MM-dd}:{refreshedAt:yyyy-MM-dd}"),
             ["per_page"] = PageSize.ToString(CultureInfo.InvariantCulture),
         };
-        var idsResult = await beatportClient.SearchForIdsAsync<BeatportReleaseDto>(queryParameters, cancellationToken);
 
-        return idsResult.IsFailed
-            ? Result.Fail(idsResult)
-            : idsResult.Value.Select(BeatportId.Create).ToList().AsReadOnly();
+        HashSet<BeatportId> ids = [];
+        for (var page = 1; ; page++)
+        {
+            var pageParameters = new Dictionary<string, string?>(queryParameters, queryParameters.Comparer)
+            {
+                ["page"] = page.ToString(CultureInfo.InvariantCulture),
+            };
+            var result = await beatportClient.SearchAsync<BeatportReleaseDto>(pageParameters, cancellationToken);
+            if (result.IsFailed)
+            {
+                return Result.Fail(result);
+            }
+
+            ids.UnionWith(result.Value.Dtos.Select(hit => BeatportId.Create(hit.Id)));
+            if (result.Value.Info.Next is null)
+            {
+                return ids.ToList().AsReadOnly();
+            }
+        }
     }
 
     private async Task<Result<IReadOnlyCollection<BeatportTrackDto>>> CollectTracksAsync(

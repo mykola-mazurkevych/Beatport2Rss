@@ -1,6 +1,6 @@
 using Beatport2Rss.Common.Beatport.Models;
 
-using Beatport2Rss.Common.Domain.Subscriptions;
+using Beatport2Rss.Common.Pagination.Models;
 
 using FluentResults;
 
@@ -13,14 +13,7 @@ public interface IBeatportClient
         CancellationToken cancellationToken = default)
         where TBeatportDto : BeatportDto;
 
-    Task<Result<BeatportSearchPage>> SearchAsync(
-        SubscriptionType type,
-        string? search,
-        int page,
-        int pageSize,
-        CancellationToken cancellationToken);
-
-    Task<Result<IReadOnlyCollection<int>>> SearchForIdsAsync<TBeatportDto>(
+    Task<Result<Page<BeatportNamedDto>>> SearchAsync<TBeatportDto>(
         IReadOnlyDictionary<string, string?> queryParameters,
         CancellationToken cancellationToken = default)
         where TBeatportDto : BeatportDto;

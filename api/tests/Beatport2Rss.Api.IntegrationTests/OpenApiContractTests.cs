@@ -105,7 +105,7 @@ public sealed class OpenApiContractTests
 
         var hit = new SubscriptionPaginableDto("Beatport artist", SubscriptionType.Artist, BeatportId.Create(123));
         var json = JsonSerializer.SerializeToElement(hit, options);
-        Assert.Equal("Beatport artist", json.GetProperty("displayName").GetString());
+        Assert.Equal("Beatport artist", json.GetProperty("name").GetString());
         Assert.Equal(subscription, json.Deserialize<RequestSubscriptionRequest>(options));
     }
 
@@ -202,7 +202,7 @@ public sealed class OpenApiContractTests
         var cancellationToken = TestContext.Current.CancellationToken;
 
         using var response = await client.GetAsync(
-            new Uri("/subscriptions?search=techno&type=ARTIST&size=5&previous=previous-cursor", UriKind.Relative),
+            new Uri("/subscriptions?search=techno&filterRequest=ARTIST&size=5&previous=previous-cursor", UriKind.Relative),
             cancellationToken);
 
         response.EnsureSuccessStatusCode();
@@ -226,7 +226,7 @@ public sealed class OpenApiContractTests
         await using var app = await StartAppAsync();
         using var client = CreateClient(app);
         using var response = await client.GetAsync(
-            new Uri($"/subscriptions?search=techno&type={type}", UriKind.Relative),
+            new Uri($"/subscriptions?search=techno&filterRequest={type}", UriKind.Relative),
             TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);

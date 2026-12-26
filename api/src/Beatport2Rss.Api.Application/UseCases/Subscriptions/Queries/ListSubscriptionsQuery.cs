@@ -1,4 +1,5 @@
 using System.Buffers.Text;
+using System.Globalization;
 using System.Text.Json;
 
 using Beatport2Rss.Api.Application.Dtos.Subscriptions;
@@ -41,9 +42,9 @@ internal sealed class ListSubscriptionsQueryHandler(IBeatportClient client) :
     private const int DefaultSize = 20;
     private const int MaximumSize = 100;
     private const int BeatportPageSize = 25;
-    private static readonly BeatportSearchPage EmptySearch = new([], false, 0);
+    private static readonly Page<BeatportNamedDto> EmptySearch = new([], PageInfo.Empty(BeatportPageSize));
     private static readonly string[] InvalidSizeMessages = ["Use a page size from 1 to 100."];
-    private static readonly string[] InvalidCursorMessages = ["Use one cursor from the same search, type, and size."];
+    private static readonly string[] InvalidCursorMessages = ["Use one cursor from the same search, filter, and size."];
 
     public async ValueTask<Result<Page<SubscriptionPaginableDto>>> Handle(
         ListSubscriptionsQuery query,
@@ -77,8 +78,8 @@ internal sealed class ListSubscriptionsQueryHandler(IBeatportClient client) :
             return UpstreamFailure();
         }
 
-        var artistTotal = firstArtists.Value.TotalCount;
-        var labelTotal = firstLabels.Value.TotalCount;
+        var artistTotal = firstArtists.Value.Info.TotalItemsCount;
+        var labelTotal = firstLabels.Value.Info.TotalItemsCount;
         var total = (long)artistTotal + labelTotal;
         if (total > int.MaxValue)
         {
@@ -140,21 +141,39 @@ internal sealed class ListSubscriptionsQueryHandler(IBeatportClient client) :
         }
     }
 
-    private Task<Result<BeatportSearchPage>> LoadFirstPageAsync(
+    private Task<Result<Page<BeatportNamedDto>>> LoadFirstPageAsync(
         SubscriptionType type,
         SubscriptionType? filter,
         string? search,
         CancellationToken cancellationToken) =>
         filter is null || filter == type
-            ? client.SearchAsync(type, search, 1, BeatportPageSize, cancellationToken)
+            ? SearchAsync(type, search, 1, cancellationToken)
             : Task.FromResult(Result.Ok(EmptySearch));
+
+    private Task<Result<Page<BeatportNamedDto>>> SearchAsync(
+        SubscriptionType type,
+        string? search,
+        int page,
+        CancellationToken cancellationToken)
+    {
+        var parameters = new Dictionary<string, string?>
+        {
+            ["q"] = search,
+            ["page"] = page.ToString(CultureInfo.InvariantCulture),
+            ["per_page"] = BeatportPageSize.ToString(CultureInfo.InvariantCulture),
+        };
+
+        return type == SubscriptionType.Artist
+            ? client.SearchAsync<BeatportArtistDto>(parameters, cancellationToken)
+            : client.SearchAsync<BeatportLabelDto>(parameters, cancellationToken);
+    }
 
     private async Task<Result<IReadOnlyList<SubscriptionPaginableDto>>> ReadHitsAsync(
         SubscriptionType type,
         string? search,
         int start,
         int end,
-        BeatportSearchPage firstPage,
+        Page<BeatportNamedDto> firstPage,
         CancellationToken cancellationToken)
     {
         List<SubscriptionPaginableDto> hits = [];
@@ -164,23 +183,28 @@ internal sealed class ListSubscriptionsQueryHandler(IBeatportClient client) :
             var skip = start % BeatportPageSize;
             var response = page == 1
                 ? Result.Ok(firstPage)
-                : await client.SearchAsync(type, search, page, BeatportPageSize, cancellationToken);
+                : await SearchAsync(type, search, page, cancellationToken);
             if (response.IsFailed)
             {
                 return Result.Fail(response);
             }
 
-            var available = response.Value.Items.Count - skip;
+            if (response.Value.Info.TotalItemsCount != firstPage.Info.TotalItemsCount)
+            {
+                return Result.Fail("Beatport results changed during pagination.");
+            }
+
+            var available = response.Value.Info.ItemsCount - skip;
             if (available <= 0)
             {
                 return Result.Fail("Beatport results changed during pagination.");
             }
 
             var count = Math.Min(available, end - start);
-            hits.AddRange(response.Value.Items.Skip(skip).Take(count)
+            hits.AddRange(response.Value.Dtos.Skip(skip).Take(count)
                 .Select(hit => new SubscriptionPaginableDto(hit.Name, type, BeatportId.Create(hit.Id))));
             start += count;
-            if (start < end && !response.Value.HasNext)
+            if (start < end && response.Value.Info.Next is null)
             {
                 return Result.Fail("Beatport results changed during pagination.");
             }
