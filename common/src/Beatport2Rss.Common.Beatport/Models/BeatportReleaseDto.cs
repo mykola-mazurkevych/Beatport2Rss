@@ -1,10 +1,12 @@
 using System.Text.Json.Serialization;
 
+using Beatport2Rss.Common.Beatport.Interfaces.Models;
+
 namespace Beatport2Rss.Common.Beatport.Models;
 
 public sealed record BeatportReleaseDto(
-    int Id,
-    string Slug,
+    [property: JsonPropertyName("id")] int Id,
+    [property: JsonPropertyName("slug")] string Slug,
     [property: JsonPropertyName("artists")] IReadOnlyCollection<BeatportReleaseArtistDto> Artists,
     [property: JsonPropertyName("remixers")] IReadOnlyCollection<BeatportReleaseArtistDto> Remixers,
     [property: JsonPropertyName("label")] BeatportReleaseLabelDto Label,
@@ -16,4 +18,4 @@ public sealed record BeatportReleaseDto(
     [property: JsonPropertyName("image")] BeatportImageDto Image,
     [property: JsonPropertyName("track_count")] int TracksCount,
     [property: JsonPropertyName("tracks")] IReadOnlyCollection<Uri> TrackUris) :
-    BeatportDto(Id, Slug);
+    IBeatportDto;

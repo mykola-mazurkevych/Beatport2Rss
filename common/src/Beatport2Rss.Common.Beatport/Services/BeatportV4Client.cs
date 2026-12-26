@@ -7,6 +7,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 
 using Beatport2Rss.Common.Beatport.Interfaces;
+using Beatport2Rss.Common.Beatport.Interfaces.Models;
 using Beatport2Rss.Common.Beatport.Models;
 using Beatport2Rss.Common.FluentResults.Extensions;
 
@@ -27,7 +28,7 @@ internal sealed class BeatportV4Client(
     public async Task<Result<TBeatportDto?>> GetAsync<TBeatportDto>(
         int beatportId,
         CancellationToken cancellationToken = default)
-        where TBeatportDto : BeatportDto
+        where TBeatportDto : IBeatportDto
     {
         var httpRequestMessageResult = await InitializeHttpRequestMessageAsync($"{GetSegment<TBeatportDto>()}/{beatportId}/", cancellationToken);
         if (httpRequestMessageResult.IsFailed)
@@ -42,44 +43,28 @@ internal sealed class BeatportV4Client(
         return beatportDto;
     }
 
-    public async Task<Result<IReadOnlyCollection<int>>> SearchForIdsAsync<TBeatportDto>(
+    public async Task<Result<(IReadOnlyCollection<IBeatportDto> Items, int TotalItemsCount)>> SearchAsync<TBeatportDto>(
         IReadOnlyDictionary<string, string?> queryParameters,
         CancellationToken cancellationToken = default)
-        where TBeatportDto : BeatportDto
+        where TBeatportDto : IBeatportDto
     {
-        HashSet<int> ids = [];
-
-        var parameters = new Dictionary<string, string?>(queryParameters);
+        List<IBeatportDto> items = [];
+        int totalItemsCount;
 
         var page = 1;
 
         do
         {
-            parameters[nameof(page)] = page.ToString(CultureInfo.InvariantCulture);
-
-            var query = string.Join(
-                separator: "&",
-                values: parameters.Select(pair => $"{Uri.EscapeDataString(pair.Key)}={Uri.EscapeDataString(pair.Value ?? string.Empty)}"));
-            var httpRequestMessageResult = await InitializeHttpRequestMessageAsync($"{GetSegment<TBeatportDto>()}/?{query}", cancellationToken);
-            if (httpRequestMessageResult.IsFailed)
+            var searchResult = await SearchAsync<TBeatportDto>(page, perPage: null, queryParameters, cancellationToken);
+            if (searchResult.IsFailed)
             {
-                return Result.Fail(httpRequestMessageResult);
+                return Result.Fail(searchResult);
             }
 
-            using var request = httpRequestMessageResult.Value;
-            using var response = await httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
+            (IReadOnlyCollection<IBeatportDto> pageItems, totalItemsCount) = searchResult.Value;
+            items.AddRange(pageItems);
 
-            var pagedResult = await HandleResponseAsync<BeatportPagedResponse>(response, cancellationToken);
-            if (pagedResult.IsFailed)
-            {
-                return Result.Fail(pagedResult);
-            }
-
-            var pagedResponse = pagedResult.Value!;
-
-            ids.UnionWith(pagedResponse.Results.Select(result => result.Id));
-
-            if (pagedResponse.Next is null)
+            if (pageItems.Count == 0)
             {
                 break;
             }
@@ -88,7 +73,43 @@ internal sealed class BeatportV4Client(
         }
         while (true);
 
-        return ids.AsReadOnly();
+        return (items.AsReadOnly(), totalItemsCount);
+    }
+
+    public async Task<Result<(IReadOnlyCollection<IBeatportDto> Items, int TotalItemsCount)>> SearchAsync<TBeatportDto>(
+        int page,
+        int? perPage,
+        IReadOnlyDictionary<string, string?> queryParameters,
+        CancellationToken cancellationToken = default)
+        where TBeatportDto : IBeatportDto
+    {
+        var parameters = new Dictionary<string, string?>(queryParameters)
+        {
+            ["page"] = page.ToString(CultureInfo.InvariantCulture),
+            ["per_page"] = perPage?.ToString(CultureInfo.InvariantCulture),
+        };
+
+        var query = string.Join(
+            separator: "&",
+            values: parameters.Select(pair => $"{Uri.EscapeDataString(pair.Key)}={Uri.EscapeDataString(pair.Value ?? string.Empty)}"));
+        var httpRequestMessageResult = await InitializeHttpRequestMessageAsync($"{GetSegment<TBeatportDto>()}/?{query}", cancellationToken);
+        if (httpRequestMessageResult.IsFailed)
+        {
+            return Result.Fail(httpRequestMessageResult);
+        }
+
+        using var request = httpRequestMessageResult.Value;
+        using var response = await httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
+
+        var pagedResult = await HandleResponseAsync<BeatportPagedResponse>(response, cancellationToken);
+        if (pagedResult.IsFailed)
+        {
+            return Result.Fail(pagedResult);
+        }
+
+        var pagedResponse = pagedResult.Value!;
+
+        return (Items: pagedResponse.Results, TotalItemsCount: pagedResponse.Count.GetValueOrDefault());
     }
 
     private static string GetSegment<TBeatportDto>() =>
@@ -168,13 +189,16 @@ internal sealed class BeatportV4Client(
         return errorMessage;
     }
 
-    private sealed record BeatportDetailedResponse(
-        [property: JsonPropertyName("detail")] string? Detail);
-
-    private sealed record IdDto(
-        [property: JsonPropertyName("id")] int Id);
+    private sealed record BeatportSearchDto(
+        [property: JsonPropertyName("id")] int Id,
+        [property: JsonPropertyName("slug")] string Slug,
+        [property: JsonPropertyName("name")] string Name) :
+        IBeatportDto;
 
     private sealed record BeatportPagedResponse(
-        [property: JsonPropertyName("results")] IReadOnlyCollection<IdDto> Results,
-        [property: JsonPropertyName("next")] string? Next);
+        [property: JsonPropertyName("results")] IReadOnlyCollection<BeatportSearchDto> Results,
+        [property: JsonPropertyName("count")] int? Count);
+
+    private sealed record BeatportDetailedResponse(
+        [property: JsonPropertyName("detail")] string? Detail);
 }
