@@ -1,15 +1,15 @@
 ﻿using System.Text.Json;
 using System.Text.Json.Serialization;
 
-using Beatport2Rss.Api.Application.Querying.Paging;
-using Beatport2Rss.Api.Infrastructure.Services.Querying.Paging;
 using Beatport2Rss.Common.Domain.Interfaces;
+using Beatport2Rss.Common.Pagination.EntityFrameworkCore.Services;
+using Beatport2Rss.Common.Pagination.Models;
 
 using Bogus;
 
 using Xunit;
 
-namespace Beatport2Rss.Api.Infrastructure.UnitTests.Services.Pagination;
+namespace Beatport2Rss.Common.Pagination.EntityFrameworkCore.UnitTests.Services;
 
 public sealed class CursorEncoderTests
 {

@@ -1,11 +1,11 @@
 ﻿using Beatport2Rss.Api.Application.Dtos.Feeds;
 using Beatport2Rss.Api.Application.Interfaces.Messages;
 using Beatport2Rss.Api.Application.Interfaces.Persistence.Repositories;
-using Beatport2Rss.Api.Application.Interfaces.Querying.Paging;
-using Beatport2Rss.Api.Application.Querying.Paging;
 using Beatport2Rss.Api.Application.ReadModels.Feeds;
 using Beatport2Rss.Common.Domain.Feeds;
 using Beatport2Rss.Common.Domain.Users;
+using Beatport2Rss.Common.Pagination.Interfaces;
+using Beatport2Rss.Common.Pagination.Models;
 
 using FluentResults;
 
@@ -17,7 +17,7 @@ namespace Beatport2Rss.Api.Application.UseCases.Feeds.Queries;
 
 public sealed record ListFeedsQuery(
     UserId UserId,
-    Pagination Pagination) :
+    PaginationQuery Pagination) :
     IQuery<Result<Page<FeedPaginableDto>>>, IRequireValidation, IRequireUser;
 
 internal sealed class ListFeedsQueryValidator :

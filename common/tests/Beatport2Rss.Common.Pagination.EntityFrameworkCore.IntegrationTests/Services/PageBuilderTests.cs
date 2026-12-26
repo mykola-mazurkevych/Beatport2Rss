@@ -4,16 +4,16 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-using Beatport2Rss.Api.Application.Querying.Paging;
-using Beatport2Rss.Api.Infrastructure.Services.Querying.Paging;
 using Beatport2Rss.Common.Domain.Interfaces;
+using Beatport2Rss.Common.Pagination.EntityFrameworkCore.Services;
+using Beatport2Rss.Common.Pagination.Models;
 using Beatport2Rss.Common.SharedKernel.Interfaces;
 
 using Microsoft.EntityFrameworkCore;
 
 using Xunit;
 
-namespace Beatport2Rss.Api.Infrastructure.IntegrationTests.Services.Querying.Paging;
+namespace Beatport2Rss.Common.Pagination.EntityFrameworkCore.IntegrationTests.Services;
 
 public sealed class PageBuilderTests : IAsyncLifetime
 {
@@ -47,7 +47,7 @@ public sealed class PageBuilderTests : IAsyncLifetime
     [Fact]
     public async Task BuildAsync_WithoutCursors_Page1Returned()
     {
-        var pagination = new Pagination(
+        var pagination = new PaginationQuery(
             Size,
             Next: null,
             Previous: null);
@@ -84,7 +84,7 @@ public sealed class PageBuilderTests : IAsyncLifetime
     public async Task BuildAsync_WithNextCursor_Page2Returned()
     {
         var page1LastPerson = _persons[Size - 1];
-        var pagination = new Pagination(
+        var pagination = new PaginationQuery(
             Size,
             Next: _cursorEncoder.Encode(new Cursor<PersonId>(page1LastPerson.CreatedAt, page1LastPerson.Id)),
             Previous: null);
@@ -124,7 +124,7 @@ public sealed class PageBuilderTests : IAsyncLifetime
     public async Task BuildAsync_WithPreviousCursor_Page1Returned()
     {
         var page2FirstPerson = _persons[Size];
-        var pagination = new Pagination(
+        var pagination = new PaginationQuery(
             Size,
             Next: null,
             Previous: _cursorEncoder.Encode(new Cursor<PersonId>(page2FirstPerson.CreatedAt, page2FirstPerson.Id)));
@@ -160,7 +160,7 @@ public sealed class PageBuilderTests : IAsyncLifetime
     [Fact(Skip = "Sorting does not work for now.")]
     public async Task BuildAsync_WhenSortedByNameAscending_AndWithoutCursors_Page1Returned()
     {
-        var pagination = new Pagination(
+        var pagination = new PaginationQuery(
             Size,
             Next: null,
             Previous: null);
@@ -208,8 +208,6 @@ public sealed class PageBuilderTests : IAsyncLifetime
         var dataFilePath = Path.Combine(
             AppContext.BaseDirectory,
             "Services",
-            "Querying",
-            "Paging",
             "PageBuilderTestsData.csv");
         var lines = await File.ReadAllLinesAsync(dataFilePath);
 

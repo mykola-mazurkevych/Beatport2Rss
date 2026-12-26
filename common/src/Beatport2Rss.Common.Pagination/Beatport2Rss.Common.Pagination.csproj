@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Beatport2Rss.Common.Domain\Beatport2Rss.Common.Domain.csproj" />
+    <ProjectReference Include="..\Beatport2Rss.Common.SharedKernel\Beatport2Rss.Common.SharedKernel.csproj" />
+  </ItemGroup>
+
+</Project>

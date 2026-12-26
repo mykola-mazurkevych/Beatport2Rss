@@ -1,10 +1,10 @@
-using Beatport2Rss.Api.Application.Querying.Paging;
 using Beatport2Rss.Api.Application.UseCases.Subscriptions.Queries;
 using Beatport2Rss.Common.Beatport.Interfaces;
 using Beatport2Rss.Common.Beatport.Models;
 using Beatport2Rss.Common.Domain.Subscriptions;
 using Beatport2Rss.Common.Domain.Users;
 using Beatport2Rss.Common.FluentResults.Errors;
+using Beatport2Rss.Common.Pagination.Models;
 
 using FluentResults;
 
@@ -18,7 +18,7 @@ public sealed class ListSubscriptionsQueryTests
 {
     private readonly CancellationToken _token = TestContext.Current.CancellationToken;
     private readonly Mock<IBeatportClient> _client = new(MockBehavior.Strict);
-    private readonly ListSubscriptionsQuery _query = new(UserId.Create(Guid.NewGuid()), new Pagination(null, null, null), "techno", null);
+    private readonly ListSubscriptionsQuery _query = new(UserId.Create(Guid.NewGuid()), new PaginationQuery(null, null, null), "techno", null);
 
     [Fact]
     public async Task MixedSearch_ContinuesAtTheFirstUndeliveredHit()
@@ -109,7 +109,7 @@ public sealed class ListSubscriptionsQueryTests
     {
         ArrangeHits(SubscriptionType.Artist, 3);
         ArrangeHits(SubscriptionType.Label, 9);
-        var query = _query with { Pagination = new Pagination(5, null, null) };
+        var query = _query with { Pagination = new PaginationQuery(5, null, null) };
         var handler = CreateHandler();
 
         var first = (await handler.Handle(query, _token)).Value;
@@ -138,7 +138,7 @@ public sealed class ListSubscriptionsQueryTests
     [InlineData(101)]
     public async Task InvalidSize_ReturnsValidationError(int size)
     {
-        var result = await CreateHandler().Handle(_query with { Pagination = new Pagination(size, null, null) }, _token);
+        var result = await CreateHandler().Handle(_query with { Pagination = new PaginationQuery(size, null, null) }, _token);
 
         Assert.True(Assert.Single(result.Errors).Metadata.ContainsKey("size"));
         _client.VerifyNoOtherCalls();

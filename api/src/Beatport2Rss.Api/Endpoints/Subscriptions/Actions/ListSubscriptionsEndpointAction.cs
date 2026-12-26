@@ -20,7 +20,7 @@ internal static class ListSubscriptionsEndpointAction
         HttpContext context,
         CancellationToken cancellationToken)
     {
-        var query = new ListSubscriptionsQuery(context.User.Id, paginationRequest.ToPagination(), search, type?.Value);
+        var query = new ListSubscriptionsQuery(context.User.Id, paginationRequest.ToPaginationQuery(), search, type?.Value);
         var result = await mediator.Send(query, cancellationToken);
         return result.ToAspNetCoreResult(
             page =>

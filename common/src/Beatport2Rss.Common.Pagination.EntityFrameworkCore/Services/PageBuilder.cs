@@ -1,13 +1,15 @@
-using Beatport2Rss.Api.Application.Interfaces.Querying.Paging;
-using Beatport2Rss.Api.Application.Querying.Paging;
 using Beatport2Rss.Common.Domain.Interfaces;
+using Beatport2Rss.Common.Pagination.Interfaces;
+using Beatport2Rss.Common.Pagination.Models;
 using Beatport2Rss.Common.SharedKernel.Interfaces;
 
 using EFPagination;
 
 using Microsoft.EntityFrameworkCore;
 
-namespace Beatport2Rss.Api.Infrastructure.Services.Querying.Paging;
+using PaginationQuery = Beatport2Rss.Common.Pagination.Models.PaginationQuery;
+
+namespace Beatport2Rss.Common.Pagination.EntityFrameworkCore.Services;
 
 internal sealed class PageBuilder(
     ICursorEncoder cursorEncoder) :
@@ -17,7 +19,7 @@ internal sealed class PageBuilder(
 
     public async Task<Page<TPaginable>> BuildAsync<TPaginable, TId>(
         IQueryable<TPaginable> paginables,
-        Pagination pagination,
+        PaginationQuery pagination,
         CancellationToken cancellationToken = default)
         where TPaginable : class, IPaginable<TId>
         where TId : struct, IId<TId>
@@ -30,7 +32,7 @@ internal sealed class PageBuilder(
             return new Page<TPaginable>([], PageInfo.Empty(pageSize));
         }
 
-        var definition = PaginationQuery.Build<TPaginable>(builder => builder.Ascending(dto => dto.CreatedAt).Ascending(dto => dto.Id));
+        var definition = EFPagination.PaginationQuery.Build<TPaginable>(builder => builder.Ascending(dto => dto.CreatedAt).Ascending(dto => dto.Id));
 
         var nextCursor = cursorEncoder.Decode<TId>(pagination.Next);
         var previousCursor = cursorEncoder.Decode<TId>(pagination.Previous);

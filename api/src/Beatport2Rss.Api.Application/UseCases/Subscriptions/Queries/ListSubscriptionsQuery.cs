@@ -3,7 +3,6 @@ using System.Text.Json;
 
 using Beatport2Rss.Api.Application.Dtos.Subscriptions;
 using Beatport2Rss.Api.Application.Interfaces.Messages;
-using Beatport2Rss.Api.Application.Querying.Paging;
 using Beatport2Rss.Common.Beatport.Interfaces;
 using Beatport2Rss.Common.Beatport.Models;
 using Beatport2Rss.Common.Domain.Beatport;
@@ -11,6 +10,8 @@ using Beatport2Rss.Common.Domain.Subscriptions;
 using Beatport2Rss.Common.Domain.Users;
 using Beatport2Rss.Common.FluentResults.Errors;
 using Beatport2Rss.Common.FluentResults.Extensions;
+using Beatport2Rss.Common.Pagination.Interfaces;
+using Beatport2Rss.Common.Pagination.Models;
 
 using FluentResults;
 using FluentValidation;
@@ -21,7 +22,7 @@ namespace Beatport2Rss.Api.Application.UseCases.Subscriptions.Queries;
 
 public sealed record ListSubscriptionsQuery(
     UserId UserId,
-    Pagination Pagination,
+    PaginationQuery Pagination,
     string Search,
     SubscriptionType? Type) :
     IQuery<Result<Page<SubscriptionPaginableDto>>>, IRequireValidation, IRequireUser;

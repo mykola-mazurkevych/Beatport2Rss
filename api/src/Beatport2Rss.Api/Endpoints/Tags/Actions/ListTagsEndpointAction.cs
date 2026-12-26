@@ -23,7 +23,7 @@ internal static class ListTagsEndpointAction
     {
         var query = new ListTagsQuery(
             context.User.Id,
-            pageNavigationRequest.ToPagination(),
+            pageNavigationRequest.ToPaginationQuery(),
             search);
         var result = await mediator.Send(query, cancellationToken);
         return result.ToAspNetCoreResult(

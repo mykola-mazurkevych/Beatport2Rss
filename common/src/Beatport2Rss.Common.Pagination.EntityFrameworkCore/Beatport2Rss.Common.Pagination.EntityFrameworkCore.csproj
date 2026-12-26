@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Beatport2Rss.Api.Infrastructure.IntegrationTests" />
+    <InternalsVisibleTo Include="Beatport2Rss.Common.Pagination.EntityFrameworkCore.IntegrationTests" />
+    <InternalsVisibleTo Include="Beatport2Rss.Common.Pagination.EntityFrameworkCore.UnitTests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="EFPagination" />
+    <PackageReference Include="Microsoft.AspNetCore.WebUtilities" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Beatport2Rss.Common.Domain\Beatport2Rss.Common.Domain.csproj" />
+    <ProjectReference Include="..\Beatport2Rss.Common.Pagination\Beatport2Rss.Common.Pagination.csproj" />
+    <ProjectReference Include="..\Beatport2Rss.Common.SharedKernel\Beatport2Rss.Common.SharedKernel.csproj" />
+  </ItemGroup>
+
+</Project>

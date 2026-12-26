@@ -1,7 +1,7 @@
-﻿using Beatport2Rss.Api.Application.Querying.Paging;
-using Beatport2Rss.Common.Domain.Interfaces;
+﻿using Beatport2Rss.Common.Domain.Interfaces;
+using Beatport2Rss.Common.Pagination.Models;
 
-namespace Beatport2Rss.Api.Application.Interfaces.Querying.Paging;
+namespace Beatport2Rss.Common.Pagination.Interfaces;
 
 public interface ICursorEncoder
 {

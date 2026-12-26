@@ -56,6 +56,18 @@ The API and workers use PostgreSQL for persistence and RabbitMQ for asynchronous
 | `tools/` | Database migrator and source generator |
 | `docker/` | Docker Compose configuration and environment template |
 
+## Pagination
+
+List queries use the contracts in `Beatport2Rss.Common.Pagination`, which
+also defines the keyset `Cursor<TId>` and `ICursorEncoder`.
+`Beatport2Rss.Common.Pagination.EntityFrameworkCore` builds pages with
+keyset ordering by creation time and then ID, and a default size of 10.
+Its `AddPagination()` extension registers the page builder and cursor encoder.
+API Infrastructure calls `AddPagination()` and supplies the JSON configuration
+used by the encoder. The HTTP API binds pagination parameters,
+maps page metadata to response headers, and describes those headers in OpenAPI.
+Beatport continuation metadata is independent of the API keyset cursor format.
+
 ## Domain model
 
 An API user belongs to a user plan and owns feeds, tags, sessions, and email confirmations. A feed references subscriptions through feed-subscription relationships. Subscriptions represent followed Beatport artists or labels and can be associated with tags. Subscription requests are processed by Collector, which publishes an event consumed by API and Builder.
@@ -110,6 +122,8 @@ The authenticated `PUT /users/current/status` endpoint is temporary and **for te
 The `xmin` mapping protects EF user and confirmation writes. A stale synchronous update fails with a concurrency error instead of overwriting a concurrent edit. The mapping must also be recorded in the EF model snapshot through a migration, even though no physical `xmin` column needs to be added.
 
 ## Compose service behavior
+
+The standard Compose file sets `DOTNET_ENVIRONMENT=Development` for API, Web, Builder, Collector, and Interceptor. The one-shot database migrators read configuration directly from environment variables and run without a .NET host environment.
 
 Compose starts PostgreSQL, Redis, RabbitMQ, the token interceptor, separate API, Builder, and Collector migrators, the three backend application services, and the standalone web frontend. Each migrator runs after PostgreSQL is healthy and applies migrations only to its service's database. The API and workers wait for their own migrator to finish successfully, so a migration failure in one service does not block the others.
 

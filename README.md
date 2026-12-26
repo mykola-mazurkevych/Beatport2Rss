@@ -8,6 +8,8 @@ Beatport2Rss is a .NET project for collecting Beatport releases for followed art
 
 Prerequisites: Docker with the Compose plugin and valid Beatport credentials.
 
+The standard Compose stack runs API, Web, Builder, Collector, and Interceptor in the .NET `Development` environment. Use a deployment-specific Compose override to set `DOTNET_ENVIRONMENT` for other environments.
+
 From the repository root, create and edit the local environment file:
 
 ```powershell
