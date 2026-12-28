@@ -31,47 +31,22 @@ internal sealed class ListSubscriptionsQueryValidator : AbstractValidator<ListSu
     {
         RuleFor(query => query.Search).NotEmpty();
         RuleFor(query => query.Type).IsInEnum();
-        RuleFor(query => query).Custom(ValidatePagination);
-    }
-
-    private static void ValidatePagination(ListSubscriptionsQuery query, ValidationContext<ListSubscriptionsQuery> context)
-    {
-        var (requestedSize, next, previous) = query.Pagination;
-        var size = requestedSize ?? SearchCursor.DefaultSize;
-        if (size is < 1 or > 100)
-        {
-            context.AddFailure("size", "Use a page size from 1 to 100.");
-            return;
-        }
-
-        var token = next ?? previous;
-        if (token is null)
-        {
-            return;
-        }
-
-        var cursor = SearchCursor.Decode(token);
-        if ((next is not null && previous is not null) ||
-            cursor is null || cursor.Search != query.Search?.Trim() ||
-            cursor.Type != query.Type || cursor.Size != size || cursor.Page < 1)
-        {
-            context.AddFailure(next is not null ? "next" : "previous", "Use one cursor from the same search, filter, and size.");
-        }
     }
 }
 
 internal sealed class ListSubscriptionsQueryHandler(IBeatportClient client) :
     IQueryHandler<ListSubscriptionsQuery, Result<Page<SubscriptionPaginableDto>>>
 {
+    private const int DefaultSize = 20;
+
     public async ValueTask<Result<Page<SubscriptionPaginableDto>>> Handle(
         ListSubscriptionsQuery query,
         CancellationToken cancellationToken)
     {
         var (requestedSize, next, previous) = query.Pagination;
-        var size = requestedSize ?? SearchCursor.DefaultSize;
+        var size = Math.Clamp(requestedSize ?? DefaultSize, 1, 100);
         var search = query.Search?.Trim();
-        var token = next ?? previous;
-        var cursor = token is null ? new SearchCursor(search, query.Type, size, 1) : SearchCursor.Decode(token)!;
+        var cursor = new SearchCursor(search, query.Type, size, SearchCursor.DecodePage(next ?? previous));
 
         var parameters = new Dictionary<string, string?> { ["name"] = search };
         var result = query.Type == SubscriptionType.Artist
@@ -98,17 +73,21 @@ internal sealed class ListSubscriptionsQueryHandler(IBeatportClient client) :
 
 file sealed record SearchCursor(string? Search, SubscriptionType? Type, int Size, int Page)
 {
-    public const int DefaultSize = 20;
-
-    public static SearchCursor? Decode(string cursor)
+    public static int DecodePage(string? cursor)
     {
+        if (cursor is null)
+        {
+            return 1;
+        }
+
         try
         {
-            return JsonSerializer.Deserialize<SearchCursor>(Base64Url.DecodeFromChars(cursor));
+            var decoded = JsonSerializer.Deserialize<SearchCursor>(Base64Url.DecodeFromChars(cursor));
+            return Math.Max(1, decoded?.Page ?? 1);
         }
         catch (Exception exception) when (exception is JsonException or FormatException)
         {
-            return null;
+            return 1;
         }
     }
 

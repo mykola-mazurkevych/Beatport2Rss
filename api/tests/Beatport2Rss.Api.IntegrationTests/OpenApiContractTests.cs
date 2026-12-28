@@ -19,6 +19,7 @@ using Beatport2Rss.Api.Endpoints.Rss;
 using Beatport2Rss.Api.Endpoints.Sessions;
 using Beatport2Rss.Api.Endpoints.Subscriptions;
 using Beatport2Rss.Api.Endpoints.Subscriptions.Requests;
+using Beatport2Rss.Api.Endpoints.Subscriptions.Responses;
 using Beatport2Rss.Api.Endpoints.Tags;
 using Beatport2Rss.Api.Endpoints.UserPlans;
 using Beatport2Rss.Api.Endpoints.Users;
@@ -104,7 +105,7 @@ public sealed class OpenApiContractTests
         Assert.Equal(123, subscription.BeatportId.Value);
 
         var hit = new SubscriptionPaginableDto("Beatport artist", SubscriptionType.Artist, BeatportId.Create(123));
-        var json = JsonSerializer.SerializeToElement(hit, options);
+        var json = JsonSerializer.SerializeToElement(SubscriptionPaginableResponse.Create(hit), options);
         Assert.Equal("Beatport artist", json.GetProperty("name").GetString());
         Assert.Equal(subscription, json.Deserialize<RequestSubscriptionRequest>(options));
     }
@@ -200,8 +201,9 @@ public sealed class OpenApiContractTests
     {
         await using var app = await StartAppAsync();
         var mediator = Mock.Get(app.Services.GetRequiredService<IMediator>());
+        var dto = new SubscriptionPaginableDto("Beatport result", expected, BeatportId.Create(123));
         mediator.Setup(value => value.Send(It.IsAny<ListSubscriptionsQuery>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Result.Ok(new Page<SubscriptionPaginableDto>([], new PageInfo(5, 0, 12, "next-page", "prev-page"))));
+            .ReturnsAsync(Result.Ok(new Page<SubscriptionPaginableDto>([dto], new PageInfo(5, 1, 12, "next-page", "prev-page"))));
         using var client = CreateClient(app);
         var cancellationToken = TestContext.Current.CancellationToken;
 
@@ -213,6 +215,12 @@ public sealed class OpenApiContractTests
         Assert.Equal("next-page", Assert.Single(response.Headers.GetValues("X-Page-Next")));
         Assert.Equal("prev-page", Assert.Single(response.Headers.GetValues("X-Page-Previous")));
         Assert.Equal("3", Assert.Single(response.Headers.GetValues("X-Page-Total-Count")));
+        using var payload = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken));
+        var hit = Assert.Single(payload.RootElement.EnumerateArray());
+        Assert.Equal(3, hit.EnumerateObject().Count());
+        Assert.Equal("Beatport result", hit.GetProperty("name").GetString());
+        Assert.Equal(expected.ToString(), hit.GetProperty("type").GetString());
+        Assert.Equal(123, hit.GetProperty("beatportId").GetInt32());
         mediator.Verify(
             value => value.Send(
                 It.Is<ListSubscriptionsQuery>(query => query.Search == "techno" && query.Type == expected &&
@@ -256,6 +264,10 @@ public sealed class OpenApiContractTests
             paths.GetProperty("/subscriptions").GetProperty("post")
                 .GetProperty("description").GetString(),
             StringComparison.Ordinal);
+        var searchResponse = paths.GetProperty("/subscriptions").GetProperty("get").GetProperty("responses")
+            .GetProperty("200").GetProperty("content").GetProperty("application/json").GetProperty("schema");
+        Assert.Equal("array", searchResponse.GetProperty("type").GetString());
+        Assert.EndsWith("/SubscriptionPaginableResponse", searchResponse.GetProperty("items").GetProperty("$ref").GetString(), StringComparison.Ordinal);
         var searchParameters = paths.GetProperty("/subscriptions").GetProperty("get").GetProperty("parameters");
         var filter = Assert.Single(searchParameters.EnumerateArray(),
             parameter => string.Equals(parameter.GetProperty("name").GetString(), "type", StringComparison.OrdinalIgnoreCase));

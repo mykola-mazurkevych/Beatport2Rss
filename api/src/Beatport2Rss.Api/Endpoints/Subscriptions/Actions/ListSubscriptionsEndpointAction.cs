@@ -1,5 +1,6 @@
 using Beatport2Rss.Api.Application.UseCases.Subscriptions.Queries;
 using Beatport2Rss.Api.Endpoints.Subscriptions.Requests;
+using Beatport2Rss.Api.Endpoints.Subscriptions.Responses;
 using Beatport2Rss.Api.Extensions;
 
 using Mediator;
@@ -28,7 +29,7 @@ internal static class ListSubscriptionsEndpointAction
             page =>
             {
                 page.Info.ToHeaders(context);
-                return Results.Ok(page.Dtos);
+                return Results.Ok(page.Dtos.Select(SubscriptionPaginableResponse.Create));
             },
             context);
     }
