@@ -1,0 +1,62 @@
+@attribute [Route(AppRoutes.Subscriptions)]
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@layout AppLayout
+@rendermode InteractiveServer
+@implements IAsyncDisposable
+@using Beatport2Rss.Web.Subscriptions
+@inject SubscriptionClient Client
+@inject IStringLocalizer<PublicPages> Text
+
+<PageTitle>@Text["Subscriptions"]</PageTitle>
+<h1>@Text["Subscriptions"]</h1>
+
+<form @onsubmit="SearchAsync" @onsubmit:preventDefault>
+    <label for="subscription-type">@Text["SubscriptionType"]</label>
+    <select id="subscription-type" @bind="_type" disabled="@(_busy || !RendererInfo.IsInteractive)">
+        <option value="artist">@Text["SubscriptionArtist"]</option>
+        <option value="label">@Text["SubscriptionLabel"]</option>
+    </select>
+    <label for="subscription-search">@Text["SubscriptionSearchName"]</label>
+    <input id="subscription-search" type="search" required @bind="_name" @bind:event="oninput" disabled="@(_busy || !RendererInfo.IsInteractive)" />
+    <button type="submit" disabled="@(_busy || !RendererInfo.IsInteractive)">@Text["SubscriptionSearch"]</button>
+</form>
+
+@if (_requestError is not null)
+{
+    <p role="alert">@Text[_requestError]</p>
+}
+@if (_requested is { } requested)
+{
+    <p role="status">@Text["SubscriptionRequested", requested.Name]</p>
+}
+
+@if (_loading)
+{
+    <p role="status">@Text["SubscriptionLoading"]</p>
+}
+else if (_searchError is not null)
+{
+    <p role="alert">@Text[_searchError]</p>
+    @if (_retrySearch is { } retry)
+    {
+        <button type="button" disabled="@_busy" @onclick="() => LoadAsync(retry, _retryCursor)">@Text["TagRetry"]</button>
+    }
+}
+else if (_page is { Hits.Length: 0 })
+{
+    <p role="status">@Text["SubscriptionNoMatches"]</p>
+}
+else if (_page is { } page && _search is { } search)
+{
+    <ul>
+        @foreach (var hit in page.Hits)
+        {
+            <li>
+                @hit.Name
+                <button type="button" disabled="@_busy" @onclick="() => RequestAsync(page, hit)">@Text["SubscriptionRequest"]</button>
+            </li>
+        }
+    </ul>
+    <button type="button" disabled="@(_busy || page.Previous is null)" @onclick="() => NavigateAsync(page, search, page.Previous)">@Text["TagPrevious"]</button>
+    <button type="button" disabled="@(_busy || page.Next is null)" @onclick="() => NavigateAsync(page, search, page.Next)">@Text["TagNext"]</button>
+}

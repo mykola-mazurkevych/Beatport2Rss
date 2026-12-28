@@ -23,7 +23,7 @@ public sealed record ListSubscriptionsQuery(
     UserId UserId,
     PaginationQuery Pagination,
     string? Search,
-    SubscriptionType Type) :
+    string? FilterRequest) :
     IQuery<Result<Page<SubscriptionPaginableDto>>>, IRequireValidation, IRequireUser;
 
 internal sealed class ListSubscriptionsQueryValidator : AbstractValidator<ListSubscriptionsQuery>
@@ -31,7 +31,11 @@ internal sealed class ListSubscriptionsQueryValidator : AbstractValidator<ListSu
     public ListSubscriptionsQueryValidator()
     {
         RuleFor(query => query.Search).NotEmpty();
-        RuleFor(query => query.Type).IsInEnum();
+        RuleFor(query => query.FilterRequest)
+            .Must(filter => string.Equals(filter, nameof(SubscriptionType.Artist), StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(filter, nameof(SubscriptionType.Label), StringComparison.OrdinalIgnoreCase))
+            .WithMessage("Use artist or label.")
+            .OverridePropertyName("filterRequest");
     }
 }
 
@@ -54,18 +58,19 @@ internal sealed class ListSubscriptionsQueryHandler(IBeatportClient client) :
             return InvalidPagination("size", InvalidSizeMessages);
         }
 
+        var type = Enum.Parse<SubscriptionType>(query.FilterRequest!, ignoreCase: true);
         var search = query.Search?.Trim();
         var cursorKey = next is null && previous is not null ? "previous" : "next";
         var token = next ?? previous;
-        var cursor = token is null ? new SearchCursor(search, query.Type, size, 1) : Decode(token);
+        var cursor = token is null ? new SearchCursor(search, type, size, 1) : Decode(token);
         if ((next is not null && previous is not null) ||
-            cursor is null || cursor.Search != search || cursor.Type != query.Type || cursor.Size != size || cursor.Page < 1)
+            cursor is null || cursor.Search != search || cursor.Type != type || cursor.Size != size || cursor.Page < 1)
         {
             return InvalidPagination(cursorKey, InvalidCursorMessages);
         }
 
         var parameters = new Dictionary<string, string?> { ["name"] = search };
-        var result = query.Type == SubscriptionType.Artist
+        var result = type == SubscriptionType.Artist
             ? await client.SearchAsync<BeatportArtistDto>(cursor.Page, size, parameters, cancellationToken)
             : await client.SearchAsync<BeatportLabelDto>(cursor.Page, size, parameters, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
@@ -81,7 +86,7 @@ internal sealed class ListSubscriptionsQueryHandler(IBeatportClient client) :
             return InvalidPagination(cursorKey, InvalidCursorMessages);
         }
 
-        var items = hits.Select(hit => new SubscriptionPaginableDto(hit.Name, query.Type, BeatportId.Create(hit.Id))).ToArray();
+        var items = hits.Select(hit => new SubscriptionPaginableDto(hit.Name, type, BeatportId.Create(hit.Id))).ToArray();
         var info = new PageInfo(
             size,
             items.Length,

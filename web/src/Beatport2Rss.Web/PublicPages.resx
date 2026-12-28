@@ -153,4 +153,17 @@
   <data name="FeedSlugPrompt" xml:space="preserve"><value>Regenerating the slug changes the RSS URL. You may need to update it in your feed reader.</value></data>
   <data name="FeedKeepSlug" xml:space="preserve"><value>Keep current RSS URL</value></data>
   <data name="FeedRegenerateSlug" xml:space="preserve"><value>Regenerate slug</value></data>
+  <data name="SubscriptionType" xml:space="preserve"><value>Search for</value></data>
+  <data name="SubscriptionArtist" xml:space="preserve"><value>Artist</value></data>
+  <data name="SubscriptionLabel" xml:space="preserve"><value>Label</value></data>
+  <data name="SubscriptionSearchName" xml:space="preserve"><value>Beatport name</value></data>
+  <data name="SubscriptionSearch" xml:space="preserve"><value>Search</value></data>
+  <data name="SubscriptionSearchRequired" xml:space="preserve"><value>Enter an artist or label name.</value></data>
+  <data name="SubscriptionLoading" xml:space="preserve"><value>Searching Beatport…</value></data>
+  <data name="SubscriptionNoMatches" xml:space="preserve"><value>No matching results.</value></data>
+  <data name="SubscriptionSearchError" xml:space="preserve"><value>Could not search Beatport. Try again.</value></data>
+  <data name="SubscriptionCursorExpired" xml:space="preserve"><value>This page is no longer available. Restart the search.</value></data>
+  <data name="SubscriptionRequest" xml:space="preserve"><value>Request subscription</value></data>
+  <data name="SubscriptionRequested" xml:space="preserve"><value>Subscription requested for {0}.</value></data>
+  <data name="SubscriptionRequestError" xml:space="preserve"><value>Could not request the subscription. Try again.</value></data>
 </root>

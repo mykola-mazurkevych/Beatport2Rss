@@ -1,5 +1,4 @@
 using Beatport2Rss.Api.Application.UseCases.Subscriptions.Queries;
-using Beatport2Rss.Api.Endpoints.Subscriptions.Requests;
 using Beatport2Rss.Api.Extensions;
 
 using Mediator;
@@ -13,7 +12,7 @@ internal static class ListSubscriptionsEndpointAction
     public static async Task<IResult> ExecuteAsync(
         [AsParameters] PaginationRequest paginationRequest,
         [FromQuery] string? search,
-        [FromQuery] SubscriptionsFilterRequest filterRequest,
+        [FromQuery] string filterRequest,
         [FromServices] IMediator mediator,
         HttpContext context,
         CancellationToken cancellationToken)
@@ -22,7 +21,7 @@ internal static class ListSubscriptionsEndpointAction
             context.User.Id,
             paginationRequest.ToPaginationQuery(),
             search,
-            filterRequest.Value);
+            filterRequest);
         var result = await mediator.Send(query, cancellationToken);
         return result.ToAspNetCoreResult(
             page =>
