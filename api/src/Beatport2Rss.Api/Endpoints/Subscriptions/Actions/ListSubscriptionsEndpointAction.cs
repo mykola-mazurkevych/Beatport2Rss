@@ -12,8 +12,8 @@ internal static class ListSubscriptionsEndpointAction
 {
     public static async Task<IResult> ExecuteAsync(
         [AsParameters] PaginationRequest paginationRequest,
+        [AsParameters] SubscriptionsFilterRequest filterRequest,
         [FromQuery] string? search,
-        [FromQuery] SubscriptionsFilterRequest filterRequest,
         [FromServices] IMediator mediator,
         HttpContext context,
         CancellationToken cancellationToken)
@@ -21,8 +21,8 @@ internal static class ListSubscriptionsEndpointAction
         var query = new ListSubscriptionsQuery(
             context.User.Id,
             paginationRequest.ToPaginationQuery(),
-            search,
-            filterRequest.Value);
+            filterRequest.Type,
+            search);
         var result = await mediator.Send(query, cancellationToken);
         return result.ToAspNetCoreResult(
             page =>

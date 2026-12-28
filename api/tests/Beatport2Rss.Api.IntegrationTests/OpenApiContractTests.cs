@@ -191,8 +191,12 @@ public sealed class OpenApiContractTests
         Assert.Empty(await response.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken));
     }
 
-    [Fact]
-    public async Task SubscriptionSearch_ForwardsQueryAndReturnsContinuationHeader()
+    [Theory]
+    [InlineData("Artist", SubscriptionType.Artist)]
+    [InlineData("Label", SubscriptionType.Label)]
+    [InlineData("0", SubscriptionType.Artist)]
+    [InlineData("1", SubscriptionType.Label)]
+    public async Task SubscriptionSearch_ForwardsQueryAndReturnsContinuationHeader(string type, SubscriptionType expected)
     {
         await using var app = await StartAppAsync();
         var mediator = Mock.Get(app.Services.GetRequiredService<IMediator>());
@@ -202,7 +206,7 @@ public sealed class OpenApiContractTests
         var cancellationToken = TestContext.Current.CancellationToken;
 
         using var response = await client.GetAsync(
-            new Uri("/subscriptions?search=techno&filterRequest=ARTIST&size=5&previous=previous-cursor", UriKind.Relative),
+            new Uri($"/subscriptions?search=techno&type={type}&size=5&previous=previous-cursor", UriKind.Relative),
             cancellationToken);
 
         response.EnsureSuccessStatusCode();
@@ -211,7 +215,7 @@ public sealed class OpenApiContractTests
         Assert.Equal("3", Assert.Single(response.Headers.GetValues("X-Page-Total-Count")));
         mediator.Verify(
             value => value.Send(
-                It.Is<ListSubscriptionsQuery>(query => query.Search == "techno" && query.Type == SubscriptionType.Artist &&
+                It.Is<ListSubscriptionsQuery>(query => query.Search == "techno" && query.Type == expected &&
                     query.Pagination.Size == 5 && query.Pagination.Previous == "previous-cursor"),
                 It.IsAny<CancellationToken>()),
             Times.Once);
@@ -219,11 +223,12 @@ public sealed class OpenApiContractTests
 
     [Theory]
     [InlineData("")]
-    [InlineData("&filterRequest=")]
-    [InlineData("&filterRequest=0")]
-    [InlineData("&filterRequest=1")]
-    [InlineData("&filterRequest=unknown")]
-    public async Task SubscriptionSearch_RejectsMissingOrInvalidFilter(string filter)
+    [InlineData("&type=")]
+    [InlineData("&type=unknown")]
+    [InlineData("&type=ARTIST")]
+    [InlineData("&type=label")]
+    [InlineData("&filterRequest=artist")]
+    public async Task SubscriptionSearch_RejectsMissingOrUnparseableType(string filter)
     {
         await using var app = await StartAppAsync();
         using var client = CreateClient(app);
@@ -232,6 +237,9 @@ public sealed class OpenApiContractTests
             TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Mock.Get(app.Services.GetRequiredService<IMediator>()).Verify(
+            value => value.Send(It.IsAny<ListSubscriptionsQuery>(), It.IsAny<CancellationToken>()),
+            Times.Never);
     }
 
     [Fact]
@@ -250,8 +258,9 @@ public sealed class OpenApiContractTests
             StringComparison.Ordinal);
         var searchParameters = paths.GetProperty("/subscriptions").GetProperty("get").GetProperty("parameters");
         var filter = Assert.Single(searchParameters.EnumerateArray(),
-            parameter => parameter.GetProperty("name").GetString() == "filterRequest");
+            parameter => string.Equals(parameter.GetProperty("name").GetString(), "type", StringComparison.OrdinalIgnoreCase));
         Assert.True(filter.GetProperty("required").GetBoolean());
+        Assert.Equal("query", filter.GetProperty("in").GetString());
         var feedParameters = paths.GetProperty("/feeds").GetProperty("get").GetProperty("parameters");
         Assert.Contains(feedParameters.EnumerateArray(),
             parameter => parameter.GetProperty("name").GetString() == "Api-Version" &&

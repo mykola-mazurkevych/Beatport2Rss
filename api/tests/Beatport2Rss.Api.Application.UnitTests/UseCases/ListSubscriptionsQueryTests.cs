@@ -19,7 +19,7 @@ public sealed class ListSubscriptionsQueryTests
 {
     private readonly CancellationToken _token = TestContext.Current.CancellationToken;
     private readonly Mock<IBeatportClient> _client = new(MockBehavior.Strict);
-    private readonly ListSubscriptionsQuery _query = new(UserId.Create(Guid.NewGuid()), new PaginationQuery(null, null, null), "techno", SubscriptionType.Artist);
+    private readonly ListSubscriptionsQuery _query = new(UserId.Create(Guid.NewGuid()), new PaginationQuery(null, null, null), SubscriptionType.Artist, "techno");
 
     [Theory]
     [InlineData(SubscriptionType.Artist)]
@@ -41,16 +41,17 @@ public sealed class ListSubscriptionsQueryTests
         Assert.Null(last.Info.Next);
         Assert.Equal(2, _client.Invocations.Count);
 
-        var mismatched = await handler.Handle(
+        var validator = new ListSubscriptionsQueryValidator();
+        var mismatched = await validator.ValidateAsync(
             query with { Search = "house", Pagination = query.Pagination with { Next = first.Info.Next } },
             _token);
-        Assert.True(mismatched.IsFailed);
+        Assert.Equal("next", Assert.Single(mismatched.Errors).PropertyName);
 
         var differentType = type == SubscriptionType.Artist ? SubscriptionType.Label : SubscriptionType.Artist;
-        var wrongFilter = await handler.Handle(
+        var wrongFilter = await validator.ValidateAsync(
             query with { Type = differentType, Pagination = query.Pagination with { Next = first.Info.Next } },
             _token);
-        Assert.True(wrongFilter.IsFailed);
+        Assert.Equal("next", Assert.Single(wrongFilter.Errors).PropertyName);
         Assert.Equal(2, _client.Invocations.Count);
     }
 
@@ -91,50 +92,95 @@ public sealed class ListSubscriptionsQueryTests
         Assert.NotNull(first.Info.Next);
 
         var forward = query with { Pagination = query.Pagination with { Next = first.Info.Next } };
+        var validator = new ListSubscriptionsQueryValidator();
+        Assert.True((await validator.ValidateAsync(forward, _token)).IsValid);
         var second = (await handler.Handle(forward, _token)).Value;
         Assert.All(second.Dtos, hit => Assert.Equal(SubscriptionType.Label, hit.Type));
         Assert.NotNull(second.Info.Previous);
 
         var backward = query with { Pagination = query.Pagination with { Previous = second.Info.Previous } };
+        Assert.True((await validator.ValidateAsync(backward, _token)).IsValid);
         var repeated = (await handler.Handle(backward, _token)).Value;
         Assert.Equal(first.Dtos, repeated.Dtos);
 
         var changed = forward with { Pagination = forward.Pagination with { Size = 6 } };
-        var invalid = await handler.Handle(changed, _token);
-        Assert.True(Assert.Single(invalid.Errors).Metadata.ContainsKey("next"));
+        var invalid = await validator.ValidateAsync(changed, _token);
+        Assert.Equal("next", Assert.Single(invalid.Errors).PropertyName);
     }
 
     [Theory]
     [InlineData(0)]
     [InlineData(101)]
-    public async Task InvalidSize_ReturnsValidationError(int size)
+    public void Validator_RejectsSizeOutsideSupportedRange(int size)
     {
-        var result = await CreateHandler().Handle(_query with { Pagination = new PaginationQuery(size, null, null) }, _token);
+        var query = _query with { Pagination = new PaginationQuery(size, null, null) };
+        var result = new ListSubscriptionsQueryValidator().Validate(query);
 
-        Assert.True(Assert.Single(result.Errors).Metadata.ContainsKey("size"));
-        _client.VerifyNoOtherCalls();
+        Assert.Equal("size", Assert.Single(result.Errors).PropertyName);
+    }
+
+    [Theory]
+    [InlineData("invalid", null, "next")]
+    [InlineData(null, "invalid", "previous")]
+    [InlineData("e30", null, "next")]
+    public void Validator_RejectsMalformedCursor(string? next, string? previous, string property)
+    {
+        var query = _query with { Pagination = new PaginationQuery(null, next, previous) };
+        var result = new ListSubscriptionsQueryValidator().Validate(query);
+
+        Assert.Equal(property, Assert.Single(result.Errors).PropertyName);
     }
 
     [Fact]
-    public async Task MalformedCursor_ReturnsValidationError()
+    public async Task Validator_RejectsBothDirectionsEvenWithValidCursors()
     {
-        var result = await CreateHandler().Handle(_query with { Pagination = _query.Pagination with { Next = "invalid" } }, _token);
+        ArrangeHits(SubscriptionType.Artist, 25);
+        var first = (await CreateHandler().Handle(_query, _token)).Value;
+        Assert.NotNull(first.Info.Next);
+        var query = _query with { Pagination = new PaginationQuery(null, first.Info.Next, first.Info.Next) };
 
-        Assert.True(Assert.Single(result.Errors).Metadata.ContainsKey("next"));
-        _client.VerifyNoOtherCalls();
+        var result = await new ListSubscriptionsQueryValidator().ValidateAsync(query, _token);
+
+        Assert.Equal("next", Assert.Single(result.Errors).PropertyName);
     }
 
     [Fact]
-    public async Task CursorPastTheCurrentResultCount_ReturnsValidationError()
+    public async Task CursorPastTheCurrentResultCount_ReturnsEmptyUpstreamPageWithMetadata()
     {
         ArrangeHits(SubscriptionType.Artist, 25);
         var handler = CreateHandler();
         var first = (await handler.Handle(_query, _token)).Value;
         Assert.NotNull(first.Info.Next);
         ArrangeHits(SubscriptionType.Artist, 10);
-        var result = await handler.Handle(_query with { Pagination = _query.Pagination with { Next = first.Info.Next } }, _token);
 
-        Assert.True(Assert.Single(result.Errors).Metadata.ContainsKey("next"));
+        var query = _query with { Pagination = _query.Pagination with { Next = first.Info.Next } };
+        var result = await handler.Handle(query, _token);
+
+        Assert.Empty(result.Value.Dtos);
+        Assert.Equal(0, result.Value.Info.ItemsCount);
+        Assert.Equal(10, result.Value.Info.TotalItemsCount);
+        Assert.Null(result.Value.Info.Next);
+        Assert.NotNull(result.Value.Info.Previous);
+    }
+
+    [Theory]
+    [InlineData(SubscriptionType.Artist)]
+    [InlineData(SubscriptionType.Label)]
+    public void Validator_AcceptsDefinedTypes(SubscriptionType type)
+    {
+        var result = new ListSubscriptionsQueryValidator().Validate(_query with { Type = type });
+
+        Assert.True(result.IsValid);
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(2)]
+    public void Validator_RejectsUndefinedNumericTypes(int type)
+    {
+        var result = new ListSubscriptionsQueryValidator().Validate(_query with { Type = (SubscriptionType)type });
+
+        Assert.Equal(nameof(ListSubscriptionsQuery.Type), Assert.Single(result.Errors).PropertyName);
     }
 
     private ListSubscriptionsQueryHandler CreateHandler() => new(_client.Object);

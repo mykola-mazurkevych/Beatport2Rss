@@ -9,7 +9,6 @@ using Beatport2Rss.Common.Domain.Beatport;
 using Beatport2Rss.Common.Domain.Subscriptions;
 using Beatport2Rss.Common.Domain.Users;
 using Beatport2Rss.Common.FluentResults.Errors;
-using Beatport2Rss.Common.FluentResults.Extensions;
 using Beatport2Rss.Common.Pagination.Models;
 
 using FluentResults;
@@ -22,8 +21,8 @@ namespace Beatport2Rss.Api.Application.UseCases.Subscriptions.Queries;
 public sealed record ListSubscriptionsQuery(
     UserId UserId,
     PaginationQuery Pagination,
-    string? Search,
-    SubscriptionType Type) :
+    SubscriptionType Type,
+    string? Search) :
     IQuery<Result<Page<SubscriptionPaginableDto>>>, IRequireValidation, IRequireUser;
 
 internal sealed class ListSubscriptionsQueryValidator : AbstractValidator<ListSubscriptionsQuery>
@@ -32,37 +31,47 @@ internal sealed class ListSubscriptionsQueryValidator : AbstractValidator<ListSu
     {
         RuleFor(query => query.Search).NotEmpty();
         RuleFor(query => query.Type).IsInEnum();
+        RuleFor(query => query).Custom(ValidatePagination);
+    }
+
+    private static void ValidatePagination(ListSubscriptionsQuery query, ValidationContext<ListSubscriptionsQuery> context)
+    {
+        var (requestedSize, next, previous) = query.Pagination;
+        var size = requestedSize ?? SearchCursor.DefaultSize;
+        if (size is < 1 or > 100)
+        {
+            context.AddFailure("size", "Use a page size from 1 to 100.");
+            return;
+        }
+
+        var token = next ?? previous;
+        if (token is null)
+        {
+            return;
+        }
+
+        var cursor = SearchCursor.Decode(token);
+        if ((next is not null && previous is not null) ||
+            cursor is null || cursor.Search != query.Search?.Trim() ||
+            cursor.Type != query.Type || cursor.Size != size || cursor.Page < 1)
+        {
+            context.AddFailure(next is not null ? "next" : "previous", "Use one cursor from the same search, filter, and size.");
+        }
     }
 }
 
 internal sealed class ListSubscriptionsQueryHandler(IBeatportClient client) :
     IQueryHandler<ListSubscriptionsQuery, Result<Page<SubscriptionPaginableDto>>>
 {
-    private const int DefaultSize = 20;
-    private const int MaximumSize = 100;
-    private static readonly string[] InvalidSizeMessages = ["Use a page size from 1 to 100."];
-    private static readonly string[] InvalidCursorMessages = ["Use one cursor from the same search, filter, and size."];
-
     public async ValueTask<Result<Page<SubscriptionPaginableDto>>> Handle(
         ListSubscriptionsQuery query,
         CancellationToken cancellationToken)
     {
         var (requestedSize, next, previous) = query.Pagination;
-        var size = requestedSize ?? DefaultSize;
-        if (size is < 1 or > MaximumSize)
-        {
-            return InvalidPagination("size", InvalidSizeMessages);
-        }
-
+        var size = requestedSize ?? SearchCursor.DefaultSize;
         var search = query.Search?.Trim();
-        var cursorKey = next is null && previous is not null ? "previous" : "next";
         var token = next ?? previous;
-        var cursor = token is null ? new SearchCursor(search, query.Type, size, 1) : Decode(token);
-        if ((next is not null && previous is not null) ||
-            cursor is null || cursor.Search != search || cursor.Type != query.Type || cursor.Size != size || cursor.Page < 1)
-        {
-            return InvalidPagination(cursorKey, InvalidCursorMessages);
-        }
+        var cursor = token is null ? new SearchCursor(search, query.Type, size, 1) : SearchCursor.Decode(token)!;
 
         var parameters = new Dictionary<string, string?> { ["name"] = search };
         var result = query.Type == SubscriptionType.Artist
@@ -76,28 +85,22 @@ internal sealed class ListSubscriptionsQueryHandler(IBeatportClient client) :
 
         var (hits, total) = result.Value;
         var offset = (cursor.Page - 1L) * size;
-        if (cursor.Page > 1 && offset >= total)
-        {
-            return InvalidPagination(cursorKey, InvalidCursorMessages);
-        }
-
         var items = hits.Select(hit => new SubscriptionPaginableDto(hit.Name, query.Type, BeatportId.Create(hit.Id))).ToArray();
         var info = new PageInfo(
             size,
             items.Length,
             total,
-            offset + size < total ? Encode(cursor with { Page = cursor.Page + 1 }) : null,
-            cursor.Page > 1 ? Encode(cursor with { Page = cursor.Page - 1 }) : null);
+            offset + size < total ? (cursor with { Page = cursor.Page + 1 }).Encode() : null,
+            cursor.Page > 1 ? (cursor with { Page = cursor.Page - 1 }).Encode() : null);
         return new Page<SubscriptionPaginableDto>(items, info);
     }
+}
 
-    private static Result InvalidPagination(string key, string[] messages) =>
-        Result.Validation("Invalid search pagination.", new Dictionary<string, object> { [key] = messages });
+file sealed record SearchCursor(string? Search, SubscriptionType? Type, int Size, int Page)
+{
+    public const int DefaultSize = 20;
 
-    private static string Encode(SearchCursor cursor) =>
-        Base64Url.EncodeToString(JsonSerializer.SerializeToUtf8Bytes(cursor));
-
-    private static SearchCursor? Decode(string cursor)
+    public static SearchCursor? Decode(string cursor)
     {
         try
         {
@@ -109,5 +112,6 @@ internal sealed class ListSubscriptionsQueryHandler(IBeatportClient client) :
         }
     }
 
-    private sealed record SearchCursor(string? Search, SubscriptionType? Type, int Size, int Page);
+    public string Encode() =>
+        Base64Url.EncodeToString(JsonSerializer.SerializeToUtf8Bytes(this));
 }
