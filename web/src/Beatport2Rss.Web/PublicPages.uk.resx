@@ -153,4 +153,17 @@
   <data name="FeedSlugPrompt" xml:space="preserve"><value>Новий слаг змінить RSS-адресу. Можливо, її доведеться оновити в RSS-читачі.</value></data>
   <data name="FeedKeepSlug" xml:space="preserve"><value>Зберегти поточну RSS-адресу</value></data>
   <data name="FeedRegenerateSlug" xml:space="preserve"><value>Згенерувати новий слаг</value></data>
+  <data name="SubscriptionType" xml:space="preserve"><value>Тип пошуку</value></data>
+  <data name="SubscriptionArtist" xml:space="preserve"><value>Артист</value></data>
+  <data name="SubscriptionLabel" xml:space="preserve"><value>Лейбл</value></data>
+  <data name="SubscriptionSearchName" xml:space="preserve"><value>Назва на Beatport</value></data>
+  <data name="SubscriptionSearch" xml:space="preserve"><value>Шукати</value></data>
+  <data name="SubscriptionSearchRequired" xml:space="preserve"><value>Введіть назву артиста або лейблу.</value></data>
+  <data name="SubscriptionLoading" xml:space="preserve"><value>Пошук на Beatport…</value></data>
+  <data name="SubscriptionNoMatches" xml:space="preserve"><value>Нічого не знайдено.</value></data>
+  <data name="SubscriptionSearchError" xml:space="preserve"><value>Не вдалося виконати пошук на Beatport. Спробуйте ще раз.</value></data>
+  <data name="SubscriptionCursorExpired" xml:space="preserve"><value>Ця сторінка більше недоступна. Почніть пошук спочатку.</value></data>
+  <data name="SubscriptionRequest" xml:space="preserve"><value>Запросити підписку</value></data>
+  <data name="SubscriptionRequested" xml:space="preserve"><value>Запит на підписку для «{0}» надіслано.</value></data>
+  <data name="SubscriptionRequestError" xml:space="preserve"><value>Не вдалося надіслати запит на підписку. Спробуйте ще раз.</value></data>
 </root>

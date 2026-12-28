@@ -28,10 +28,11 @@ internal static class SubscriptionEndpoints
             groupBuilder
                 .MapGet(string.Empty, ListSubscriptionsEndpointAction.ExecuteAsync)
                 .WithName(SubscriptionEndpointNames.List)
-                .WithDescription("List subscriptions")
-                .WithSummary("List")
+                .WithDescription("Find Beatport artists or labels by name. The required filterRequest accepts artist or label, ignoring case. Page size defaults to 20 and is limited to 1 through 100. Supply one cursor with the same search, filterRequest, and size.")
+                .WithSummary("List Beatport subscription candidates")
                 .AddOpenApiOperationTransformer(ResponseHeadersOperationTransformer.Pagination)
                 .Produces<IEnumerable<SubscriptionPaginableResponse>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)
+                .Produces<ProblemDetails>(StatusCodes.Status502BadGateway, MediaTypeNames.Application.ProblemJson)
                 .Produces<ProblemDetails>(StatusCodes.Status400BadRequest, MediaTypeNames.Application.ProblemJson)
                 .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized, MediaTypeNames.Application.ProblemJson)
                 .Produces<ProblemDetails>(StatusCodes.Status500InternalServerError, MediaTypeNames.Application.ProblemJson);

@@ -6,6 +6,7 @@ using Beatport2Rss.Web.Feeds;
 using Beatport2Rss.Web.Infrastructure;
 using Beatport2Rss.Web.Registration;
 using Beatport2Rss.Web.Sessions;
+using Beatport2Rss.Web.Subscriptions;
 using Beatport2Rss.Web.Tags;
 using Beatport2Rss.Web.UserPlans;
 
@@ -69,6 +70,7 @@ AddApiClient<UserRegistrationClient>().RemoveAllLoggers();
 AddApiClient<UserPlanClient>();
 AddApiClient<TagClient>().RemoveAllLoggers();
 AddApiClient<FeedClient>().RemoveAllLoggers();
+AddApiClient<SubscriptionClient>().RemoveAllLoggers();
 
 var publicRssBaseUrl = builder.Configuration["PublicRssBaseUrl"] ?? apiBaseAddress.AbsoluteUri;
 if (!Uri.TryCreate(publicRssBaseUrl, UriKind.Absolute, out var rssAddress)
