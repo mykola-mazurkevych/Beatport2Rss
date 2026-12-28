@@ -4,6 +4,7 @@ using System.Text.Json;
 using Beatport2Rss.Api.Application.Dtos.Subscriptions;
 using Beatport2Rss.Api.Application.Interfaces.Messages;
 using Beatport2Rss.Common.Beatport.Interfaces;
+using Beatport2Rss.Common.Beatport.Interfaces.Models;
 using Beatport2Rss.Common.Beatport.Models;
 using Beatport2Rss.Common.Domain.Beatport;
 using Beatport2Rss.Common.Domain.Subscriptions;
@@ -16,6 +17,7 @@ using FluentValidation;
 
 using Mediator;
 
+// TODO: Refactor all this
 namespace Beatport2Rss.Api.Application.UseCases.Subscriptions.Queries;
 
 public sealed record ListSubscriptionsQuery(
@@ -29,7 +31,6 @@ internal sealed class ListSubscriptionsQueryValidator : AbstractValidator<ListSu
 {
     public ListSubscriptionsQueryValidator()
     {
-        RuleFor(query => query.Search).NotEmpty();
         RuleFor(query => query.Type).IsInEnum();
     }
 }
@@ -43,30 +44,32 @@ internal sealed class ListSubscriptionsQueryHandler(IBeatportClient client) :
         ListSubscriptionsQuery query,
         CancellationToken cancellationToken)
     {
-        var (requestedSize, next, previous) = query.Pagination;
+        (int? requestedSize, string? next, string? previous) = query.Pagination;
         var size = Math.Clamp(requestedSize ?? DefaultSize, 1, 100);
         var search = query.Search?.Trim();
         var cursor = new SearchCursor(search, query.Type, size, SearchCursor.DecodePage(next ?? previous));
 
         var parameters = new Dictionary<string, string?> { ["name"] = search };
-        var result = query.Type == SubscriptionType.Artist
-            ? await client.SearchAsync<BeatportArtistDto>(cursor.Page, size, parameters, cancellationToken)
-            : await client.SearchAsync<BeatportLabelDto>(cursor.Page, size, parameters, cancellationToken);
-        cancellationToken.ThrowIfCancellationRequested();
-        if (result.IsFailed)
+        var searchResult = query.Type switch
+        {
+            SubscriptionType.Artist => await client.SearchAsync<BeatportArtistDto>(cursor.Page, size, parameters, cancellationToken),
+            SubscriptionType.Label => await client.SearchAsync<BeatportLabelDto>(cursor.Page, size, parameters, cancellationToken),
+            _ => throw new NotSupportedException($"Subscription type {query.Type} is not supported"),
+        };
+        if (searchResult.IsFailed)
         {
             return Result.Fail(new BadGatewayError("Beatport search is temporarily unavailable."));
         }
 
-        var (hits, total) = result.Value;
+        (IReadOnlyCollection<IBeatportDto> dtos, int total) = searchResult.Value;
         var offset = (cursor.Page - 1L) * size;
-        var items = hits.Select(hit => new SubscriptionPaginableDto(hit.Name, query.Type, BeatportId.Create(hit.Id))).ToArray();
+        var items = dtos.Select(dto => new SubscriptionPaginableDto(dto.Name, query.Type, BeatportId.Create(dto.Id))).ToList();
         var info = new PageInfo(
             size,
-            items.Length,
-            total,
-            offset + size < total ? (cursor with { Page = cursor.Page + 1 }).Encode() : null,
-            cursor.Page > 1 ? (cursor with { Page = cursor.Page - 1 }).Encode() : null);
+            ItemsCount: items.Count,
+            TotalItemsCount: total,
+            Next: offset + size < total ? (cursor with { Page = cursor.Page + 1 }).Encode() : null,
+            Previous: cursor.Page > 1 ? (cursor with { Page = cursor.Page - 1 }).Encode() : null);
         return new Page<SubscriptionPaginableDto>(items, info);
     }
 }
