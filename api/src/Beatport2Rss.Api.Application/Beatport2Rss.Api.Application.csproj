@@ -7,7 +7,6 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Beatport2Rss.Api.Application.UnitTests" />
-    <InternalsVisibleTo Include="Beatport2Rss.Api.IntegrationTests" />
   </ItemGroup>
 
   <ItemGroup>

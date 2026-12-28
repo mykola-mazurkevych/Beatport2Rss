@@ -19,7 +19,7 @@ public sealed class ListSubscriptionsQueryTests
 {
     private readonly CancellationToken _token = TestContext.Current.CancellationToken;
     private readonly Mock<IBeatportClient> _client = new(MockBehavior.Strict);
-    private readonly ListSubscriptionsQuery _query = new(UserId.Create(Guid.NewGuid()), new PaginationQuery(null, null, null), "techno", "artist");
+    private readonly ListSubscriptionsQuery _query = new(UserId.Create(Guid.NewGuid()), new PaginationQuery(null, null, null), "techno", SubscriptionType.Artist);
 
     [Theory]
     [InlineData(SubscriptionType.Artist)]
@@ -27,7 +27,7 @@ public sealed class ListSubscriptionsQueryTests
     public async Task FilteredSearch_RequestsOneBeatportPagePerRequest(SubscriptionType type)
     {
         ArrangeHits(type, 25);
-        var query = _query with { FilterRequest = type.ToString(), Search = " techno " };
+        var query = _query with { Type = type, Search = " techno " };
         var handler = CreateHandler();
         var first = (await handler.Handle(query, _token)).Value;
         Assert.NotNull(first.Info.Next);
@@ -48,7 +48,7 @@ public sealed class ListSubscriptionsQueryTests
 
         var differentType = type == SubscriptionType.Artist ? SubscriptionType.Label : SubscriptionType.Artist;
         var wrongFilter = await handler.Handle(
-            query with { FilterRequest = differentType.ToString(), Pagination = query.Pagination with { Next = first.Info.Next } },
+            query with { Type = differentType, Pagination = query.Pagination with { Next = first.Info.Next } },
             _token);
         Assert.True(wrongFilter.IsFailed);
         Assert.Equal(2, _client.Invocations.Count);
@@ -59,7 +59,7 @@ public sealed class ListSubscriptionsQueryTests
     {
         ArrangeHits(SubscriptionType.Artist, 0);
         var result = await CreateHandler()
-            .Handle(_query with { FilterRequest = "ARTIST" }, _token);
+            .Handle(_query with { Type = SubscriptionType.Artist }, _token);
 
         Assert.Empty(result.Value.Dtos);
         Assert.Null(result.Value.Info.Next);
@@ -80,7 +80,7 @@ public sealed class ListSubscriptionsQueryTests
     public async Task CustomSize_CanNavigateBackAndRejectsChangedSize()
     {
         ArrangeHits(SubscriptionType.Label, 12);
-        var query = _query with { FilterRequest = "label", Pagination = new PaginationQuery(5, null, null) };
+        var query = _query with { Type = SubscriptionType.Label, Pagination = new PaginationQuery(5, null, null) };
         var handler = CreateHandler();
 
         var first = (await handler.Handle(query, _token)).Value;
@@ -135,23 +135,6 @@ public sealed class ListSubscriptionsQueryTests
         var result = await handler.Handle(_query with { Pagination = _query.Pagination with { Next = first.Info.Next } }, _token);
 
         Assert.True(Assert.Single(result.Errors).Metadata.ContainsKey("next"));
-    }
-
-    [Theory]
-    [InlineData("artist", true)]
-    [InlineData("LaBeL", true)]
-    [InlineData(null, false)]
-    [InlineData("", false)]
-    [InlineData(" ", false)]
-    [InlineData("0", false)]
-    [InlineData("1", false)]
-    [InlineData("Artist,Label", false)]
-    [InlineData("unknown", false)]
-    public void Validator_OnlyAcceptsNamedFilters(string? filter, bool isValid)
-    {
-        var result = new ListSubscriptionsQueryValidator().Validate(_query with { FilterRequest = filter });
-
-        Assert.Equal(isValid, result.IsValid);
     }
 
     private ListSubscriptionsQueryHandler CreateHandler() => new(_client.Object);

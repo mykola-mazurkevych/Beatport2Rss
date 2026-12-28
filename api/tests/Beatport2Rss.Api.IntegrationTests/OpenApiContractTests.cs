@@ -27,7 +27,6 @@ using Beatport2Rss.Common.Domain.Beatport;
 using Beatport2Rss.Common.Domain.Common;
 using Beatport2Rss.Common.Domain.Feeds;
 using Beatport2Rss.Common.Domain.Subscriptions;
-using Beatport2Rss.Common.FluentResults.Errors;
 using Beatport2Rss.Common.Pagination.Models;
 
 using FluentResults;
@@ -212,7 +211,7 @@ public sealed class OpenApiContractTests
         Assert.Equal("3", Assert.Single(response.Headers.GetValues("X-Page-Total-Count")));
         mediator.Verify(
             value => value.Send(
-                It.Is<ListSubscriptionsQuery>(query => query.Search == "techno" && query.FilterRequest == "ARTIST" &&
+                It.Is<ListSubscriptionsQuery>(query => query.Search == "techno" && query.Type == SubscriptionType.Artist &&
                     query.Pagination.Size == 5 && query.Pagination.Previous == "previous-cursor"),
                 It.IsAny<CancellationToken>()),
             Times.Once);
@@ -227,27 +226,12 @@ public sealed class OpenApiContractTests
     public async Task SubscriptionSearch_RejectsMissingOrInvalidFilter(string filter)
     {
         await using var app = await StartAppAsync();
-        var validator = new ListSubscriptionsQueryValidator();
-        Mock.Get(app.Services.GetRequiredService<IMediator>())
-            .Setup(value => value.Send(It.IsAny<ListSubscriptionsQuery>(), It.IsAny<CancellationToken>()))
-            .Returns(async (ListSubscriptionsQuery query, CancellationToken token) =>
-            {
-                var validation = await validator.ValidateAsync(query, token);
-                var failure = Assert.Single(validation.Errors);
-                return Result.Fail<Page<SubscriptionPaginableDto>>(
-                    new ValidationError("Invalid subscription search.").WithMetadata(failure.PropertyName, new[] { failure.ErrorMessage }));
-            });
         using var client = CreateClient(app);
         using var response = await client.GetAsync(
             new Uri($"/subscriptions?search=techno{filter}", UriKind.Relative),
             TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        if (filter.Length != 0)
-        {
-            using var problem = JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
-            Assert.True(problem.RootElement.GetProperty("errors").TryGetProperty("filterRequest", out _));
-        }
     }
 
     [Fact]
