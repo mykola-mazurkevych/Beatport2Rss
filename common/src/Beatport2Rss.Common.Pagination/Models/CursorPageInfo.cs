@@ -1,5 +1,3 @@
-using Beatport2Rss.Common.Pagination.Interfaces.Models;
-
 namespace Beatport2Rss.Common.Pagination.Models;
 
 public sealed record CursorPageInfo(
@@ -8,10 +6,8 @@ public sealed record CursorPageInfo(
     int TotalItemsCount,
     string? Next,
     string? Previous) :
-    IPageInfo
+    PageInfo(Size, ItemsCount, TotalItemsCount)
 {
-    public int TotalCount => (int)Math.Ceiling((double)TotalItemsCount / Size);
-
     public static CursorPageInfo Empty(int size) =>
         new(size,
             ItemsCount: 0,

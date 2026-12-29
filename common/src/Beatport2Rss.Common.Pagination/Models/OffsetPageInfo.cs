@@ -1,5 +1,3 @@
-using Beatport2Rss.Common.Pagination.Interfaces.Models;
-
 namespace Beatport2Rss.Common.Pagination.Models;
 
 public sealed record OffsetPageInfo(
@@ -7,7 +5,4 @@ public sealed record OffsetPageInfo(
     int Size,
     int ItemsCount,
     int TotalItemsCount) :
-    IPageInfo
-{
-    public int TotalCount => (int)Math.Ceiling((double)TotalItemsCount / Size);
-}
+    PageInfo(Size, ItemsCount, TotalItemsCount);

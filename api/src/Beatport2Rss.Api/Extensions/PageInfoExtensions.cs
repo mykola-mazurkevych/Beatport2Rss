@@ -1,7 +1,6 @@
 using System.Globalization;
 
 using Beatport2Rss.Api.Constants;
-using Beatport2Rss.Common.Pagination.Interfaces.Models;
 using Beatport2Rss.Common.Pagination.Models;
 
 namespace Beatport2Rss.Api.Extensions;
@@ -12,7 +11,7 @@ internal static class PageInfoExtensions
     {
         public void ToHeaders(IHeaderDictionary headers)
         {
-            (pageInfo as IPageInfo).ToHeaders(headers);
+            (pageInfo as PageInfo).ToHeaders(headers);
             headers[ResponseHeaderNames.PageNext] = pageInfo.Next;
             headers[ResponseHeaderNames.PagePrevious] = pageInfo.Previous;
         }
@@ -22,12 +21,12 @@ internal static class PageInfoExtensions
     {
         public void ToHeaders(IHeaderDictionary headers)
         {
-            (pageInfo as IPageInfo).ToHeaders(headers);
+            (pageInfo as PageInfo).ToHeaders(headers);
             headers[ResponseHeaderNames.PageNumber] = pageInfo.PageNumber.ToString(CultureInfo.InvariantCulture);
         }
     }
 
-    extension(IPageInfo pageInfo)
+    extension(PageInfo pageInfo)
     {
         private void ToHeaders(IHeaderDictionary headers)
         {

@@ -305,11 +305,6 @@ public sealed class OpenApiContractTests
             parameter => string.Equals(parameter.GetProperty("name").GetString(), "type", StringComparison.OrdinalIgnoreCase));
         Assert.True(filter.GetProperty("required").GetBoolean());
         Assert.Equal("query", filter.GetProperty("in").GetString());
-        var page = Assert.Single(searchParameters.EnumerateArray(),
-            parameter => string.Equals(parameter.GetProperty("name").GetString(), "pageNumber", StringComparison.OrdinalIgnoreCase));
-        Assert.Equal("query", page.GetProperty("in").GetString());
-        Assert.DoesNotContain(searchParameters.EnumerateArray(),
-            parameter => parameter.GetProperty("name").GetString() is "page" or "next" or "previous");
         var feedParameters = paths.GetProperty("/feeds").GetProperty("get").GetProperty("parameters");
         Assert.Contains(feedParameters.EnumerateArray(),
             parameter => parameter.GetProperty("name").GetString() == "Api-Version" &&
@@ -427,8 +422,16 @@ public sealed class OpenApiContractTests
         Assert.Contains("empty", subscriptionResponses.GetProperty("400").GetProperty("description").GetString(), StringComparison.Ordinal);
         foreach (var path in new[] { "/feeds", "/tags", "/subscriptions", "/user-plans" })
         {
-            var headers = paths.GetProperty(path).GetProperty("get").GetProperty("responses")
-                .GetProperty("200").GetProperty("headers");
+            var operation = paths.GetProperty(path).GetProperty("get");
+            var query = operation.GetProperty("parameters").EnumerateArray()
+                .Where(parameter => parameter.GetProperty("in").GetString() == "query")
+                .ToDictionary(
+                    parameter => parameter.GetProperty("name").GetString()!,
+                    parameter => parameter.GetProperty("schema"),
+                    StringComparer.OrdinalIgnoreCase);
+            AssertIntegerParameter(query["size"]);
+
+            var headers = operation.GetProperty("responses").GetProperty("200").GetProperty("headers");
             foreach (var name in new[] { "X-Page-Size", "X-Page-Total-Count", "X-Page-Items-Count", "X-Page-Total-Items-Count" })
             {
                 Assert.True(headers.TryGetProperty(name, out _), $"{path} is missing {name}");
@@ -436,12 +439,19 @@ public sealed class OpenApiContractTests
 
             if (path == "/subscriptions")
             {
+                AssertIntegerParameter(query["pageNumber"]);
+                Assert.False(query.ContainsKey("page"));
+                Assert.False(query.ContainsKey("next"));
+                Assert.False(query.ContainsKey("previous"));
                 Assert.Equal("integer", headers.GetProperty("X-Page-Number").GetProperty("schema").GetProperty("type").GetString());
                 Assert.False(headers.TryGetProperty("X-Page-Next", out _));
                 Assert.False(headers.TryGetProperty("X-Page-Previous", out _));
             }
             else
             {
+                Assert.Equal("string", query["next"].GetProperty("type").GetString());
+                Assert.Equal("string", query["previous"].GetProperty("type").GetString());
+                Assert.False(query.ContainsKey("pageNumber"));
                 Assert.True(headers.TryGetProperty("X-Page-Next", out _));
                 Assert.True(headers.TryGetProperty("X-Page-Previous", out _));
                 Assert.False(headers.TryGetProperty("X-Page-Number", out _));
@@ -470,6 +480,18 @@ public sealed class OpenApiContractTests
         {
             Assert.Contains("empty", protectedResponses.GetProperty(status).GetProperty("description").GetString(), StringComparison.Ordinal);
         }
+    }
+
+    private static void AssertIntegerParameter(JsonElement schema)
+    {
+        var type = schema.GetProperty("type");
+        if (type.ValueKind == JsonValueKind.Array)
+        {
+            Assert.Contains(type.EnumerateArray(), item => item.GetString() == "integer");
+            return;
+        }
+
+        Assert.Equal("integer", type.GetString());
     }
 
     private static async Task<WebApplication> StartAppAsync(bool authenticated = true)

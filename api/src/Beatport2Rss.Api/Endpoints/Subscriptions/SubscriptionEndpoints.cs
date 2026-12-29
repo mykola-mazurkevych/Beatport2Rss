@@ -31,7 +31,9 @@ internal static class SubscriptionEndpoints
                 .WithDescription(
                     "Find Beatport artists or labels by name. Set the required type parameter to Artist or Label. " +
                     "The pageNumber parameter defaults to 1 and values below 1 use the first page. " +
-                    "Page size defaults to 20 and is limited to 1 through 100.")
+                    "Page size defaults to 20 and is limited to 1 through 100. " +
+                    "If Beatport returns an empty page, including a page beyond the available results, " +
+                    "the API returns 200 OK with an empty array and the effective page number in X-Page-Number.")
                 .WithSummary("List Beatport subscription candidates")
                 .AddOpenApiOperationTransformer(ResponseHeadersOperationTransformer.OffsetPagination)
                 .Produces<IEnumerable<SubscriptionPaginableResponse>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)
