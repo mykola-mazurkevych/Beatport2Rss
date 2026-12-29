@@ -58,17 +58,19 @@ The API and workers use PostgreSQL for persistence and RabbitMQ for asynchronous
 
 ## Pagination
 
-List queries use `CursorPaginationParameters`, `CursorPage<T>`, and
+Local list queries use `CursorPaginationParameters`, `CursorPage<T>`, and
 `CursorPageInfo` from `Beatport2Rss.Common.Pagination`, which also defines
 the keyset `Cursor<TId>` and `ICursorEncoder`.
 `Beatport2Rss.Common.Pagination.EntityFrameworkCore` builds pages with
-keyset ordering by creation time and then ID, and a default size of 10.
+keyset ordering by creation time and then ID. Both pagination modes default
+to a page size of 20 and clamp the requested size to the range 1 to 100.
 Its `AddPagination()` extension registers the `ICursorPageBuilder` and cursor encoder.
 API Infrastructure calls `AddPagination()` and supplies the JSON configuration
 used by the encoder. The HTTP API binds `size`, `next`, and `previous` via
 `CursorPaginationRequest`, maps page metadata to response headers, and
-describes those headers in OpenAPI. Subscription search uses the same HTTP
-parameters and headers with tokens that encode a Beatport page number.
+describes those headers in OpenAPI. Subscription search uses
+`OffsetPaginationRequest` and `OffsetPaginationParameters` with a page number
+and size. Its `OffsetPage<T>` carries the requested page number and item counts.
 The shared Beatport client supports fetching one page or collecting all pages.
 The API fetches one page for the selected type from Beatport's artists or
 labels list using the name filter. Collector uses the all-pages overload for
@@ -78,7 +80,18 @@ releases and deduplicates IDs before fetching release details.
 
 An API user belongs to a user plan and owns feeds, tags, sessions, and email confirmations. A feed references subscriptions through feed-subscription relationships. Subscriptions represent followed Beatport artists or labels and can be associated with tags. Subscription requests are processed by Collector, which publishes an event consumed by API and Builder.
 
-Authenticated `GET /subscriptions?search=...` searches the Beatport catalog. The required `filterRequest` filter accepts the names `artist` or `label`, ignoring case. Results contain `name`, `type`, and `beatportId`. Pass `type` and `beatportId` to `POST /subscriptions` to request a subscription. The optional `size` parameter defaults to 20 and is limited to the range 1 to 100. Each request searches one type and fetches one Beatport page. The standard pagination headers report the total number of hits and pages from Beatport's counts. Use `X-Page-Next` as `next` or `X-Page-Previous` as `previous`, with the same search, filter, and size. Start without a cursor when changing the page size. A successful empty Beatport page returns an empty array with pagination headers, even when the requested page is beyond the current results. Unreadable cursors and decoded page numbers below 1 start at the first page. Invalid search input and missing or invalid filters return 400. Beatport failures return 502.
+Authenticated `GET /subscriptions?search=techno&type=Artist&pageNumber=2&size=20`
+searches the Beatport catalog. The required `type` parameter accepts `Artist`
+or `Label`. Results contain `name`, `type`, and `beatportId`. Pass `type` and
+`beatportId` to `POST /subscriptions` to request a subscription.
+The optional `pageNumber` parameter defaults to 1. Values below 1 use the first page. The optional
+`size` parameter defaults to 20 and is limited to the range 1 to 100. Each
+request searches one type and fetches one Beatport page. `X-Page-Number`
+reports the requested page and the standard numeric pagination headers report
+its size, returned item count, total item count, and total page count.
+A successful empty Beatport page returns an empty array with pagination headers,
+including when the requested page is beyond the current results. Missing or
+invalid types return 400. Beatport failures return 502.
 
 When applying the user-plan schema change, the migration inserts both built-in plans using the stable IDs in `UserPlanIds`, then assigns every existing user the Demo plan before making `Users.UserPlanId` required. Preserve all existing user data. The application seeder runs after migrations and idempotently ensures both plans exist.
 

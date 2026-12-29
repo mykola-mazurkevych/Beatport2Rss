@@ -12,7 +12,7 @@ namespace Beatport2Rss.Api.Endpoints.Subscriptions.Actions;
 internal static class ListSubscriptionsEndpointAction
 {
     public static async Task<IResult> ExecuteAsync(
-        [AsParameters] CursorPaginationRequest paginationRequest,
+        [AsParameters] OffsetPaginationRequest paginationRequest,
         [AsParameters] SubscriptionsFilterRequest filterRequest,
         [FromQuery] string? search,
         [FromServices] IMediator mediator,
@@ -28,7 +28,7 @@ internal static class ListSubscriptionsEndpointAction
         return result.ToAspNetCoreResult(
             page =>
             {
-                page.Info.ToHeaders(context);
+                page.Info.ToHeaders(context.Response.Headers);
                 return Results.Ok(page.Dtos.Select(SubscriptionPaginableResponse.Create));
             },
             context);

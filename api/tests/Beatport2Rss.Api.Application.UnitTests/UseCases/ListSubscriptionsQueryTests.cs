@@ -19,7 +19,7 @@ public sealed class ListSubscriptionsQueryTests
 {
     private readonly CancellationToken _token = TestContext.Current.CancellationToken;
     private readonly Mock<IBeatportClient> _client = new(MockBehavior.Strict);
-    private readonly ListSubscriptionsQuery _query = new(UserId.Create(Guid.NewGuid()), new CursorPaginationParameters(null, null, null), SubscriptionType.Artist, "techno");
+    private readonly ListSubscriptionsQuery _query = new(UserId.Create(Guid.NewGuid()), new OffsetPaginationParameters(null, null), SubscriptionType.Artist, "techno");
 
     [Theory]
     [InlineData(SubscriptionType.Artist)]
@@ -30,15 +30,16 @@ public sealed class ListSubscriptionsQueryTests
         var query = _query with { Type = type, Search = " techno " };
         var handler = CreateHandler();
         var first = (await handler.Handle(query, _token)).Value;
-        Assert.NotNull(first.Info.Next);
+        Assert.Equal(1, first.Info.PageNumber);
         Assert.Equal(25, first.Info.TotalItemsCount);
         Assert.Equal(20, first.Info.Size);
         Assert.Equal(2, first.Info.TotalCount);
 
-        var last = (await handler.Handle(query with { Pagination = query.Pagination with { Next = first.Info.Next } }, _token)).Value;
+        var last = (await handler.Handle(query with { Pagination = new OffsetPaginationParameters(size: null, pageNumber: 2) }, _token)).Value;
         Assert.Equal(Enumerable.Range(21, 5), last.Dtos.Select(hit => hit.BeatportId.Value));
         Assert.All(last.Dtos, hit => Assert.Equal(type, hit.Type));
-        Assert.Null(last.Info.Next);
+        Assert.Equal(2, last.Info.PageNumber);
+        Assert.Equal(5, last.Info.ItemsCount);
         Assert.Equal(2, _client.Invocations.Count);
     }
 
@@ -50,7 +51,8 @@ public sealed class ListSubscriptionsQueryTests
             .Handle(_query with { Type = SubscriptionType.Artist }, _token);
 
         Assert.Empty(result.Value.Dtos);
-        Assert.Null(result.Value.Info.Next);
+        Assert.Equal(new OffsetPageInfo(1, 20, 0, 0), result.Value.Info);
+        Assert.Equal(0, result.Value.Info.TotalCount);
     }
 
     [Fact]
@@ -65,27 +67,17 @@ public sealed class ListSubscriptionsQueryTests
     }
 
     [Fact]
-    public async Task CustomSize_CanNavigateForwardAndBack()
+    public async Task CustomSize_ReturnsTheRequestedPageWithCounts()
     {
         ArrangeHits(SubscriptionType.Label, 12);
-        var query = _query with { Type = SubscriptionType.Label, Pagination = new CursorPaginationParameters(5, null, null) };
-        var handler = CreateHandler();
+        var query = _query with { Type = SubscriptionType.Label, Pagination = new OffsetPaginationParameters(size: 5, pageNumber: 2) };
 
-        var first = (await handler.Handle(query, _token)).Value;
-        Assert.Equal(5, first.Info.Size);
-        Assert.Equal(12, first.Info.TotalItemsCount);
-        Assert.Equal(3, first.Info.TotalCount);
-        Assert.Null(first.Info.Previous);
-        Assert.NotNull(first.Info.Next);
-
-        var forward = query with { Pagination = query.Pagination with { Next = first.Info.Next } };
-        var second = (await handler.Handle(forward, _token)).Value;
-        Assert.All(second.Dtos, hit => Assert.Equal(SubscriptionType.Label, hit.Type));
-        Assert.NotNull(second.Info.Previous);
-
-        var backward = query with { Pagination = query.Pagination with { Previous = second.Info.Previous } };
-        var repeated = (await handler.Handle(backward, _token)).Value;
-        Assert.Equal(first.Dtos, repeated.Dtos);
+        var page = (await CreateHandler().Handle(query, _token)).Value;
+        Assert.Equal(Enumerable.Range(6, 5), page.Dtos.Select(hit => hit.BeatportId.Value));
+        Assert.All(page.Dtos, hit => Assert.Equal(SubscriptionType.Label, hit.Type));
+        Assert.Equal(new OffsetPageInfo(2, 5, 5, 12), page.Info);
+        Assert.Equal(3, page.Info.TotalCount);
+        Assert.Single(_client.Invocations);
     }
 
     [Theory]
@@ -94,7 +86,7 @@ public sealed class ListSubscriptionsQueryTests
     public async Task SizeOutsideSupportedRange_UsesSafePageSize(int size, int expectedSize)
     {
         ArrangeHits(SubscriptionType.Artist, 1);
-        var query = _query with { Pagination = new CursorPaginationParameters(size, null, null) };
+        var query = _query with { Pagination = new OffsetPaginationParameters(size, pageNumber: null) };
 
         var result = await CreateHandler().Handle(query, _token);
 
@@ -105,40 +97,15 @@ public sealed class ListSubscriptionsQueryTests
             Times.Once);
     }
 
-    [Theory]
-    [InlineData("invalid!", null)]
-    [InlineData(null, "invalid!")]
-    [InlineData("bnVsbA", null)]
-    [InlineData("e30", null)]
-    [InlineData("eyJQYWdlIjotMX0", null)]
-    public async Task UnusableCursor_StartsAtFirstPage(string? next, string? previous)
-    {
-        ArrangeHits(SubscriptionType.Artist, 1);
-        var query = _query with { Pagination = new CursorPaginationParameters(null, next, previous) };
-
-        var result = await CreateHandler().Handle(query, _token);
-
-        Assert.Equal(1, Assert.Single(result.Value.Dtos).BeatportId.Value);
-        Assert.Null(result.Value.Info.Previous);
-    }
-
     [Fact]
-    public async Task CursorPastTheCurrentResultCount_ReturnsEmptyUpstreamPageWithMetadata()
+    public async Task PagePastTheCurrentResultCount_ReturnsEmptyUpstreamPageWithMetadata()
     {
-        ArrangeHits(SubscriptionType.Artist, 25);
-        var handler = CreateHandler();
-        var first = (await handler.Handle(_query, _token)).Value;
-        Assert.NotNull(first.Info.Next);
         ArrangeHits(SubscriptionType.Artist, 10);
-
-        var query = _query with { Pagination = _query.Pagination with { Next = first.Info.Next } };
-        var result = await handler.Handle(query, _token);
-
+        var query = _query with { Pagination = new OffsetPaginationParameters(size: null, pageNumber: 2) };
+        var result = await CreateHandler().Handle(query, _token);
         Assert.Empty(result.Value.Dtos);
-        Assert.Equal(0, result.Value.Info.ItemsCount);
-        Assert.Equal(10, result.Value.Info.TotalItemsCount);
-        Assert.Null(result.Value.Info.Next);
-        Assert.NotNull(result.Value.Info.Previous);
+        Assert.Equal(new OffsetPageInfo(2, 20, 0, 10), result.Value.Info);
+        Assert.Equal(1, result.Value.Info.TotalCount);
     }
 
     [Theory]

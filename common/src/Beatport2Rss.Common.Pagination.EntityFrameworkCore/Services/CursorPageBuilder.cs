@@ -15,8 +15,6 @@ internal sealed class CursorPageBuilder(
     ICursorEncoder cursorEncoder) :
     ICursorPageBuilder
 {
-    private const int DefaultSize = 10;
-
     public async Task<PaginationModels.CursorPage<TPaginable>> BuildAsync<TPaginable, TId>(
         IQueryable<TPaginable> paginables,
         CursorPaginationParameters pagination,
@@ -24,15 +22,14 @@ internal sealed class CursorPageBuilder(
         where TPaginable : class, IPaginable<TId>
         where TId : struct, IId<TId>
     {
-        var pageSize = pagination.Size ?? DefaultSize;
         var totalCount = await paginables.CountAsync(cancellationToken);
 
         if (totalCount == 0)
         {
-            return new PaginationModels.CursorPage<TPaginable>([], CursorPageInfo.Empty(pageSize));
+            return new PaginationModels.CursorPage<TPaginable>([], CursorPageInfo.Empty(pagination.Size));
         }
 
-        var definition = EFPagination.PaginationQuery.Build<TPaginable>(builder => builder.Ascending(dto => dto.CreatedAt).Ascending(dto => dto.Id));
+        var definition = PaginationQuery.Build<TPaginable>(builder => builder.Ascending(dto => dto.CreatedAt).Ascending(dto => dto.Id));
 
         var nextCursor = cursorEncoder.Decode<TId>(pagination.Next);
         var previousCursor = cursorEncoder.Decode<TId>(pagination.Previous);
@@ -57,7 +54,7 @@ internal sealed class CursorPageBuilder(
         var context = paginables.Paginate(definition, direction, reference);
 
         var pagePaginables = await context.Query
-            .Take(pageSize)
+            .Take(pagination.Size)
             .ToListAsync(cancellationToken);
 
         context.EnsureCorrectOrder(pagePaginables);
@@ -69,7 +66,7 @@ internal sealed class CursorPageBuilder(
             ? cursorEncoder.Encode(new Cursor<TId>(pagePaginables[0].CreatedAt, pagePaginables[0].Id))
             : null;
         var pageInfo = new CursorPageInfo(
-            pageSize,
+            pagination.Size,
             pagePaginables.Count,
             totalCount,
             next,

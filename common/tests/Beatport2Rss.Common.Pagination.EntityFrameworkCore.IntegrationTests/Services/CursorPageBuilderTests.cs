@@ -49,8 +49,8 @@ public sealed class CursorPageBuilderTests : IAsyncLifetime
     {
         var pagination = new CursorPaginationParameters(
             Size,
-            Next: null,
-            Previous: null);
+            next: null,
+            previous: null);
         var page = await _pageBuilder.BuildAsync<Person, PersonId>(
             _dbContext.Persons,
             pagination,
@@ -86,8 +86,8 @@ public sealed class CursorPageBuilderTests : IAsyncLifetime
         var page1LastPerson = _persons[Size - 1];
         var pagination = new CursorPaginationParameters(
             Size,
-            Next: _cursorEncoder.Encode(new Cursor<PersonId>(page1LastPerson.CreatedAt, page1LastPerson.Id)),
-            Previous: null);
+            next: _cursorEncoder.Encode(new Cursor<PersonId>(page1LastPerson.CreatedAt, page1LastPerson.Id)),
+            previous: null);
         var page = await _pageBuilder.BuildAsync<Person, PersonId>(
             _dbContext.Persons,
             pagination,
@@ -126,8 +126,8 @@ public sealed class CursorPageBuilderTests : IAsyncLifetime
         var page2FirstPerson = _persons[Size];
         var pagination = new CursorPaginationParameters(
             Size,
-            Next: null,
-            Previous: _cursorEncoder.Encode(new Cursor<PersonId>(page2FirstPerson.CreatedAt, page2FirstPerson.Id)));
+            next: null,
+            previous: _cursorEncoder.Encode(new Cursor<PersonId>(page2FirstPerson.CreatedAt, page2FirstPerson.Id)));
         var page = await _pageBuilder.BuildAsync<Person, PersonId>(
             _dbContext.Persons,
             pagination,
@@ -162,8 +162,8 @@ public sealed class CursorPageBuilderTests : IAsyncLifetime
     {
         var pagination = new CursorPaginationParameters(
             Size,
-            Next: null,
-            Previous: null);
+            next: null,
+            previous: null);
         var page = await _pageBuilder.BuildAsync<Person, PersonId>(
             _dbContext.Persons,
             pagination,
@@ -191,6 +191,22 @@ public sealed class CursorPageBuilderTests : IAsyncLifetime
         Assert.NotNull(nextPageCursor);
         Assert.Equal(16, nextPageCursor.Id.Value);
         Assert.Null(page.Info.Previous);
+    }
+
+    [Theory]
+    [InlineData(null, 20)]
+    [InlineData(0, 1)]
+    [InlineData(101, 100)]
+    public async Task BuildAsync_UsesNormalizedPageSize(int? requestedSize, int expectedSize)
+    {
+        var pagination = new CursorPaginationParameters(requestedSize, next: null, previous: null);
+        var page = await _pageBuilder.BuildAsync<Person, PersonId>(
+            _dbContext.Persons,
+            pagination,
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(expectedSize, page.Info.Size);
+        Assert.Equal(Math.Min(expectedSize, _persons.Count), page.Info.ItemsCount);
     }
 
     public async ValueTask DisposeAsync()

@@ -25,7 +25,7 @@ internal static class ListTagsEndpointAction
         return result.ToAspNetCoreResult(
             page =>
             {
-                page.Info.ToHeaders(context);
+                page.Info.ToHeaders(context.Response.Headers);
                 return Results.Ok(page.Dtos.Select(TagPaginableResponse.Create));
             },
             context);

@@ -13,6 +13,9 @@ public static class ResultExtensions
 {
     extension(Result result)
     {
+        public static Result BadGateway(string message) =>
+            Result.Fail(new BadGatewayError(message));
+
         public static Result Conflict(string message) =>
             Result.Fail(new ConflictError(message));
 
