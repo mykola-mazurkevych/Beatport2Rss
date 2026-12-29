@@ -3,11 +3,11 @@ using Beatport2Rss.Common.Pagination.Models;
 
 namespace Beatport2Rss.Api.Extensions;
 
-internal static class PaginationRequestExtensions
+internal static class CursorPaginationRequestExtensions
 {
-    extension(PaginationRequest request)
+    extension(CursorPaginationRequest request)
     {
-        public PaginationQuery ToPaginationQuery() =>
+        public CursorPaginationParameters ToParameters() =>
             new(request.Size,
                 request.Next,
                 request.Previous);

@@ -58,15 +58,17 @@ The API and workers use PostgreSQL for persistence and RabbitMQ for asynchronous
 
 ## Pagination
 
-List queries use the contracts in `Beatport2Rss.Common.Pagination`, which
-also defines the keyset `Cursor<TId>` and `ICursorEncoder`.
+List queries use `CursorPaginationParameters`, `CursorPage<T>`, and
+`CursorPageInfo` from `Beatport2Rss.Common.Pagination`, which also defines
+the keyset `Cursor<TId>` and `ICursorEncoder`.
 `Beatport2Rss.Common.Pagination.EntityFrameworkCore` builds pages with
 keyset ordering by creation time and then ID, and a default size of 10.
-Its `AddPagination()` extension registers the page builder and cursor encoder.
+Its `AddPagination()` extension registers the `ICursorPageBuilder` and cursor encoder.
 API Infrastructure calls `AddPagination()` and supplies the JSON configuration
-used by the encoder. The HTTP API binds pagination parameters,
-maps page metadata to response headers, and describes those headers in OpenAPI.
-Beatport continuation metadata is independent of the API keyset cursor format.
+used by the encoder. The HTTP API binds `size`, `next`, and `previous` via
+`CursorPaginationRequest`, maps page metadata to response headers, and
+describes those headers in OpenAPI. Subscription search uses the same HTTP
+parameters and headers with tokens that encode a Beatport page number.
 The shared Beatport client supports fetching one page or collecting all pages.
 The API fetches one page for the selected type from Beatport's artists or
 labels list using the name filter. Collector uses the all-pages overload for

@@ -19,7 +19,7 @@ public sealed class ListSubscriptionsQueryTests
 {
     private readonly CancellationToken _token = TestContext.Current.CancellationToken;
     private readonly Mock<IBeatportClient> _client = new(MockBehavior.Strict);
-    private readonly ListSubscriptionsQuery _query = new(UserId.Create(Guid.NewGuid()), new PaginationQuery(null, null, null), SubscriptionType.Artist, "techno");
+    private readonly ListSubscriptionsQuery _query = new(UserId.Create(Guid.NewGuid()), new CursorPaginationParameters(null, null, null), SubscriptionType.Artist, "techno");
 
     [Theory]
     [InlineData(SubscriptionType.Artist)]
@@ -68,7 +68,7 @@ public sealed class ListSubscriptionsQueryTests
     public async Task CustomSize_CanNavigateForwardAndBack()
     {
         ArrangeHits(SubscriptionType.Label, 12);
-        var query = _query with { Type = SubscriptionType.Label, Pagination = new PaginationQuery(5, null, null) };
+        var query = _query with { Type = SubscriptionType.Label, Pagination = new CursorPaginationParameters(5, null, null) };
         var handler = CreateHandler();
 
         var first = (await handler.Handle(query, _token)).Value;
@@ -94,7 +94,7 @@ public sealed class ListSubscriptionsQueryTests
     public async Task SizeOutsideSupportedRange_UsesSafePageSize(int size, int expectedSize)
     {
         ArrangeHits(SubscriptionType.Artist, 1);
-        var query = _query with { Pagination = new PaginationQuery(size, null, null) };
+        var query = _query with { Pagination = new CursorPaginationParameters(size, null, null) };
 
         var result = await CreateHandler().Handle(query, _token);
 
@@ -114,7 +114,7 @@ public sealed class ListSubscriptionsQueryTests
     public async Task UnusableCursor_StartsAtFirstPage(string? next, string? previous)
     {
         ArrangeHits(SubscriptionType.Artist, 1);
-        var query = _query with { Pagination = new PaginationQuery(null, next, previous) };
+        var query = _query with { Pagination = new CursorPaginationParameters(null, next, previous) };
 
         var result = await CreateHandler().Handle(query, _token);
 

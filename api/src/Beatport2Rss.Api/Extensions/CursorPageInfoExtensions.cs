@@ -5,9 +5,9 @@ using Beatport2Rss.Common.Pagination.Models;
 
 namespace Beatport2Rss.Api.Extensions;
 
-internal static class PageInfoExtensions
+internal static class CursorPageInfoExtensions
 {
-    extension(PageInfo pageInfo)
+    extension(CursorPageInfo pageInfo)
     {
         public void ToHeaders(HttpContext context)
         {

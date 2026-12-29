@@ -12,6 +12,6 @@ public static class ServiceCollectionExtensions
         public IServiceCollection AddPagination() =>
             services
                 .AddSingleton<ICursorEncoder, CursorEncoder>()
-                .AddSingleton<IPageBuilder, PageBuilder>();
+                .AddSingleton<ICursorPageBuilder, CursorPageBuilder>();
     }
 }

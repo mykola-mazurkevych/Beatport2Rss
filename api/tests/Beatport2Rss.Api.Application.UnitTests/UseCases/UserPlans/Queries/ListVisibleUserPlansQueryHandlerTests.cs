@@ -23,12 +23,12 @@ public sealed class ListVisibleUserPlansQueryHandlerTests
         {
             new UserPlanReadModel { Id = UserPlanIds.Demo, Name = name, MaxFeedsPerUser = 1, MaxSubscriptionsPerFeed = null, CreatedAt = DateTimeOffset.UtcNow },
         }.AsQueryable();
-        var pagination = new PaginationQuery(1, null, null);
-        var info = new PageInfo(1, 1, 2, "next", null);
+        var pagination = new CursorPaginationParameters(1, null, null);
+        var info = new CursorPageInfo(1, 1, 2, "next", null);
         repository.Setup(value => value.GetVisibleUserPlansAsQueryable()).Returns(plans);
-        var pageBuilder = new Mock<IPageBuilder>();
+        var pageBuilder = new Mock<ICursorPageBuilder>();
         pageBuilder.Setup(value => value.BuildAsync<UserPlanReadModel, UserPlanId>(plans, pagination, cancellationToken))
-            .ReturnsAsync(new Page<UserPlanReadModel>(plans, info));
+            .ReturnsAsync(new CursorPage<UserPlanReadModel>(plans, info));
 
         var result = await new ListUserPlansQueryHandler(repository.Object, pageBuilder.Object)
             .Handle(new ListUserPlansQuery(pagination), cancellationToken);

@@ -12,7 +12,7 @@ namespace Beatport2Rss.Api.Endpoints.Subscriptions.Actions;
 internal static class ListSubscriptionsEndpointAction
 {
     public static async Task<IResult> ExecuteAsync(
-        [AsParameters] PaginationRequest paginationRequest,
+        [AsParameters] CursorPaginationRequest paginationRequest,
         [AsParameters] SubscriptionsFilterRequest filterRequest,
         [FromQuery] string? search,
         [FromServices] IMediator mediator,
@@ -21,7 +21,7 @@ internal static class ListSubscriptionsEndpointAction
     {
         var query = new ListSubscriptionsQuery(
             context.User.Id,
-            paginationRequest.ToPaginationQuery(),
+            paginationRequest.ToParameters(),
             filterRequest.Type,
             search);
         var result = await mediator.Send(query, cancellationToken);

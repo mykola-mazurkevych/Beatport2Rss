@@ -1,5 +1,5 @@
 namespace Beatport2Rss.Common.Pagination.Models;
 
-public sealed record Page<TDto>(
+public sealed record CursorPage<TDto>(
     IEnumerable<TDto> Dtos,
-    PageInfo Info);
+    CursorPageInfo Info);

@@ -8,7 +8,7 @@ namespace Beatport2Rss.Api.Transformers;
 
 internal static class ResponseHeadersOperationTransformer
 {
-    public static Task Pagination(OpenApiOperation operation, OpenApiOperationTransformerContext context, CancellationToken cancellationToken)
+    public static Task CursorPagination(OpenApiOperation operation, OpenApiOperationTransformerContext context, CancellationToken cancellationToken)
     {
         var headers = GetHeaders(operation, "200");
         headers[ResponseHeaderNames.PageSize] = Header("Page size.", JsonSchemaType.Integer);

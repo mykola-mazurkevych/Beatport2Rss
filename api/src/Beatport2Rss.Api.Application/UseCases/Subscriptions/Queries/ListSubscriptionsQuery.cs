@@ -22,10 +22,10 @@ namespace Beatport2Rss.Api.Application.UseCases.Subscriptions.Queries;
 
 public sealed record ListSubscriptionsQuery(
     UserId UserId,
-    PaginationQuery Pagination,
+    CursorPaginationParameters Pagination,
     SubscriptionType Type,
     string? Search) :
-    IQuery<Result<Page<SubscriptionPaginableDto>>>, IRequireValidation, IRequireUser;
+    IQuery<Result<CursorPage<SubscriptionPaginableDto>>>, IRequireValidation, IRequireUser;
 
 internal sealed class ListSubscriptionsQueryValidator : AbstractValidator<ListSubscriptionsQuery>
 {
@@ -36,11 +36,11 @@ internal sealed class ListSubscriptionsQueryValidator : AbstractValidator<ListSu
 }
 
 internal sealed class ListSubscriptionsQueryHandler(IBeatportClient client) :
-    IQueryHandler<ListSubscriptionsQuery, Result<Page<SubscriptionPaginableDto>>>
+    IQueryHandler<ListSubscriptionsQuery, Result<CursorPage<SubscriptionPaginableDto>>>
 {
     private const int DefaultSize = 20;
 
-    public async ValueTask<Result<Page<SubscriptionPaginableDto>>> Handle(
+    public async ValueTask<Result<CursorPage<SubscriptionPaginableDto>>> Handle(
         ListSubscriptionsQuery query,
         CancellationToken cancellationToken)
     {
@@ -64,13 +64,13 @@ internal sealed class ListSubscriptionsQueryHandler(IBeatportClient client) :
         (IReadOnlyCollection<IBeatportDto> dtos, int total) = searchResult.Value;
         var offset = (cursor.Page - 1L) * size;
         var items = dtos.Select(dto => new SubscriptionPaginableDto(dto.Name, query.Type, BeatportId.Create(dto.Id))).ToList();
-        var info = new PageInfo(
+        var info = new CursorPageInfo(
             size,
             ItemsCount: items.Count,
             TotalItemsCount: total,
             Next: offset + size < total ? (cursor with { Page = cursor.Page + 1 }).Encode() : null,
             Previous: cursor.Page > 1 ? (cursor with { Page = cursor.Page - 1 }).Encode() : null);
-        return new Page<SubscriptionPaginableDto>(items, info);
+        return new CursorPage<SubscriptionPaginableDto>(items, info);
     }
 }
 

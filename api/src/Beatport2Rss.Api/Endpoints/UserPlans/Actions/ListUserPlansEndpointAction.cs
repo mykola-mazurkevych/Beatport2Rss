@@ -11,12 +11,12 @@ namespace Beatport2Rss.Api.Endpoints.UserPlans.Actions;
 internal static class ListUserPlansEndpointAction
 {
     public static async Task<IResult> ExecuteAsync(
-        [AsParameters] PaginationRequest pageNavigationRequest,
+        [AsParameters] CursorPaginationRequest pageRequest,
         [FromServices] IMediator mediator,
         HttpContext context,
         CancellationToken cancellationToken)
     {
-        var query = new ListUserPlansQuery(pageNavigationRequest.ToPaginationQuery());
+        var query = new ListUserPlansQuery(pageRequest.ToParameters());
         var result = await mediator.Send(query, cancellationToken);
         return result.ToAspNetCoreResult(
             page =>

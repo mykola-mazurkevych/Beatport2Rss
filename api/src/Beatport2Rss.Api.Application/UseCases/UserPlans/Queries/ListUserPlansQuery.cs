@@ -11,15 +11,15 @@ using Mediator;
 
 namespace Beatport2Rss.Api.Application.UseCases.UserPlans.Queries;
 
-public sealed record ListUserPlansQuery(PaginationQuery Pagination) :
-    IQuery<Result<Page<UserPlanPaginableDto>>>;
+public sealed record ListUserPlansQuery(CursorPaginationParameters Pagination) :
+    IQuery<Result<CursorPage<UserPlanPaginableDto>>>;
 
 internal sealed class ListUserPlansQueryHandler(
     IUserPlanQueryRepository userPlanQueryRepository,
-    IPageBuilder pageBuilder) :
-    IQueryHandler<ListUserPlansQuery, Result<Page<UserPlanPaginableDto>>>
+    ICursorPageBuilder pageBuilder) :
+    IQueryHandler<ListUserPlansQuery, Result<CursorPage<UserPlanPaginableDto>>>
 {
-    public async ValueTask<Result<Page<UserPlanPaginableDto>>> Handle(
+    public async ValueTask<Result<CursorPage<UserPlanPaginableDto>>> Handle(
         ListUserPlansQuery query,
         CancellationToken cancellationToken)
     {
@@ -36,6 +36,6 @@ internal sealed class ListUserPlansQueryHandler(
                     plan.MaxSubscriptionsPerFeed))
             .ToList();
 
-        return new Page<UserPlanPaginableDto>(dtos, page.Info);
+        return new CursorPage<UserPlanPaginableDto>(dtos, page.Info);
     }
 }

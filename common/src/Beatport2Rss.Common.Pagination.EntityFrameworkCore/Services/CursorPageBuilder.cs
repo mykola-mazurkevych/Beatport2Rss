@@ -7,19 +7,19 @@ using EFPagination;
 
 using Microsoft.EntityFrameworkCore;
 
-using PaginationQuery = Beatport2Rss.Common.Pagination.Models.PaginationQuery;
+using PaginationModels = Beatport2Rss.Common.Pagination.Models;
 
 namespace Beatport2Rss.Common.Pagination.EntityFrameworkCore.Services;
 
-internal sealed class PageBuilder(
+internal sealed class CursorPageBuilder(
     ICursorEncoder cursorEncoder) :
-    IPageBuilder
+    ICursorPageBuilder
 {
     private const int DefaultSize = 10;
 
-    public async Task<Page<TPaginable>> BuildAsync<TPaginable, TId>(
+    public async Task<PaginationModels.CursorPage<TPaginable>> BuildAsync<TPaginable, TId>(
         IQueryable<TPaginable> paginables,
-        PaginationQuery pagination,
+        CursorPaginationParameters pagination,
         CancellationToken cancellationToken = default)
         where TPaginable : class, IPaginable<TId>
         where TId : struct, IId<TId>
@@ -29,7 +29,7 @@ internal sealed class PageBuilder(
 
         if (totalCount == 0)
         {
-            return new Page<TPaginable>([], PageInfo.Empty(pageSize));
+            return new PaginationModels.CursorPage<TPaginable>([], CursorPageInfo.Empty(pageSize));
         }
 
         var definition = EFPagination.PaginationQuery.Build<TPaginable>(builder => builder.Ascending(dto => dto.CreatedAt).Ascending(dto => dto.Id));
@@ -68,13 +68,13 @@ internal sealed class PageBuilder(
         var previous = await context.HasPreviousAsync(pagePaginables)
             ? cursorEncoder.Encode(new Cursor<TId>(pagePaginables[0].CreatedAt, pagePaginables[0].Id))
             : null;
-        var pageInfo = new PageInfo(
+        var pageInfo = new CursorPageInfo(
             pageSize,
             pagePaginables.Count,
             totalCount,
             next,
             previous);
 
-        return new Page<TPaginable>(pagePaginables.AsReadOnly(), pageInfo);
+        return new PaginationModels.CursorPage<TPaginable>(pagePaginables.AsReadOnly(), pageInfo);
     }
 }

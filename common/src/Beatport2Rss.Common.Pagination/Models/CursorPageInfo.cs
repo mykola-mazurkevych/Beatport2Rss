@@ -1,6 +1,6 @@
 namespace Beatport2Rss.Common.Pagination.Models;
 
-public sealed record PageInfo(
+public sealed record CursorPageInfo(
     int Size,
     int ItemsCount,
     int TotalItemsCount,
@@ -9,7 +9,7 @@ public sealed record PageInfo(
 {
     public int TotalCount => (int)Math.Ceiling((double)TotalItemsCount / Size);
 
-    public static PageInfo Empty(int size) =>
+    public static CursorPageInfo Empty(int size) =>
         new(size,
             ItemsCount: 0,
             TotalItemsCount: 0,

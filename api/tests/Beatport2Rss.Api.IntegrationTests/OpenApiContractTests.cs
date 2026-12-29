@@ -203,7 +203,7 @@ public sealed class OpenApiContractTests
         var mediator = Mock.Get(app.Services.GetRequiredService<IMediator>());
         var dto = new SubscriptionPaginableDto("Beatport result", expected, BeatportId.Create(123));
         mediator.Setup(value => value.Send(It.IsAny<ListSubscriptionsQuery>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Result.Ok(new Page<SubscriptionPaginableDto>([dto], new PageInfo(5, 1, 12, "next-page", "prev-page"))));
+            .ReturnsAsync(Result.Ok(new CursorPage<SubscriptionPaginableDto>([dto], new CursorPageInfo(5, 1, 12, "next-page", "prev-page"))));
         using var client = CreateClient(app);
         var cancellationToken = TestContext.Current.CancellationToken;
 
@@ -440,9 +440,9 @@ public sealed class OpenApiContractTests
         mediator.Setup(value => value.Send(It.IsAny<RequestSubscriptionCommand>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Ok());
         mediator.Setup(value => value.Send(It.IsAny<ListUserPlansQuery>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Result.Ok(new Page<UserPlanPaginableDto>(
+            .ReturnsAsync(Result.Ok(new CursorPage<UserPlanPaginableDto>(
                 [new UserPlanPaginableDto(UserPlanIds.Demo, UserPlanName.Create("Demo"), 1, 10)],
-                new PageInfo(10, 1, 1, null, null))));
+                new CursorPageInfo(10, 1, 1, null, null))));
         builder.Services.AddSingleton(mediator.Object);
         builder.Services.AddApiVersioning(ApiVersioningConfiguration.Configure)
             .AddApiExplorer(options =>
