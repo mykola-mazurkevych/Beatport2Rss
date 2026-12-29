@@ -8,15 +8,18 @@ namespace Beatport2Rss.Api.Transformers;
 
 internal static class ResponseHeadersOperationTransformer
 {
-    public static Task Pagination(OpenApiOperation operation, OpenApiOperationTransformerContext context, CancellationToken cancellationToken)
+    public static Task CursorPagination(OpenApiOperation operation, OpenApiOperationTransformerContext context, CancellationToken cancellationToken)
     {
-        var headers = GetHeaders(operation, "200");
-        headers[ResponseHeaderNames.PageSize] = Header("Page size.", JsonSchemaType.Integer);
-        headers[ResponseHeaderNames.PageTotalCount] = Header("Total number of pages.", JsonSchemaType.Integer);
-        headers[ResponseHeaderNames.PageItemsCount] = Header("Number of items in this page.", JsonSchemaType.Integer);
-        headers[ResponseHeaderNames.PageTotalItemsCount] = Header("Total number of items.", JsonSchemaType.Integer);
+        var headers = AddPaginationCounts(operation);
         headers[ResponseHeaderNames.PageNext] = Header("Cursor for the next page, when available.", JsonSchemaType.String);
         headers[ResponseHeaderNames.PagePrevious] = Header("Cursor for the previous page, when available.", JsonSchemaType.String);
+        return Task.CompletedTask;
+    }
+
+    public static Task OffsetPagination(OpenApiOperation operation, OpenApiOperationTransformerContext context, CancellationToken cancellationToken)
+    {
+        var headers = AddPaginationCounts(operation);
+        headers[ResponseHeaderNames.PageNumber] = Header("Current page number, starting at 1.", JsonSchemaType.Integer);
         return Task.CompletedTask;
     }
 
@@ -25,6 +28,16 @@ internal static class ResponseHeadersOperationTransformer
 
     public static Task RedirectLocation(OpenApiOperation operation, OpenApiOperationTransformerContext context, CancellationToken cancellationToken) =>
         AddLocation(operation, "302");
+
+    private static IDictionary<string, IOpenApiHeader> AddPaginationCounts(OpenApiOperation operation)
+    {
+        var headers = GetHeaders(operation, "200");
+        headers[ResponseHeaderNames.PageSize] = Header("Page size.", JsonSchemaType.Integer);
+        headers[ResponseHeaderNames.PageTotalCount] = Header("Total number of pages.", JsonSchemaType.Integer);
+        headers[ResponseHeaderNames.PageItemsCount] = Header("Number of items in this page.", JsonSchemaType.Integer);
+        headers[ResponseHeaderNames.PageTotalItemsCount] = Header("Total number of items.", JsonSchemaType.Integer);
+        return headers;
+    }
 
     private static Task AddLocation(OpenApiOperation operation, string statusCode)
     {

@@ -5,11 +5,18 @@ namespace Beatport2Rss.Api.Extensions;
 
 internal static class PaginationRequestExtensions
 {
-    extension(PaginationRequest request)
+    extension(CursorPaginationRequest request)
     {
-        public PaginationQuery ToPaginationQuery() =>
+        public CursorPaginationParameters ToParameters() =>
             new(request.Size,
                 request.Next,
                 request.Previous);
+    }
+
+    extension(OffsetPaginationRequest request)
+    {
+        public OffsetPaginationParameters ToParameters() =>
+            new(request.Size,
+                request.PageNumber);
     }
 }

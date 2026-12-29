@@ -7,19 +7,33 @@ namespace Beatport2Rss.Api.Extensions;
 
 internal static class PageInfoExtensions
 {
+    extension(CursorPageInfo pageInfo)
+    {
+        public void ToHeaders(IHeaderDictionary headers)
+        {
+            (pageInfo as PageInfo).ToHeaders(headers);
+            headers[ResponseHeaderNames.PageNext] = pageInfo.Next;
+            headers[ResponseHeaderNames.PagePrevious] = pageInfo.Previous;
+        }
+    }
+
+    extension(OffsetPageInfo pageInfo)
+    {
+        public void ToHeaders(IHeaderDictionary headers)
+        {
+            (pageInfo as PageInfo).ToHeaders(headers);
+            headers[ResponseHeaderNames.PageNumber] = pageInfo.PageNumber.ToString(CultureInfo.InvariantCulture);
+        }
+    }
+
     extension(PageInfo pageInfo)
     {
-        public void ToHeaders(HttpContext context)
+        private void ToHeaders(IHeaderDictionary headers)
         {
-            context.Response.Headers[ResponseHeaderNames.PageSize] = pageInfo.Size.ToString(CultureInfo.InvariantCulture);
-
-            context.Response.Headers[ResponseHeaderNames.PageTotalCount] = pageInfo.TotalCount.ToString(CultureInfo.InvariantCulture);
-
-            context.Response.Headers[ResponseHeaderNames.PageItemsCount] = pageInfo.ItemsCount.ToString(CultureInfo.InvariantCulture);
-            context.Response.Headers[ResponseHeaderNames.PageTotalItemsCount] = pageInfo.TotalItemsCount.ToString(CultureInfo.InvariantCulture);
-
-            context.Response.Headers[ResponseHeaderNames.PageNext] = pageInfo.Next;
-            context.Response.Headers[ResponseHeaderNames.PagePrevious] = pageInfo.Previous;
+            headers[ResponseHeaderNames.PageSize] = pageInfo.Size.ToString(CultureInfo.InvariantCulture);
+            headers[ResponseHeaderNames.PageTotalCount] = pageInfo.TotalCount.ToString(CultureInfo.InvariantCulture);
+            headers[ResponseHeaderNames.PageItemsCount] = pageInfo.ItemsCount.ToString(CultureInfo.InvariantCulture);
+            headers[ResponseHeaderNames.PageTotalItemsCount] = pageInfo.TotalItemsCount.ToString(CultureInfo.InvariantCulture);
         }
     }
 }

@@ -13,8 +13,8 @@
 <form @onsubmit="SearchAsync" @onsubmit:preventDefault>
     <label for="subscription-type">@Text["SubscriptionType"]</label>
     <select id="subscription-type" @bind="_type" disabled="@(_busy || !RendererInfo.IsInteractive)">
-        <option value="artist">@Text["SubscriptionArtist"]</option>
-        <option value="label">@Text["SubscriptionLabel"]</option>
+        <option value="Artist">@Text["SubscriptionArtist"]</option>
+        <option value="Label">@Text["SubscriptionLabel"]</option>
     </select>
     <label for="subscription-search">@Text["SubscriptionSearchName"]</label>
     <input id="subscription-search" type="search" required @bind="_name" @bind:event="oninput" disabled="@(_busy || !RendererInfo.IsInteractive)" />
@@ -39,24 +39,30 @@ else if (_searchError is not null)
     <p role="alert">@Text[_searchError]</p>
     @if (_retrySearch is { } retry)
     {
-        <button type="button" disabled="@_busy" @onclick="() => LoadAsync(retry, _retryCursor)">@Text["TagRetry"]</button>
+        <button type="button" disabled="@_busy" @onclick="() => LoadAsync(retry, _retryPageNumber)">@Text["TagRetry"]</button>
     }
-}
-else if (_page is { Hits.Length: 0 })
-{
-    <p role="status">@Text["SubscriptionNoMatches"]</p>
 }
 else if (_page is { } page && _search is { } search)
 {
-    <ul>
-        @foreach (var hit in page.Hits)
-        {
-            <li>
-                @hit.Name
-                <button type="button" disabled="@_busy" @onclick="() => RequestAsync(page, hit)">@Text["SubscriptionRequest"]</button>
-            </li>
-        }
-    </ul>
-    <button type="button" disabled="@(_busy || page.Previous is null)" @onclick="() => NavigateAsync(page, search, page.Previous)">@Text["TagPrevious"]</button>
-    <button type="button" disabled="@(_busy || page.Next is null)" @onclick="() => NavigateAsync(page, search, page.Next)">@Text["TagNext"]</button>
+    @if (page.Hits.Length == 0)
+    {
+        <p role="status">@Text["SubscriptionNoMatches"]</p>
+    }
+    else
+    {
+        <ul>
+            @foreach (var hit in page.Hits)
+            {
+                <li>
+                    @hit.Name
+                    <button type="button" disabled="@_busy" @onclick="() => RequestAsync(page, hit)">@Text["SubscriptionRequest"]</button>
+                </li>
+            }
+        </ul>
+    }
+    @if (page.Hits.Length > 0 || page.PreviousPageNumber is not null || page.NextPageNumber is not null)
+    {
+        <button type="button" disabled="@(_busy || page.PreviousPageNumber is null)" @onclick="() => NavigateAsync(page, search, page.PreviousPageNumber)">@Text["TagPrevious"]</button>
+        <button type="button" disabled="@(_busy || page.NextPageNumber is null)" @onclick="() => NavigateAsync(page, search, page.NextPageNumber)">@Text["TagNext"]</button>
+    }
 }

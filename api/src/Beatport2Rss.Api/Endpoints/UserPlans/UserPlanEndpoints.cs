@@ -25,7 +25,7 @@ internal static class UserPlanEndpoints
                 .AllowAnonymous()
                 .WithName(UserPlanEndpointNames.List)
                 .WithSummary("List publicly available user plans")
-                .AddOpenApiOperationTransformer(ResponseHeadersOperationTransformer.Pagination)
+                .AddOpenApiOperationTransformer(ResponseHeadersOperationTransformer.CursorPagination)
                 .Produces<IEnumerable<UserPlanPaginableResponse>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)
                 .Produces<ProblemDetails>(StatusCodes.Status400BadRequest, MediaTypeNames.Application.ProblemJson)
                 .Produces<ProblemDetails>(StatusCodes.Status500InternalServerError, MediaTypeNames.Application.ProblemJson);

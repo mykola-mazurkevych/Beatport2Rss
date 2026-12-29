@@ -162,7 +162,6 @@
   <data name="SubscriptionLoading" xml:space="preserve"><value>Пошук на Beatport…</value></data>
   <data name="SubscriptionNoMatches" xml:space="preserve"><value>Нічого не знайдено.</value></data>
   <data name="SubscriptionSearchError" xml:space="preserve"><value>Не вдалося виконати пошук на Beatport. Спробуйте ще раз.</value></data>
-  <data name="SubscriptionCursorExpired" xml:space="preserve"><value>Ця сторінка більше недоступна. Почніть пошук спочатку.</value></data>
   <data name="SubscriptionRequest" xml:space="preserve"><value>Запросити підписку</value></data>
   <data name="SubscriptionRequested" xml:space="preserve"><value>Запит на підписку для «{0}» надіслано.</value></data>
   <data name="SubscriptionRequestError" xml:space="preserve"><value>Не вдалося надіслати запит на підписку. Спробуйте ще раз.</value></data>

@@ -4,11 +4,11 @@ using Beatport2Rss.Common.SharedKernel.Interfaces;
 
 namespace Beatport2Rss.Common.Pagination.Interfaces;
 
-public interface IPageBuilder
+public interface ICursorPageBuilder
 {
-    Task<Page<TPaginable>> BuildAsync<TPaginable, TId>(
+    Task<CursorPage<TPaginable>> BuildAsync<TPaginable, TId>(
         IQueryable<TPaginable> paginables,
-        PaginationQuery pagination,
+        CursorPaginationParameters pagination,
         CancellationToken cancellationToken = default)
         where TPaginable : class, IPaginable<TId>
         where TId : struct, IId<TId>;

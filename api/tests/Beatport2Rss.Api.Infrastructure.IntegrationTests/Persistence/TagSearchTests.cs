@@ -63,7 +63,7 @@ public sealed class TagSearchTests(PostgresFixture postgres)
 
             var jsonOptions = new JsonSerializerOptions();
             jsonOptions.Configure();
-            var pages = new PageBuilder(new CursorEncoder(Microsoft.Extensions.Options.Options.Create(jsonOptions)));
+            var pages = new CursorPageBuilder(new CursorEncoder(Microsoft.Extensions.Options.Options.Create(jsonOptions)));
             var query = new TagQueryRepository(db.TagQueryModels.AsNoTracking())
                 .GetTagPaginableReadModelsAsQueryable(owner);
             var search = new PostgreSqlSearchBuilder();
@@ -74,17 +74,17 @@ public sealed class TagSearchTests(PostgresFixture postgres)
             Assert.Equal(["Unrelated", "Progressive HOUSE_Two"], multiFieldMatches.Select(tag => tag.Name.Value));
 
             var matches = search.Apply(query, " house_ ", tag => tag.Name);
-            var first = await pages.BuildAsync<TagPaginableReadModel, TagId>(matches, new PaginationQuery(1, null, null), token);
+            var first = await pages.BuildAsync<TagPaginableReadModel, TagId>(matches, new CursorPaginationParameters(1, null, null), token);
             Assert.Equal(2, first.Info.TotalItemsCount);
             Assert.Equal("House_One", Assert.Single(first.Dtos).Name.Value);
             Assert.NotNull(first.Info.Next);
 
-            var second = await pages.BuildAsync<TagPaginableReadModel, TagId>(matches, new PaginationQuery(1, first.Info.Next, null), token);
+            var second = await pages.BuildAsync<TagPaginableReadModel, TagId>(matches, new CursorPaginationParameters(1, first.Info.Next, null), token);
             Assert.Equal("Progressive HOUSE_Two", Assert.Single(second.Dtos).Name.Value);
             Assert.Null(second.Info.Next);
             Assert.NotNull(second.Info.Previous);
 
-            var previous = await pages.BuildAsync<TagPaginableReadModel, TagId>(matches, new PaginationQuery(1, null, second.Info.Previous), token);
+            var previous = await pages.BuildAsync<TagPaginableReadModel, TagId>(matches, new CursorPaginationParameters(1, null, second.Info.Previous), token);
             Assert.Equal("House_One", Assert.Single(previous.Dtos).Name.Value);
         }
         finally

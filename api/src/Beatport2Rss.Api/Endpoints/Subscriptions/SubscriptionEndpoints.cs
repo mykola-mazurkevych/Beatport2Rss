@@ -28,9 +28,14 @@ internal static class SubscriptionEndpoints
             groupBuilder
                 .MapGet(string.Empty, ListSubscriptionsEndpointAction.ExecuteAsync)
                 .WithName(SubscriptionEndpointNames.List)
-                .WithDescription("Find Beatport artists or labels by name. The required filterRequest accepts artist or label, ignoring case. Page size defaults to 20 and is limited to 1 through 100. Supply one cursor with the same search, filterRequest, and size.")
+                .WithDescription(
+                    "Find Beatport artists or labels by name. Set the required type parameter to Artist or Label. " +
+                    "The pageNumber parameter defaults to 1 and values below 1 use the first page. " +
+                    "Page size defaults to 20 and is limited to 1 through 100. " +
+                    "If Beatport returns an empty page, including a page beyond the available results, " +
+                    "the API returns 200 OK with an empty array and the effective page number in X-Page-Number.")
                 .WithSummary("List Beatport subscription candidates")
-                .AddOpenApiOperationTransformer(ResponseHeadersOperationTransformer.Pagination)
+                .AddOpenApiOperationTransformer(ResponseHeadersOperationTransformer.OffsetPagination)
                 .Produces<IEnumerable<SubscriptionPaginableResponse>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)
                 .Produces<ProblemDetails>(StatusCodes.Status502BadGateway, MediaTypeNames.Application.ProblemJson)
                 .Produces<ProblemDetails>(StatusCodes.Status400BadRequest, MediaTypeNames.Application.ProblemJson)

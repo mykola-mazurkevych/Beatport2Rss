@@ -17,8 +17,8 @@ namespace Beatport2Rss.Api.Application.UseCases.Feeds.Queries;
 
 public sealed record ListFeedsQuery(
     UserId UserId,
-    PaginationQuery Pagination) :
-    IQuery<Result<Page<FeedPaginableDto>>>, IRequireValidation, IRequireUser;
+    CursorPaginationParameters Pagination) :
+    IQuery<Result<CursorPage<FeedPaginableDto>>>, IRequireValidation, IRequireUser;
 
 internal sealed class ListFeedsQueryValidator :
     AbstractValidator<ListFeedsQuery>
@@ -33,10 +33,10 @@ internal sealed class ListFeedsQueryValidator :
 
 internal sealed class ListFeedsQueryHandler(
     IFeedQueryRepository feedQueryRepository,
-    IPageBuilder pageBuilder) :
-    IQueryHandler<ListFeedsQuery, Result<Page<FeedPaginableDto>>>
+    ICursorPageBuilder pageBuilder) :
+    IQueryHandler<ListFeedsQuery, Result<CursorPage<FeedPaginableDto>>>
 {
-    public async ValueTask<Result<Page<FeedPaginableDto>>> Handle(
+    public async ValueTask<Result<CursorPage<FeedPaginableDto>>> Handle(
         ListFeedsQuery query,
         CancellationToken cancellationToken)
     {
@@ -56,6 +56,6 @@ internal sealed class ListFeedsQueryHandler(
                 feedPaginableReadModel.SubscriptionsCount))
             .ToList();
 
-        return new Page<FeedPaginableDto>(feedPaginableDtos, page.Info);
+        return new CursorPage<FeedPaginableDto>(feedPaginableDtos, page.Info);
     }
 }

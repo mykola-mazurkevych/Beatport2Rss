@@ -30,7 +30,7 @@ internal static class TagEndpoints
                 .WithName(TagEndpointNames.List)
                 .WithDescription("List tags")
                 .WithSummary("List")
-                .AddOpenApiOperationTransformer(ResponseHeadersOperationTransformer.Pagination)
+                .AddOpenApiOperationTransformer(ResponseHeadersOperationTransformer.CursorPagination)
                 .Produces<IEnumerable<TagPaginableResponse>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)
                 .Produces<ProblemDetails>(StatusCodes.Status400BadRequest, MediaTypeNames.Application.ProblemJson)
                 .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized, MediaTypeNames.Application.ProblemJson)

@@ -18,9 +18,9 @@ namespace Beatport2Rss.Api.Application.UseCases.Tags.Queries;
 
 public sealed record ListTagsQuery(
     UserId UserId,
-    PaginationQuery Pagination,
+    CursorPaginationParameters Pagination,
     string? Search = null) :
-    IQuery<Result<Page<TagPaginableDto>>>, IRequireValidation, IRequireUser;
+    IQuery<Result<CursorPage<TagPaginableDto>>>, IRequireValidation, IRequireUser;
 
 internal sealed class ListTagsQueryValidator :
     AbstractValidator<ListTagsQuery>
@@ -36,10 +36,10 @@ internal sealed class ListTagsQueryValidator :
 internal sealed class ListTagsQueryHandler(
     ITagQueryRepository tagQueryRepository,
     ISearchBuilder searchBuilder,
-    IPageBuilder pageBuilder) :
-    IQueryHandler<ListTagsQuery, Result<Page<TagPaginableDto>>>
+    ICursorPageBuilder pageBuilder) :
+    IQueryHandler<ListTagsQuery, Result<CursorPage<TagPaginableDto>>>
 {
-    public async ValueTask<Result<Page<TagPaginableDto>>> Handle(
+    public async ValueTask<Result<CursorPage<TagPaginableDto>>> Handle(
         ListTagsQuery query,
         CancellationToken cancellationToken)
     {
@@ -58,6 +58,6 @@ internal sealed class ListTagsQueryHandler(
                 tagPaginableReadModel.CreatedAt))
             .ToList();
 
-        return new Page<TagPaginableDto>(tagPaginableDtos, page.Info);
+        return new CursorPage<TagPaginableDto>(tagPaginableDtos, page.Info);
     }
 }
