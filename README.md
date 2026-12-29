@@ -52,7 +52,10 @@ to `ApiBaseUrl`.
 The signed-in menu also links to Public Feeds (`/app/feeds/public`), Tags (`/app/tags`), and
 Subscriptions (`/app/subscriptions`). Tags supports creating, renaming, and deleting your own tags, with name search and cursor pagination. If a page becomes empty after tags are removed, the list returns to the first page.
 
-In Subscriptions, select Artist or Label, enter a Beatport name, and search. Use Previous and Next to browse the results, then select Request subscription next to a result. The request is queued for background processing.
+In Subscriptions, select Artist or Label, enter a Beatport name, and search.
+Each new search starts on page 1. Use Previous and Next to browse the results.
+If a page becomes empty as results change, use Previous to return to earlier
+results. Select Request subscription next to a result to queue it for background processing.
 
 The Blazor frontend is located in `web/src/Beatport2Rss.Web` and is also included in the normal full-stack Compose startup. To run only the web service, use the commands below from the `docker` directory:
 

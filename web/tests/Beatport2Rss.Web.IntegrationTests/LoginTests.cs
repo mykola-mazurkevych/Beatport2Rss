@@ -143,8 +143,8 @@ public sealed partial class LoginTests : IAsyncLifetime
 
         var subscriptions = await client.GetStringAsync(new Uri("/app/subscriptions?culture=uk&ui-culture=uk", UriKind.Relative), cancellationToken);
         Assert.Contains("Назва на Beatport", WebUtility.HtmlDecode(subscriptions), StringComparison.Ordinal);
-        Assert.Contains("value=\"artist\"", subscriptions, StringComparison.Ordinal);
-        Assert.Contains("value=\"label\"", subscriptions, StringComparison.Ordinal);
+        Assert.Contains("value=\"Artist\"", subscriptions, StringComparison.Ordinal);
+        Assert.Contains("value=\"Label\"", subscriptions, StringComparison.Ordinal);
 
         var publicFeeds = await client.GetStringAsync(new Uri("/app/feeds/public?culture=uk&ui-culture=uk", UriKind.Relative), cancellationToken);
         Assert.Contains("<h1>Публічні фіди</h1>", WebUtility.HtmlDecode(publicFeeds), StringComparison.Ordinal);

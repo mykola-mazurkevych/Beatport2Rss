@@ -1,6 +1,7 @@
+using System.Globalization;
 using System.Net;
+using System.Net.Http.Json;
 using System.Security.Claims;
-using System.Text;
 using System.Text.Json;
 
 using Beatport2Rss.Web.Application;
@@ -22,29 +23,59 @@ namespace Beatport2Rss.Web.UnitTests;
 
 public sealed class SubscriptionClientTests
 {
-    [Fact]
-    public async Task SearchAndRequest_UsesSessionAndForwardsSelectedResult()
+    [Theory]
+    [InlineData("Artist")]
+    [InlineData("Label")]
+    public async Task SearchAndRequest_UsesSessionAndForwardsSelectedResult(string searchType)
     {
-        using var fixture = new ClientFixture(HttpStatusCode.Accepted);
+        using var fixture = new ClientFixture(HttpStatusCode.Accepted, searchType: searchType);
         var token = TestContext.Current.CancellationToken;
         var user = await fixture.SignInAsync(token);
-        var search = new SubscriptionSearch("A&B / house", "label");
+        var search = new SubscriptionSearch("A&B / house", searchType);
 
-        var first = await fixture.Client.SearchAsync(user, search, null, token);
+        var first = await fixture.Client.SearchAsync(user, search, 1, token);
         Assert.Equal("A&B", Assert.Single(first.Hits).Name);
-        Assert.NotNull(first.Next);
-        var second = await fixture.Client.SearchAsync(user, search, first.Next, token);
-        Assert.NotNull(second.Previous);
-        Assert.Null(second.Next);
+        Assert.Equal(1, first.PageNumber);
+        Assert.Null(first.PreviousPageNumber);
+        Assert.Equal(2, first.NextPageNumber);
+
+        var second = await fixture.Client.SearchAsync(user, search, first.NextPageNumber.GetValueOrDefault(), token);
+        Assert.Equal(2, second.PageNumber);
+        Assert.Equal(2, second.TotalPages);
+        Assert.Equal(1, second.PreviousPageNumber);
+        Assert.Null(second.NextPageNumber);
         var hit = Assert.Single(second.Hits);
-        Assert.Equal("Other label", hit.Name);
+        Assert.Equal("Other result", hit.Name);
+
+        var previous = await fixture.Client.SearchAsync(user, search, second.PreviousPageNumber.GetValueOrDefault(), token);
+        Assert.Equal(1, previous.PageNumber);
+        Assert.Equal("A&B", Assert.Single(previous.Hits).Name);
         await fixture.Client.RequestAsync(user, hit, token);
 
-        Assert.Equal(3, fixture.Requests);
+        Assert.Equal(4, fixture.Requests);
+    }
+
+    [Theory]
+    [InlineData(1, 0, null)]
+    [InlineData(3, 2, 2)]
+    public async Task Search_EmptyPageKeepsPaginationMetadata(int pageNumber, int totalPages, int? previousPageNumber)
+    {
+        using var fixture = new ClientFixture(HttpStatusCode.Accepted, totalPages: totalPages);
+        var token = TestContext.Current.CancellationToken;
+        var user = await fixture.SignInAsync(token);
+
+        var page = await fixture.Client.SearchAsync(user, new SubscriptionSearch("A&B / house", "Label"), pageNumber, token);
+
+        Assert.Empty(page.Hits);
+        Assert.Equal(pageNumber, page.PageNumber);
+        Assert.Equal(totalPages, page.TotalPages);
+        Assert.Equal(previousPageNumber, page.PreviousPageNumber);
+        Assert.Null(page.NextPageNumber);
     }
 
     [Theory]
     [InlineData(HttpStatusCode.BadGateway)]
+    [InlineData(HttpStatusCode.BadRequest)]
     [InlineData(HttpStatusCode.Unauthorized)]
     public async Task Search_PreservesApiError(HttpStatusCode status)
     {
@@ -53,7 +84,7 @@ public sealed class SubscriptionClientTests
         var user = await fixture.SignInAsync(token);
 
         var error = await Assert.ThrowsAsync<HttpRequestException>(
-            () => fixture.Client.SearchAsync(user, new SubscriptionSearch("A&B / house", "label"), null, token));
+            () => fixture.Client.SearchAsync(user, new SubscriptionSearch("A&B / house", "Label"), 2, token));
 
         Assert.Equal(status, error.StatusCode);
     }
@@ -79,9 +110,13 @@ public sealed class SubscriptionClientTests
         private readonly SessionRefreshService _refresh;
         private readonly SubscriptionHandler _handler;
 
-        public ClientFixture(HttpStatusCode requestStatus, HttpStatusCode searchStatus = HttpStatusCode.OK)
+        public ClientFixture(
+            HttpStatusCode requestStatus,
+            HttpStatusCode searchStatus = HttpStatusCode.OK,
+            string searchType = "Label",
+            int totalPages = 2)
         {
-            _handler = new SubscriptionHandler(requestStatus, searchStatus);
+            _handler = new SubscriptionHandler(requestStatus, searchStatus, searchType, totalPages);
             _http = new HttpClient(_handler, disposeHandler: false) { BaseAddress = new Uri("https://api.example.test/") };
             var clock = TimeProvider.System;
             var cache = new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions()));
@@ -113,7 +148,11 @@ public sealed class SubscriptionClientTests
         }
     }
 
-    private sealed class SubscriptionHandler(HttpStatusCode requestStatus, HttpStatusCode searchStatus) : HttpMessageHandler
+    private sealed class SubscriptionHandler(
+        HttpStatusCode requestStatus,
+        HttpStatusCode searchStatus,
+        string searchType,
+        int totalPages) : HttpMessageHandler
     {
         public int Requests { get; private set; }
 
@@ -126,7 +165,7 @@ public sealed class SubscriptionClientTests
             if (request.Method == HttpMethod.Post)
             {
                 using var document = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(cancellationToken));
-                Assert.Equal("Label", document.RootElement.GetProperty("type").GetString());
+                Assert.Equal(searchType, document.RootElement.GetProperty("type").GetString());
                 Assert.Equal(43, document.RootElement.GetProperty("beatportId").GetInt32());
                 return new HttpResponseMessage(requestStatus);
             }
@@ -134,24 +173,25 @@ public sealed class SubscriptionClientTests
             Assert.Equal(HttpMethod.Get, request.Method);
             var query = QueryHelpers.ParseQuery(request.RequestUri.Query);
             Assert.Equal("A&B / house", query["search"].ToString());
-            Assert.Equal("label", query["filterRequest"].ToString());
+            Assert.Equal(searchType, query["type"].ToString());
+            Assert.False(query.ContainsKey("filterRequest"));
+            Assert.False(query.ContainsKey("next"));
+            Assert.False(query.ContainsKey("previous"));
             Assert.Equal("20", query["size"].ToString());
-            var second = query.TryGetValue("next", out var cursor);
-            if (second)
+            var pageNumber = int.Parse(query["pageNumber"].ToString(), CultureInfo.InvariantCulture);
+            SubscriptionHit[] hits = pageNumber switch
             {
-                Assert.Equal("test+/=", cursor.ToString());
-            }
+                _ when pageNumber > totalPages => [],
+                1 => [new SubscriptionHit("A&B", searchType, 42)],
+                _ => [new SubscriptionHit("Other result", searchType, 43)],
+            };
 
             var response = new HttpResponseMessage(searchStatus)
             {
-                Content = new StringContent(
-                    second
-                        ? """[{"name":"Other label","type":"Label","beatportId":43}]"""
-                        : """[{"name":"A&B","type":"Label","beatportId":42}]""",
-                    Encoding.UTF8,
-                    "application/json"),
+                Content = JsonContent.Create(hits),
             };
-            response.Headers.Add(second ? "X-Page-Previous" : "X-Page-Next", "test+/=");
+            response.Headers.Add("X-Page-Number", pageNumber.ToString(CultureInfo.InvariantCulture));
+            response.Headers.Add("X-Page-Total-Count", totalPages.ToString(CultureInfo.InvariantCulture));
             return response;
         }
     }

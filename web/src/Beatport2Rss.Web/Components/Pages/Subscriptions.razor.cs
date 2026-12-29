@@ -13,11 +13,11 @@ public sealed partial class Subscriptions
 {
     private readonly CancellationTokenSource _lifetime = new();
     private string _name = string.Empty;
-    private string _type = "artist";
+    private string _type = "Artist";
     private SubscriptionSearch? _search;
     private SubscriptionPage? _page;
     private SubscriptionSearch? _retrySearch;
-    private SubscriptionCursor? _retryCursor;
+    private int _retryPageNumber;
     private SubscriptionHit? _requested;
     private string? _searchError;
     private string? _requestError;
@@ -49,7 +49,7 @@ public sealed partial class Subscriptions
         var name = _name.Trim();
         if (name.Length != 0)
         {
-            return LoadAsync(new SubscriptionSearch(name, _type), null);
+            return LoadAsync(new SubscriptionSearch(name, _type), pageNumber: 1);
         }
 
         _searchError = "SubscriptionSearchRequired";
@@ -57,10 +57,10 @@ public sealed partial class Subscriptions
         return Task.CompletedTask;
     }
 
-    private Task NavigateAsync(SubscriptionPage page, SubscriptionSearch search, SubscriptionCursor? cursor) =>
-        ReferenceEquals(_page, page) && cursor is not null ? LoadAsync(search, cursor) : Task.CompletedTask;
+    private Task NavigateAsync(SubscriptionPage page, SubscriptionSearch search, int? pageNumber) =>
+        ReferenceEquals(_page, page) && pageNumber is { } targetPage ? LoadAsync(search, targetPage) : Task.CompletedTask;
 
-    private async Task LoadAsync(SubscriptionSearch search, SubscriptionCursor? cursor)
+    private async Task LoadAsync(SubscriptionSearch search, int pageNumber)
     {
         if (_busy)
         {
@@ -72,20 +72,15 @@ public sealed partial class Subscriptions
         _searchError = _requestError = null;
         _requested = null;
         _retrySearch = search;
-        _retryCursor = cursor;
+        _retryPageNumber = pageNumber;
         var token = _lifetime.Token;
         try
         {
-            _page = await Client.SearchAsync((await Authentication).User, search, cursor, token);
+            _page = await Client.SearchAsync((await Authentication).User, search, pageNumber, token);
             _search = search;
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
-        }
-        catch (HttpRequestException error) when (error.StatusCode == HttpStatusCode.BadRequest && cursor is not null)
-        {
-            _retryCursor = null;
-            _searchError = "SubscriptionCursorExpired";
         }
         catch (Exception error) when (IsOperationError(error))
         {

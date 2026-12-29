@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Security.Claims;
 using System.Text.Json;
@@ -11,18 +12,15 @@ namespace Beatport2Rss.Web.Subscriptions;
 internal sealed class SubscriptionClient(HttpClient httpClient, SessionTicketStore sessions)
 {
     public async Task<SubscriptionPage> SearchAsync(
-        ClaimsPrincipal user, SubscriptionSearch search, SubscriptionCursor? cursor, CancellationToken cancellationToken)
+        ClaimsPrincipal user, SubscriptionSearch search, int pageNumber, CancellationToken cancellationToken)
     {
         var path = QueryHelpers.AddQueryString("subscriptions", new Dictionary<string, string?>
         {
             ["search"] = search.Name,
-            ["filterRequest"] = search.Type,
+            ["type"] = search.Type,
+            ["pageNumber"] = pageNumber.ToString(CultureInfo.InvariantCulture),
             ["size"] = "20",
         });
-        if (cursor is not null)
-        {
-            path = QueryHelpers.AddQueryString(path, cursor.Parameter, cursor.Value);
-        }
 
         using var request = new HttpRequestMessage(HttpMethod.Get, path);
         using var response = await SendAsync(user, request, cancellationToken);
@@ -35,7 +33,9 @@ internal sealed class SubscriptionClient(HttpClient httpClient, SessionTicketSto
             throw new JsonException("Invalid subscription search results.");
         }
 
-        return new SubscriptionPage(hits, ReadCursor(response, "X-Page-Previous", "previous"), ReadCursor(response, "X-Page-Next", "next"));
+        var currentPage = ReadPageHeader(response, "X-Page-Number", minimum: 1);
+        var totalPages = ReadPageHeader(response, "X-Page-Total-Count", minimum: 0);
+        return new SubscriptionPage(hits, currentPage, totalPages);
     }
 
     public async Task RequestAsync(ClaimsPrincipal user, SubscriptionHit hit, CancellationToken cancellationToken)
@@ -49,10 +49,15 @@ internal sealed class SubscriptionClient(HttpClient httpClient, SessionTicketSto
         }
     }
 
-    private static SubscriptionCursor? ReadCursor(HttpResponseMessage response, string header, string parameter)
+    private static int ReadPageHeader(HttpResponseMessage response, string header, int minimum)
     {
         var value = response.Headers.TryGetValues(header, out var values) ? values.FirstOrDefault() : null;
-        return string.IsNullOrWhiteSpace(value) ? null : new SubscriptionCursor(parameter, value);
+        if (!int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var number) || number < minimum)
+        {
+            throw new JsonException($"Invalid subscription pagination header '{header}'.");
+        }
+
+        return number;
     }
 
     private async Task<HttpResponseMessage> SendAsync(ClaimsPrincipal user, HttpRequestMessage request, CancellationToken cancellationToken)
@@ -64,5 +69,8 @@ internal sealed class SubscriptionClient(HttpClient httpClient, SessionTicketSto
 
 internal sealed record SubscriptionSearch(string Name, string Type);
 internal sealed record SubscriptionHit(string Name, string Type, int BeatportId);
-internal sealed record SubscriptionPage(SubscriptionHit[] Hits, SubscriptionCursor? Previous, SubscriptionCursor? Next);
-internal sealed record SubscriptionCursor(string Parameter, string Value);
+internal sealed record SubscriptionPage(SubscriptionHit[] Hits, int PageNumber, int TotalPages)
+{
+    public int? PreviousPageNumber => PageNumber > 1 ? PageNumber - 1 : null;
+    public int? NextPageNumber => PageNumber < TotalPages ? PageNumber + 1 : null;
+}
