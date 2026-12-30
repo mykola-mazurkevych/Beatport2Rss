@@ -51,6 +51,18 @@ internal static class FeedEndpoints
                 .Produces<ProblemDetails>(StatusCodes.Status500InternalServerError, MediaTypeNames.Application.ProblemJson);
 
             groupBuilder
+                .MapGet("/{slug}/subscriptions", ListFeedSubscriptionsEndpointAction.ExecuteAsync)
+                .WithName(FeedEndpointNames.ListSubscriptions)
+                .WithDescription("List subscriptions attached to a feed owned by the current user, oldest added first")
+                .WithSummary("List Subscriptions")
+                .AddOpenApiOperationTransformer(ResponseHeadersOperationTransformer.CursorPagination)
+                .Produces<IEnumerable<FeedSubscriptionResponse>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)
+                .Produces<ProblemDetails>(StatusCodes.Status400BadRequest, MediaTypeNames.Application.ProblemJson)
+                .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized, MediaTypeNames.Application.ProblemJson)
+                .Produces<ProblemDetails>(StatusCodes.Status404NotFound, MediaTypeNames.Application.ProblemJson)
+                .Produces<ProblemDetails>(StatusCodes.Status500InternalServerError, MediaTypeNames.Application.ProblemJson);
+
+            groupBuilder
                 .MapPost("/{slug}/subscriptions", CreateFeedSubscriptionEndpointAction.ExecuteAsync)
                 .WithName(FeedEndpointNames.CreateSubscription)
                 .WithDescription("Add a subscription to a feed")

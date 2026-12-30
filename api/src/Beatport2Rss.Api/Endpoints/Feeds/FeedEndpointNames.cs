@@ -8,6 +8,7 @@ internal static class FeedEndpointNames
     public const string DeleteSubscription = $"{Prefix}{nameof(DeleteSubscription)}";
     public const string Get = $"{Prefix}{nameof(Get)}";
     public const string List = $"{Prefix}{nameof(List)}";
+    public const string ListSubscriptions = $"{Prefix}{nameof(ListSubscriptions)}";
     public const string Update = $"{Prefix}{nameof(Update)}";
     public const string UpdateStatus = $"{Prefix}{nameof(UpdateStatus)}";
 
