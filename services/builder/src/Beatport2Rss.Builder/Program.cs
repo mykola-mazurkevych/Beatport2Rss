@@ -1,8 +1,11 @@
 using Beatport2Rss.Builder.GrpcServices;
 using Beatport2Rss.Builder.Infrastructure;
 using Beatport2Rss.Builder.Jobs;
+using Beatport2Rss.Common.Telemetry;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddBeatportTracing(builder.Configuration, "beatport2rss-builder", "Wolverine", "Quartz");
 
 builder.Services.AddGrpc();
 builder.Services.AddGrpcReflection();

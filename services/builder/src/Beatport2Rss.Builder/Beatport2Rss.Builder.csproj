@@ -6,6 +6,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\..\..\common\src\Beatport2Rss.Common.Telemetry\Beatport2Rss.Common.Telemetry.csproj" />
     <ProjectReference Include="..\Beatport2Rss.Builder.Infrastructure\Beatport2Rss.Builder.Infrastructure.csproj" />
     <ProjectReference Include="..\Beatport2Rss.Builder.Jobs\Beatport2Rss.Builder.Jobs.csproj" />
   </ItemGroup>

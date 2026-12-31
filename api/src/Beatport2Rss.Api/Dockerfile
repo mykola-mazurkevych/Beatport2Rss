@@ -36,6 +36,8 @@ COPY ["tools/src/Beatport2Rss.SourceGenerator/Beatport2Rss.SourceGenerator.cspro
 COPY ["common/protos/", "common/protos/"]
 
 # Restore dependencies
+COPY ["common/src/Beatport2Rss.Common.Telemetry/Beatport2Rss.Common.Telemetry.csproj", "common/src/Beatport2Rss.Common.Telemetry/"]
+
 RUN dotnet restore "api/src/Beatport2Rss.Api/Beatport2Rss.Api.csproj"
 
 # Copy source code

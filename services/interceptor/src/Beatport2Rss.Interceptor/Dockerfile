@@ -14,7 +14,11 @@ COPY ["services/interceptor/src/Beatport2Rss.Interceptor/Beatport2Rss.Intercepto
 COPY ["common/protos/", "common/protos/"]
 
 # Restore dependencies
+COPY ["common/src/Beatport2Rss.Common.Telemetry/Beatport2Rss.Common.Telemetry.csproj", "common/src/Beatport2Rss.Common.Telemetry/"]
+
 RUN dotnet restore "services/interceptor/src/Beatport2Rss.Interceptor/Beatport2Rss.Interceptor.csproj"
+
+COPY ["common/src/Beatport2Rss.Common.Telemetry/", "common/src/Beatport2Rss.Common.Telemetry/"]
 
 # Copy source code
 COPY ["services/interceptor/src/", "services/interceptor/src/"]

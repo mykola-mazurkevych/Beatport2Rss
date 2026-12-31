@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
   <ItemGroup>
+    <ProjectReference Include="..\..\..\..\common\src\Beatport2Rss.Common.Telemetry\Beatport2Rss.Common.Telemetry.csproj" />
     <ProjectReference Include="..\Beatport2Rss.Collector.Infrastructure\Beatport2Rss.Collector.Infrastructure.csproj" />
     <ProjectReference Include="..\Beatport2Rss.Collector.Jobs\Beatport2Rss.Collector.Jobs.csproj" />
   </ItemGroup>

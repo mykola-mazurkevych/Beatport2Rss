@@ -18,6 +18,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../../../common/src/Beatport2Rss.Common.Miscellaneous/Beatport2Rss.Common.Miscellaneous.csproj" />
+    <ProjectReference Include="../../../common/src/Beatport2Rss.Common.Telemetry/Beatport2Rss.Common.Telemetry.csproj" />
     <ProjectReference Include="../Beatport2Rss.Web.Application/Beatport2Rss.Web.Application.csproj" />
     <ProjectReference Include="../Beatport2Rss.Web.Infrastructure/Beatport2Rss.Web.Infrastructure.csproj" />
   </ItemGroup>

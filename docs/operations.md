@@ -54,6 +54,24 @@ docker compose --project-directory docker logs --tail 400 collector builder api
 
 Confirm the three hosts stay healthy across consecutive health checks and Wolverine starts without missing prebuilt types or runtime compiler errors. With a feed subscription that has a new Beatport release, let the Collector job run. Trace the release's Beatport ID from Collector through the `ReleaseCollected` event to a matching new row in `builder."Releases"`.
 
+## Tracing
+
+The optional Compose tracing override sends spans from API, Web, Collector, Builder, and Interceptor to Jaeger over OTLP/gRPC. The Jaeger UI listens on `127.0.0.1:16686`, and OTLP stays on the Compose network. API, Collector, and Builder also export Wolverine messaging and Quartz job spans.
+
+Jaeger stores spans in Badger on the `jaeger-data` volume. Set `JAEGER_TRACE_RETENTION` in `docker/.env` to change the default of `168h` for new spans. From the `docker` directory, apply the setting with:
+
+```powershell
+docker compose -f docker-compose.yml -f docker-compose.tracing.yml up -d --force-recreate jaeger
+```
+
+Keep the volume when recreating containers. The volume is local to the Docker host. To turn off local tracing, stop Jaeger with the same pair of Compose files, then run `docker compose up -d` with the base file to remove the tracing environment from the application containers.
+
+For an external OTLP receiver, set `OTEL_EXPORTER_OTLP_ENDPOINT` and `OTEL_EXPORTER_OTLP_PROTOCOL` in each application's environment. Use `grpc` for an OTLP/gRPC endpoint, or `http/protobuf` for OTLP/HTTP. With HTTP, the exporter appends `/v1/traces` to the generic endpoint. The trace-specific settings `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` and `OTEL_EXPORTER_OTLP_TRACES_PROTOCOL` override their generic counterparts independently. For a trace-specific HTTP endpoint, supply the full URL including its trace path. Export is disabled when both endpoints are empty. The one-shot migrators have no tracing registration.
+
+To verify tracing, request an existing feed's RSS URL and look for API and Builder spans in the same trace. After Collector finds a new release, open the `Quartz.Job.Execute` trace for `CollectReleasesJob`. Follow `QueueReleaseCollectionCommand` and `CollectReleasesCommand` through the `ReleaseCollected` send spans to `ReleaseCollectedHandler` and `CreateReleaseCommand` in Builder. Save a trace ID, recreate Jaeger using the command above, and look up the same ID. To check application availability with the tracing backend unavailable, stop only Jaeger and repeat an application request.
+
+HTTP spans use route templates where available. Health probes are filtered, and raw URLs, query strings, request headers, and bodies are excluded. Spans carrying exception events with potentially sensitive details are filtered before export. Keep the email confirmation redaction requirements in mind when adding instrumentation or using an external receiver.
+
 ## Redis operations
 
 For local setup, see [Redis password](../README.md#redis-password).

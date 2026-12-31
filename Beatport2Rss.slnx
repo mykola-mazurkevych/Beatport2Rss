@@ -38,6 +38,7 @@
     <Project Path="common/src/Beatport2Rss.Common.Pagination.EntityFrameworkCore/Beatport2Rss.Common.Pagination.EntityFrameworkCore.csproj" />
     <Project Path="common/src/Beatport2Rss.Common.Scriban/Beatport2Rss.Common.Scriban.csproj" />
     <Project Path="common/src/Beatport2Rss.Common.SharedKernel/Beatport2Rss.Common.SharedKernel.csproj" />
+    <Project Path="common/src/Beatport2Rss.Common.Telemetry/Beatport2Rss.Common.Telemetry.csproj" />
     <Project Path="common/src/Beatport2Rss.Common.Validation/Beatport2Rss.Common.Validation.csproj" />
     <Project Path="common/src/Beatport2Rss.Common.Wolverine/Beatport2Rss.Common.Wolverine.csproj" />
   </Folder>
@@ -54,7 +55,9 @@
   </Folder>
   <Folder Name="/docker/">
     <File Path="docker/.env.example" />
+    <File Path="docker/docker-compose.tracing.yml" />
     <File Path="docker/docker-compose.yml" />
+    <File Path="docker/jaeger.yml" />
   </Folder>
   <Folder Name="/services/" />
   <Folder Name="/services/builder/" />

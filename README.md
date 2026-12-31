@@ -37,6 +37,16 @@ Stop the services with:
 docker compose down
 ```
 
+### Run with tracing
+
+From the `docker` directory, add the tracing override when starting the stack.
+
+```powershell
+docker compose -f docker-compose.yml -f docker-compose.tracing.yml up -d --build
+```
+
+Open [Jaeger](http://localhost:16686) after making a request. The default trace retention is seven days. See [Tracing operations](docs/operations.md#tracing) for retention, external OTLP endpoints, and verification.
+
 ## Frontend
 
 After sign-in, `/app` opens My Feeds at `/app/feeds`. Create a feed by entering

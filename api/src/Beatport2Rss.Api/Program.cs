@@ -12,12 +12,15 @@ using Beatport2Rss.Api.Endpoints.Users;
 using Beatport2Rss.Api.Infrastructure;
 using Beatport2Rss.Api.Jobs;
 using Beatport2Rss.Api.Middlewares;
+using Beatport2Rss.Common.Telemetry;
 
 using Microsoft.AspNetCore.HttpOverrides;
 
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddBeatportTracing(builder.Configuration, "beatport2rss-api", "Wolverine", "Quartz");
 
 builder.Services
     .AddApplication(builder.Configuration)
