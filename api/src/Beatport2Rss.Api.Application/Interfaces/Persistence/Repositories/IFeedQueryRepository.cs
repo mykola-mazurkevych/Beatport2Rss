@@ -8,6 +8,10 @@ public interface IFeedQueryRepository
 {
     IQueryable<FeedPaginableReadModel> GetFeedPaginableReadModelsAsQueryable(UserId userId);
 
+    IQueryable<FeedSubscriptionPaginableReadModel> GetFeedSubscriptionPaginableReadModelsAsQueryable(
+        UserId userId,
+        Slug feedSlug);
+
     Task<bool> ExistsAsync(
         UserId userId,
         Slug slug,

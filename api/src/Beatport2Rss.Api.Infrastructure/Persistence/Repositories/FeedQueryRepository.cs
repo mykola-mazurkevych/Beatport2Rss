@@ -9,7 +9,8 @@ using Beatport2Rss.Common.EntityFrameworkCore.Persistence.Repositories;
 namespace Beatport2Rss.Api.Infrastructure.Persistence.Repositories;
 
 internal sealed class FeedQueryRepository(
-    IQueryable<FeedQueryModel> feedQueryModels) :
+    IQueryable<FeedQueryModel> feedQueryModels,
+    IQueryable<FeedSubscriptionQueryModel> feedSubscriptionQueryModels) :
     QueryRepository<FeedQueryModel, FeedId>(feedQueryModels),
     IFeedQueryRepository
 {
@@ -27,6 +28,24 @@ internal sealed class FeedQueryRepository(
                 AuthorName = feedQueryModel.AuthorName,
                 IsActive = feedQueryModel.IsActive,
                 SubscriptionsCount = feedQueryModel.SubscriptionsCount,
+            });
+
+    public IQueryable<FeedSubscriptionPaginableReadModel> GetFeedSubscriptionPaginableReadModelsAsQueryable(
+        UserId userId,
+        Slug feedSlug) =>
+        feedSubscriptionQueryModels
+            .Where(subscription => subscription.UserId == userId && subscription.FeedSlug == feedSlug)
+            .Select(subscription => new FeedSubscriptionPaginableReadModel
+            {
+                Id = subscription.SubscriptionId,
+                CreatedAt = subscription.CreatedAt,
+                Type = subscription.Type,
+                Name = subscription.Name,
+                Slug = subscription.Slug,
+                BeatportId = subscription.BeatportId,
+                BeatportSlug = subscription.BeatportSlug,
+                ImageUri = subscription.ImageUri,
+                Country = subscription.Country,
             });
 
     public Task<bool> ExistsAsync(

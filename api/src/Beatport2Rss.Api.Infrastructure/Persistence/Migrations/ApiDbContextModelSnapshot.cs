@@ -16,14 +16,14 @@ partial class ApiDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261209220531_ExtendedFeedWithDescription";
+    public override string LastMigrationId => "20261230164257_AddedFeedSubscriptionsView";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
 #pragma warning disable 612, 618
         modelBuilder
             .HasDefaultSchema("api")
-            .HasAnnotation("ProductVersion", "11.0.0")
+            .HasAnnotation("ProductVersion", "11.0.1")
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -404,6 +404,58 @@ partial class ApiDbContextModelSnapshot : ModelSnapshot
                 b.ToTable((string)null);
 
                 b.ToView("vwFeeds", "api");
+            });
+
+        modelBuilder.Entity("Beatport2Rss.Api.Infrastructure.Persistence.QueryModels.FeedSubscriptionQueryModel", b =>
+            {
+                b.Property<Guid>("FeedId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("SubscriptionId")
+                    .HasColumnType("uuid");
+
+                b.Property<int>("BeatportId")
+                    .HasColumnType("integer");
+
+                b.Property<string>("BeatportSlug")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<string>("Country")
+                    .HasColumnType("text");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("FeedSlug")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<string>("ImageUri")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<string>("Slug")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<string>("Type")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("character varying(50)");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid");
+
+                b.HasKey("FeedId", "SubscriptionId");
+
+                b.ToTable((string)null);
+
+                b.ToView("vwFeedSubscriptions", "api");
             });
 
         modelBuilder.Entity("Beatport2Rss.Api.Infrastructure.Persistence.QueryModels.SessionQueryModel", b =>

@@ -64,7 +64,7 @@ the range 1 to 100.
 
 | Routes | Query parameters | Navigation headers |
 | --- | --- | --- |
-| `GET /feeds`, `GET /tags`, `GET /user-plans` | `size`, `next`, `previous` | `X-Page-Next`, `X-Page-Previous` when available |
+| `GET /feeds`, `GET /feeds/{slug}/subscriptions`, `GET /tags`, `GET /user-plans` | `size`, `next`, `previous` | `X-Page-Next`, `X-Page-Previous` when available |
 | `GET /subscriptions` | `size`, `pageNumber` | `X-Page-Number` |
 
 Both modes return `X-Page-Size` (effective page size),
@@ -89,6 +89,14 @@ for releases and deduplicates IDs before fetching release details.
 ## Domain model
 
 An API user belongs to a user plan and owns feeds, tags, sessions, and email confirmations. A feed references subscriptions through feed-subscription relationships. Subscriptions represent followed Beatport artists or labels and can be associated with tags. Subscription requests are processed by Collector, which publishes an event consumed by API and Builder.
+
+Authenticated `GET /feeds/{slug}/subscriptions` lists the saved subscriptions
+attached to a feed owned by the caller. The response includes the subscription ID,
+type, name, slug, Beatport URL, image URL, optional country, and `addedAt`.
+Pagination uses the time the subscription was added to the feed, oldest first,
+with subscription ID as the tie-breaker. An owned feed without subscriptions
+returns `200` with an empty array and pagination headers. Missing feeds and
+feeds owned by another user return `404`.
 
 Authenticated `GET /subscriptions` searches the Beatport catalog by name. The
 required `type` parameter accepts `Artist` or `Label`. Results contain `name`,

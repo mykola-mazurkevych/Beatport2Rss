@@ -33,6 +33,7 @@ internal sealed class ApiDbContext(DbContextOptions<ApiDbContext> options) :
 
     public DbSet<EmailConfirmationQueryModel> EmailConfirmationQueryModels => Set<EmailConfirmationQueryModel>();
     public DbSet<FeedQueryModel> FeedQueryModels => Set<FeedQueryModel>();
+    public DbSet<FeedSubscriptionQueryModel> FeedSubscriptionQueryModels => Set<FeedSubscriptionQueryModel>();
     public DbSet<SessionQueryModel> SessionQueryModels => Set<SessionQueryModel>();
     public DbSet<SubscriptionQueryModel> SubscriptionQueryModels => Set<SubscriptionQueryModel>();
     public DbSet<SubscriptionTagQueryModel> SubscriptionTagQueryModels => Set<SubscriptionTagQueryModel>();

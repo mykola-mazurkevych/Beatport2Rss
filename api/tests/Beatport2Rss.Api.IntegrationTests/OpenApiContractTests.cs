@@ -3,8 +3,10 @@ using System.Security.Claims;
 using System.Text;
 using System.Text.Json;
 
+using Beatport2Rss.Api.Application.Dtos.Feeds;
 using Beatport2Rss.Api.Application.Dtos.Subscriptions;
 using Beatport2Rss.Api.Application.Dtos.UserPlans;
+using Beatport2Rss.Api.Application.UseCases.Feeds.Queries;
 using Beatport2Rss.Api.Application.UseCases.Sessions.Queries;
 using Beatport2Rss.Api.Application.UseCases.Subscriptions.Commands;
 using Beatport2Rss.Api.Application.UseCases.Subscriptions.Queries;
@@ -32,7 +34,7 @@ using Beatport2Rss.Common.Pagination.Models;
 
 using FluentResults;
 using Mediator;
-using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;
@@ -46,6 +48,44 @@ namespace Beatport2Rss.Api.IntegrationTests;
 
 public sealed class OpenApiContractTests
 {
+    [Fact]
+    public async Task FeedSubscriptions_RequiresAuthentication()
+    {
+        await using var app = await StartAppAsync(authenticated: false);
+        using var client = CreateClient(app);
+        using var response = await client.GetAsync(
+            new Uri("/feeds/my-feed/subscriptions", UriKind.Relative),
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Mock.Get(app.Services.GetRequiredService<IMediator>()).Verify(
+            value => value.Send(It.IsAny<ListFeedSubscriptionsQuery>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Fact]
+    public async Task FeedSubscriptions_ReturnsAnEmptyArrayWithCursorPaginationHeaders()
+    {
+        await using var app = await StartAppAsync();
+        using var client = CreateClient(app);
+        using var response = await client.GetAsync(
+            new Uri("/feeds/my-feed/subscriptions?size=2", UriKind.Relative),
+            TestContext.Current.CancellationToken);
+
+        response.EnsureSuccessStatusCode();
+        Mock.Get(app.Services.GetRequiredService<IMediator>()).Verify(
+            value => value.Send(
+                It.Is<ListFeedSubscriptionsQuery>(query =>
+                    query.FeedSlug.Value == "my-feed" && query.Pagination.Size == 2),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+        Assert.Equal("2", response.Headers.GetValues("X-Page-Size").Single());
+        Assert.Equal("0", response.Headers.GetValues("X-Page-Total-Items-Count").Single());
+        Assert.False(response.Headers.Contains("X-Page-Next"));
+        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        Assert.Equal(0, document.RootElement.GetArrayLength());
+    }
+
     [Fact]
     public async Task UserPlans_AreAvailableAnonymously()
     {
@@ -309,6 +349,16 @@ public sealed class OpenApiContractTests
         Assert.Contains(feedParameters.EnumerateArray(),
             parameter => parameter.GetProperty("name").GetString() == "Api-Version" &&
                          parameter.GetProperty("in").GetString() == "header");
+        var feedSubscriptions = paths.GetProperty("/feeds/{slug}/subscriptions").GetProperty("get");
+        var feedSubscriptionsResponses = feedSubscriptions.GetProperty("responses");
+        var feedSubscriptionsSuccess = feedSubscriptionsResponses.GetProperty("200");
+        Assert.True(feedSubscriptionsSuccess.GetProperty("headers").TryGetProperty("X-Page-Next", out _));
+        Assert.True(feedSubscriptionsSuccess.GetProperty("headers").TryGetProperty("X-Page-Previous", out _));
+        Assert.True(feedSubscriptionsResponses.TryGetProperty("404", out _));
+        var feedSubscriptionsSchema = feedSubscriptionsSuccess.GetProperty("content")
+            .GetProperty("application/json").GetProperty("schema");
+        Assert.Equal("array", feedSubscriptionsSchema.GetProperty("type").GetString());
+        Assert.EndsWith("/FeedSubscriptionResponse", feedSubscriptionsSchema.GetProperty("items").GetProperty("$ref").GetString(), StringComparison.Ordinal);
 
         foreach (var (path, method) in new[]
         {
@@ -327,6 +377,7 @@ public sealed class OpenApiContractTests
         foreach (var (path, method) in new[]
         {
             ("/feeds", "post"),
+            ("/feeds/{slug}/subscriptions", "get"),
             ("/email-confirmations", "post"),
             ("/users/current", "get"),
         })
@@ -338,6 +389,7 @@ public sealed class OpenApiContractTests
         foreach (var (path, method) in new[]
         {
             ("/feeds", "get"),
+            ("/feeds/{slug}/subscriptions", "get"),
             ("/tags", "get"),
             ("/subscriptions", "get"),
             ("/subscriptions/{slug}", "get"),
@@ -501,16 +553,14 @@ public sealed class OpenApiContractTests
         builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.Configure());
         builder.Services.ConfigureHttpJsonOptions(JsonOptionsConfiguration.Configure);
         builder.Services.AddAuthorization();
-        builder.Services.AddAuthentication();
+        builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
         var identity = new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString())], "Bearer");
         var principal = new ClaimsPrincipal(identity);
-        var schemes = new Mock<IAuthenticationSchemeProvider>();
-        schemes.Setup(value => value.GetAllSchemesAsync()).ReturnsAsync(
-            [new AuthenticationScheme("Bearer", null, typeof(IAuthenticationHandler))]);
-        builder.Services.AddSingleton(schemes.Object);
         var mediator = new Mock<IMediator>();
         mediator.Setup(value => value.Send(It.IsAny<RequestSubscriptionCommand>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Ok());
+        mediator.Setup(value => value.Send(It.IsAny<ListFeedSubscriptionsQuery>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Ok(new CursorPage<FeedSubscriptionDto>([], CursorPageInfo.Empty(2))));
         mediator.Setup(value => value.Send(It.IsAny<ListUserPlansQuery>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Ok(new CursorPage<UserPlanPaginableDto>(
                 [new UserPlanPaginableDto(UserPlanIds.Demo, UserPlanName.Create("Demo"), 1, 10)],
