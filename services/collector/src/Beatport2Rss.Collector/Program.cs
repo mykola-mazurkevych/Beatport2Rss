@@ -5,7 +5,7 @@ using Beatport2Rss.Common.Telemetry;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddBeatportTracing(builder.Configuration, "beatport2rss-collector", "Wolverine", "Quartz");
+builder.Services.AddBeatportBackendTracing(builder.Configuration, "beatport2rss-collector");
 
 builder.Services.AddHealthChecks();
 

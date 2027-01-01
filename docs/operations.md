@@ -72,7 +72,7 @@ For an external OTLP receiver, set `OTEL_EXPORTER_OTLP_ENDPOINT` and `OTEL_EXPOR
 
 To verify tracing, request an existing feed's RSS URL and look for API and Builder spans in the same trace. After Collector finds a new release, open the `Quartz.Job.Execute` trace for `CollectReleasesJob`. Follow `QueueReleaseCollectionCommand` and `CollectReleasesCommand` through the `ReleaseCollected` send spans to `ReleaseCollectedHandler` and `CreateReleaseCommand` in Builder. Save a trace ID, recreate Jaeger using the command above, and look up the same ID. To check application availability with the tracing backend unavailable, stop only Jaeger and repeat an application request.
 
-HTTP spans use route templates where available. Health probes are filtered, and raw URLs, query strings, request headers, and bodies are excluded. Spans carrying exception events with potentially sensitive details are filtered before export. Keep the email confirmation redaction requirements in mind when adding instrumentation or using an external receiver.
+HTTP spans use route templates where available. Web's email confirmation client uses the API route template even when `ApiBaseUrl` includes a path prefix. Health probes are filtered, and raw URLs, query strings, request headers, and bodies are excluded. Wolverine keeps failed handler spans with their error status while omitting exception events. Spans from other sources that carry exception events with potentially sensitive details are filtered before export. Keep the email confirmation redaction requirements in mind when adding instrumentation or using an external receiver.
 
 ## Redis operations
 

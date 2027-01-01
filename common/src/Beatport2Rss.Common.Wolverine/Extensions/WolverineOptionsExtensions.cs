@@ -52,6 +52,8 @@ public static class WolverineOptionsExtensions
         internal void ConfigureWolverine<TDbContext>(IConfiguration configuration)
             where TDbContext : DbContext, IBeatport2RssDbContext
         {
+            options.Tracking.RecordExceptionsOnSpans = false;
+
             var rabbitMQOptions =
                 configuration.GetRequiredSection(nameof(RabbitMQOptions)).Get<RabbitMQOptions>() ??
                 throw new InvalidOperationException($"Configuration section '{nameof(RabbitMQOptions)}' is required.");

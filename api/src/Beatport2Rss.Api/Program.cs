@@ -20,7 +20,7 @@ using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddBeatportTracing(builder.Configuration, "beatport2rss-api", "Wolverine", "Quartz");
+builder.Services.AddBeatportBackendTracing(builder.Configuration, "beatport2rss-api");
 
 builder.Services
     .AddApplication(builder.Configuration)

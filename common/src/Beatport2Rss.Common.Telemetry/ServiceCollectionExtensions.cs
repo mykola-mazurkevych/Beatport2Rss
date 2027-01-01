@@ -12,6 +12,9 @@ public static class ServiceCollectionExtensions
 {
     extension(IServiceCollection services)
     {
+        public IServiceCollection AddBeatportBackendTracing(IConfiguration configuration, string serviceName) =>
+            services.AddBeatportTracing(configuration, serviceName, "Wolverine", "Quartz");
+
         public IServiceCollection AddBeatportTracing(IConfiguration configuration, string serviceName, params string[] activitySources)
         {
             ArgumentNullException.ThrowIfNull(services);
@@ -38,7 +41,11 @@ public static class ServiceCollectionExtensions
                     {
                         options.EnrichWithHttpRequestMessage = (activity, request) =>
                         {
-                            if (request.RequestUri is { IsAbsoluteUri: true } uri)
+                            if (request.Options.TryGetValue(HttpRequestMessageExtensions.EmailConfirmationRequest, out var isConfirmation) && isConfirmation)
+                            {
+                                TracePrivacyProcessor.SetEmailConfirmationRoute(activity);
+                            }
+                            else if (request.RequestUri is { IsAbsoluteUri: true } uri)
                             {
                                 TracePrivacyProcessor.SetConfirmationRoute(activity, PathString.FromUriComponent(uri));
                             }

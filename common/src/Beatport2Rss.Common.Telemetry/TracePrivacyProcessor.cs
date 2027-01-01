@@ -11,6 +11,7 @@ internal sealed class TracePrivacyProcessor : BaseProcessor<Activity>
     private const string ConfirmationRoute = "beatport2rss.confirmation_route";
     private const string HttpRoute = "http.route";
     private const string HttpMethod = "http.request.method";
+    private const string EmailConfirmationResourceRoute = "/email-confirmations/{id}";
 
     public override void OnEnd(Activity data)
     {
@@ -47,9 +48,12 @@ internal sealed class TracePrivacyProcessor : BaseProcessor<Activity>
         }
         else if (path.StartsWithSegments("/email-confirmations", StringComparison.OrdinalIgnoreCase, out var remainder))
         {
-            activity.SetTag(ConfirmationRoute, remainder.HasValue ? "/email-confirmations/{id}" : "/email-confirmations");
+            activity.SetTag(ConfirmationRoute, remainder.HasValue ? EmailConfirmationResourceRoute : "/email-confirmations");
         }
     }
+
+    internal static void SetEmailConfirmationRoute(Activity activity) =>
+        activity.SetTag(ConfirmationRoute, EmailConfirmationResourceRoute);
 
     private static bool IsSensitiveTag(string key) => key is "exception.message" or "exception.stacktrace" or "error.message";
 
