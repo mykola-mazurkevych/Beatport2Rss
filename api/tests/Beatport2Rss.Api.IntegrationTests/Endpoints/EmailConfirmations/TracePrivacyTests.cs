@@ -28,14 +28,27 @@ using Xunit;
 
 namespace Beatport2Rss.Api.IntegrationTests.Endpoints.EmailConfirmations;
 
+[Collection<TracePrivacyTestIsolation>]
 public sealed class TracePrivacyTests
 {
+    private const string GenericEndpoint = "http://127.0.0.1:49270/otlp";
+    private const string TraceEndpoint = "http://127.0.0.1:49271/custom/trace-export";
+    private const string DefaultServiceName = "confirmation-trace-test";
+
     [Theory]
-    [InlineData(true, false, false)]
-    [InlineData(false, true, false)]
-    [InlineData(false, true, true)]
-    [InlineData(false, false, true)]
-    public async Task ConfirmationTraceUsesTemplatesAndConfiguredOtlpDestination(bool exists, bool tracesEndpoint, bool genericGrpc)
+    [InlineData(HttpStatusCode.OK, GenericEndpoint, "http/protobuf", null, null, GenericEndpoint + "/v1/traces", null, DefaultServiceName, Label = "Generic HTTP endpoint with default service name")]
+    [InlineData(HttpStatusCode.NotFound, null, null, TraceEndpoint, "http/protobuf", TraceEndpoint, "", DefaultServiceName, Label = "Trace endpoint only with empty service name")]
+    [InlineData(HttpStatusCode.NotFound, GenericEndpoint, "grpc", TraceEndpoint, "http/protobuf", TraceEndpoint, "custom-api", "custom-api", Label = "Trace endpoint and protocol override generic settings")]
+    [InlineData(HttpStatusCode.NotFound, GenericEndpoint, "grpc", null, "http/protobuf", GenericEndpoint + "/v1/traces", "  ", DefaultServiceName, Label = "Trace protocol override with generic endpoint")]
+    public async Task ConfirmationTraceUsesTemplatesAndConfiguredOtlpDestination(
+        HttpStatusCode expectedStatus,
+        string? genericEndpoint,
+        string? genericProtocol,
+        string? tracesEndpoint,
+        string? tracesProtocol,
+        string expectedEndpoint,
+        string? serviceNameOverride,
+        string expectedServiceName)
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         var exports = new ConcurrentQueue<Export>();
@@ -43,28 +56,30 @@ public sealed class TracePrivacyTests
         var now = DateTimeOffset.UtcNow;
         var repository = new Mock<IEmailConfirmationQueryRepository>(MockBehavior.Strict);
         repository.Setup(value => value.FindAsync(confirmationId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(exists ? new EmailConfirmationReadModel(confirmationId, null, null, EmailAddress.Create("user@example.test"), now.AddHours(24), null) : null);
+            .ReturnsAsync(expectedStatus == HttpStatusCode.OK
+                ? new EmailConfirmationReadModel(confirmationId, null, null, EmailAddress.Create("user@example.test"), now.AddHours(24), null)
+                : null);
         var clock = new Mock<IClock>();
         clock.SetupGet(value => value.UtcNow).Returns(now);
 
-        const string genericEndpoint = "http://127.0.0.1:49270/otlp";
-        const string traceEndpoint = "http://127.0.0.1:49271/custom/trace-export";
         var builder = WebApplication.CreateSlimBuilder();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         builder.Configuration["EmailConfirmationOptions:LifetimeInHours"] = "24";
         builder.Configuration["EmailConfirmationOptions:From"] = "Beatport2Rss <no-reply@example.test>";
         builder.Configuration["EmailConfirmationOptions:Uri"] = "https://example.test/confirm-email";
-        builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"] = tracesEndpoint && !genericGrpc ? null : genericEndpoint;
-        builder.Configuration["OTEL_EXPORTER_OTLP_PROTOCOL"] = genericGrpc ? "grpc" : "http/protobuf";
-        builder.Configuration["OTEL_EXPORTER_OTLP_TRACES_ENDPOINT"] = tracesEndpoint ? traceEndpoint : null;
-        builder.Configuration["OTEL_EXPORTER_OTLP_TRACES_PROTOCOL"] = tracesEndpoint || genericGrpc ? "http/protobuf" : null;
+        builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"] = genericEndpoint;
+        builder.Configuration["OTEL_EXPORTER_OTLP_PROTOCOL"] = genericProtocol;
+        builder.Configuration["OTEL_EXPORTER_OTLP_TRACES_ENDPOINT"] = tracesEndpoint;
+        builder.Configuration["OTEL_EXPORTER_OTLP_TRACES_PROTOCOL"] = tracesProtocol;
+        builder.Configuration["OTEL_SERVICE_NAME"] = serviceNameOverride;
         builder.Services.AddApplication(builder.Configuration);
         builder.Services.AddApiVersioning(options => options.ApiVersionReader = new HeaderApiVersionReader(RequestHeaderNames.ApiVersion));
         builder.Services.AddAuthorization();
         builder.Services.AddSingleton(repository.Object);
         builder.Services.AddSingleton(clock.Object);
         builder.Services.Configure<OtlpExporterOptions>(options => options.HttpClientFactory = () => new HttpClient(new CaptureExportHandler(exports)));
-        builder.Services.AddBeatportTracing(builder.Configuration, "confirmation-trace-test");
+        builder.Services.AddBeatportTracing(builder.Configuration, DefaultServiceName);
+        builder.Services.ConfigureOpenTelemetryTracerProvider(tracing => tracing.SetSampler(new AlwaysOnSampler()));
 
         using var client = new HttpClient();
         client.DefaultRequestHeaders.Add(RequestHeaderNames.ApiVersion, "1.0");
@@ -82,21 +97,23 @@ public sealed class TracePrivacyTests
 
         const string querySecret = "confirmation-query-secret";
         using var response = await client.GetAsync(new Uri(client.BaseAddress, $"/confirm-email/{confirmationId}?q={querySecret}"), cancellationToken);
-        Assert.Equal(exists ? HttpStatusCode.OK : HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Equal(expectedStatus, response.StatusCode);
         repository.Verify(value => value.FindAsync(confirmationId, It.IsAny<CancellationToken>()), Times.Once);
         using var healthResponse = await client.GetAsync(new Uri(client.BaseAddress, "/health"), cancellationToken);
         Assert.Equal(HttpStatusCode.OK, healthResponse.StatusCode);
 
+        await app.StopAsync(cancellationToken);
         var provider = app.Services.GetRequiredService<TracerProvider>();
         Assert.True(provider.ForceFlush());
         Assert.NotEmpty(exports);
-        var expectedUri = new Uri(tracesEndpoint ? traceEndpoint : genericEndpoint + "/v1/traces");
+        var expectedUri = new Uri(expectedEndpoint);
         Assert.All(exports, export =>
         {
             Assert.Equal(expectedUri, export.Endpoint);
             Assert.Equal("application/x-protobuf", export.MediaType);
         });
         var exportedSpans = string.Concat(exports.Select(export => export.Payload));
+        Assert.Contains(expectedServiceName, exportedSpans, StringComparison.Ordinal);
         Assert.Contains("GET /confirm-email/{id}", exportedSpans, StringComparison.Ordinal);
         Assert.Equal(3, exportedSpans.Split("GET /email-confirmations/{id}", StringSplitOptions.None).Length);
         Assert.DoesNotContain(confirmationId.ToString(), exportedSpans, StringComparison.Ordinal);

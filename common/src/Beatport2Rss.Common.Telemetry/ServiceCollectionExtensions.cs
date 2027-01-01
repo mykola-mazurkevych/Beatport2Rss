@@ -23,8 +23,10 @@ public static class ServiceCollectionExtensions
                 return services;
             }
 
+            var serviceNameOverride = configuration["OTEL_SERVICE_NAME"];
+            var effectiveServiceName = string.IsNullOrWhiteSpace(serviceNameOverride) ? serviceName : serviceNameOverride;
             services.AddOpenTelemetry()
-                .ConfigureResource(resource => resource.AddService(configuration["OTEL_SERVICE_NAME"] ?? serviceName))
+                .ConfigureResource(resource => resource.AddService(effectiveServiceName))
                 .WithTracing(tracing => tracing
                     .AddSource(activitySources)
                     .AddAspNetCoreInstrumentation(options =>

@@ -23,7 +23,7 @@ internal sealed class TracePrivacyProcessor : BaseProcessor<Activity>
 
         foreach (var tag in data.TagObjects)
         {
-            if (tag.Key is "exception.message" or "exception.stacktrace" or "error.message")
+            if (IsSensitiveTag(tag.Key))
             {
                 data.SetTag(tag.Key, null);
             }
@@ -33,7 +33,7 @@ internal sealed class TracePrivacyProcessor : BaseProcessor<Activity>
 
         // Activity events are immutable. Exclude spans that contain exception details.
         if (data.Events.Any(static entry => entry.Name is "exception" or "error"
-                || entry.Tags.Any(static tag => tag.Key is "exception.message" or "exception.stacktrace" or "error.message")))
+                || entry.Tags.Any(static tag => IsSensitiveTag(tag.Key))))
         {
             data.ActivityTraceFlags &= ~ActivityTraceFlags.Recorded;
         }
@@ -50,6 +50,8 @@ internal sealed class TracePrivacyProcessor : BaseProcessor<Activity>
             activity.SetTag(ConfirmationRoute, remainder.HasValue ? "/email-confirmations/{id}" : "/email-confirmations");
         }
     }
+
+    private static bool IsSensitiveTag(string key) => key is "exception.message" or "exception.stacktrace" or "error.message";
 
     private static void SanitizeHttpSpan(Activity activity)
     {

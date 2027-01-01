@@ -58,6 +58,8 @@ Confirm the three hosts stay healthy across consecutive health checks and Wolver
 
 The optional Compose tracing override sends spans from API, Web, Collector, Builder, and Interceptor to Jaeger over OTLP/gRPC. The Jaeger UI listens on `127.0.0.1:16686`, and OTLP stays on the Compose network. API, Collector, and Builder also export Wolverine messaging and Quartz job spans.
 
+Set `OTEL_SERVICE_NAME` in an application's environment to override its name in Jaeger. An unset, empty, or whitespace-only value uses the host default. The defaults are `beatport2rss-api`, `beatport2rss-web`, `beatport2rss-collector`, `beatport2rss-builder`, and `beatport2rss-interceptor`.
+
 Jaeger stores spans in Badger on the `jaeger-data` volume. Set `JAEGER_TRACE_RETENTION` in `docker/.env` to change the default of `168h` for new spans. From the `docker` directory, apply the setting with:
 
 ```powershell
