@@ -2,7 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
 
-using Beatport2Rss.Common.Telemetry;
+using Beatport2Rss.Common.Telemetry.Extensions;
 
 namespace Beatport2Rss.Web.EmailConfirmations;
 

@@ -1,4 +1,4 @@
-namespace Beatport2Rss.Common.Telemetry;
+namespace Beatport2Rss.Common.Telemetry.Extensions;
 
 public static class HttpRequestMessageExtensions
 {
@@ -6,10 +6,7 @@ public static class HttpRequestMessageExtensions
 
     extension(HttpRequestMessage request)
     {
-        public void MarkAsEmailConfirmationRequest()
-        {
-            ArgumentNullException.ThrowIfNull(request);
+        public void MarkAsEmailConfirmationRequest() =>
             request.Options.Set(EmailConfirmationRequest, true);
-        }
     }
 }

@@ -13,10 +13,12 @@ using Beatport2Rss.Api.Endpoints.EmailConfirmations;
 using Beatport2Rss.Common.Domain.Common;
 using Beatport2Rss.Common.Miscellaneous.Interfaces;
 using Beatport2Rss.Common.Telemetry;
+using Beatport2Rss.Common.Telemetry.Extensions;
 
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Extensions;
 using Microsoft.Extensions.DependencyInjection;
 
 using Moq;
@@ -31,8 +33,9 @@ namespace Beatport2Rss.Api.IntegrationTests.Endpoints.EmailConfirmations;
 [Collection<TracePrivacyTestIsolation>]
 public sealed class TracePrivacyTests
 {
-    private const string GenericEndpoint = "http://127.0.0.1:49270/otlp";
-    private const string TraceEndpoint = "http://127.0.0.1:49271/custom/trace-export";
+    private const string GenericEndpointUrl = "http://127.0.0.1:49270/otlp";
+    private const string TraceEndpointUrl = "http://127.0.0.1:49271/custom/trace-export";
+    private const string ConfirmationApiClient = "confirmation-api";
     private const string DefaultServiceName = "confirmation-trace-test";
 
     public enum ExportScenario
@@ -54,34 +57,34 @@ public sealed class TracePrivacyTests
         {
             ExportScenario.GenericHttp => new ExportSettings
             {
-                GenericEndpoint = GenericEndpoint,
+                GenericEndpoint = GenericEndpointUrl,
                 GenericProtocol = "http/protobuf",
-                ExpectedEndpoint = GenericEndpoint + "/v1/traces",
+                ExpectedEndpoint = GenericEndpointUrl + "/v1/traces",
                 ExpectedStatus = HttpStatusCode.OK,
             },
             ExportScenario.TracesOnly => new ExportSettings
             {
-                TracesEndpoint = TraceEndpoint,
+                TracesEndpoint = TraceEndpointUrl,
                 TracesProtocol = "http/protobuf",
-                ExpectedEndpoint = TraceEndpoint,
+                ExpectedEndpoint = TraceEndpointUrl,
                 ServiceNameOverride = string.Empty,
             },
             ExportScenario.TracesOverrideGeneric => new ExportSettings
             {
-                GenericEndpoint = GenericEndpoint,
+                GenericEndpoint = GenericEndpointUrl,
                 GenericProtocol = "grpc",
-                TracesEndpoint = TraceEndpoint,
+                TracesEndpoint = TraceEndpointUrl,
                 TracesProtocol = "http/protobuf",
-                ExpectedEndpoint = TraceEndpoint,
+                ExpectedEndpoint = TraceEndpointUrl,
                 ServiceNameOverride = "custom-api",
                 ExpectedServiceName = "custom-api",
             },
             ExportScenario.TracesProtocolOverride => new ExportSettings
             {
-                GenericEndpoint = GenericEndpoint,
+                GenericEndpoint = GenericEndpointUrl,
                 GenericProtocol = "grpc",
                 TracesProtocol = "http/protobuf",
-                ExpectedEndpoint = GenericEndpoint + "/v1/traces",
+                ExpectedEndpoint = GenericEndpointUrl + "/v1/traces",
                 ServiceNameOverride = "  ",
             },
             _ => throw new ArgumentOutOfRangeException(nameof(scenario)),
@@ -112,29 +115,30 @@ public sealed class TracePrivacyTests
         builder.Services.AddApplication(builder.Configuration);
         builder.Services.AddApiVersioning(options => options.ApiVersionReader = new HeaderApiVersionReader(RequestHeaderNames.ApiVersion));
         builder.Services.AddAuthorization();
+        builder.Services.AddHttpClient(ConfirmationApiClient, client => client.DefaultRequestHeaders.Add(RequestHeaderNames.ApiVersion, "1.0"));
         builder.Services.AddSingleton(repository.Object);
         builder.Services.AddSingleton(clock.Object);
         builder.Services.Configure<OtlpExporterOptions>(options => options.HttpClientFactory = () => new HttpClient(new CaptureExportHandler(exports)));
         builder.Services.AddBeatportTracing(builder.Configuration, DefaultServiceName);
         builder.Services.ConfigureOpenTelemetryTracerProvider(tracing => tracing.SetSampler(new AlwaysOnSampler()));
 
-        using var client = new HttpClient();
-        client.DefaultRequestHeaders.Add(RequestHeaderNames.ApiVersion, "1.0");
         await using var app = builder.Build();
         app.UsePathBase("/gateway");
         app.UseRouting();
         app.BuildEmailConfirmationEndpoints(app.NewApiVersionSet().HasApiVersion(new ApiVersion(1)).Build());
         app.MapGet("/health", () => Results.Ok());
-        app.MapGet("/confirm-email/{id}", async (string id, CancellationToken requestCancellationToken) =>
+        app.MapGet("/confirm-email/{id}", async (string id, HttpRequest request, IHttpClientFactory clients, CancellationToken requestCancellationToken) =>
         {
-            using var apiRequest = new HttpRequestMessage(HttpMethod.Get, new Uri(client.BaseAddress!, $"/gateway/email-confirmations/{id}"));
+            using var apiClient = clients.CreateClient(ConfirmationApiClient);
+            var apiUrl = UriHelper.BuildAbsolute(request.Scheme, request.Host, path: $"/gateway/email-confirmations/{id}");
+            using var apiRequest = new HttpRequestMessage(HttpMethod.Get, new Uri(apiUrl));
             apiRequest.MarkAsEmailConfirmationRequest();
-            using var apiResponse = await client.SendAsync(apiRequest, requestCancellationToken);
+            using var apiResponse = await apiClient.SendAsync(apiRequest, requestCancellationToken);
             return Results.StatusCode((int)apiResponse.StatusCode);
         });
 
         await app.StartAsync(cancellationToken);
-        client.BaseAddress = new Uri(app.Urls.Single());
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
 
         const string querySecret = "confirmation-query-secret";
         using var response = await client.GetAsync(new Uri(client.BaseAddress, $"/confirm-email/{confirmationId}?q={querySecret}"), cancellationToken);
@@ -156,7 +160,7 @@ public sealed class TracePrivacyTests
         var exportedSpans = string.Concat(exports.Select(export => export.Payload));
         Assert.Contains(settings.ExpectedServiceName, exportedSpans, StringComparison.Ordinal);
         Assert.Contains("GET /confirm-email/{id}", exportedSpans, StringComparison.Ordinal);
-        Assert.Equal(3, exportedSpans.Split("GET /email-confirmations/{id}", StringSplitOptions.None).Length);
+        Assert.Equal(3, exportedSpans.Split("GET /email-confirmations/{id}").Length);
         Assert.DoesNotContain(confirmationId.ToString(), exportedSpans, StringComparison.Ordinal);
         Assert.DoesNotContain(querySecret, exportedSpans, StringComparison.Ordinal);
         Assert.DoesNotContain("/gateway", exportedSpans, StringComparison.Ordinal);

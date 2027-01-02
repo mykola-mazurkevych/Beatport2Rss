@@ -1,3 +1,5 @@
+using Beatport2Rss.Common.Telemetry.Extensions;
+
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -38,7 +40,6 @@ public static class ServiceCollectionExtensions
                         options.EnrichWithHttpRequest = (activity, request) => TracePrivacyProcessor.SetConfirmationRoute(activity, request.Path);
                     })
                     .AddHttpClientInstrumentation(options =>
-                    {
                         options.EnrichWithHttpRequestMessage = (activity, request) =>
                         {
                             if (request.Options.TryGetValue(HttpRequestMessageExtensions.EmailConfirmationRequest, out var isConfirmation) && isConfirmation)
@@ -49,8 +50,7 @@ public static class ServiceCollectionExtensions
                             {
                                 TracePrivacyProcessor.SetConfirmationRoute(activity, PathString.FromUriComponent(uri));
                             }
-                        };
-                    })
+                        })
                     .AddProcessor(new TracePrivacyProcessor())
                     .AddOtlpExporter(options =>
                     {
