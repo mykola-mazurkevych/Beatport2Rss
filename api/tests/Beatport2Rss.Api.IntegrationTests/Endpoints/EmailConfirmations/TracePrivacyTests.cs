@@ -138,7 +138,8 @@ public sealed class TracePrivacyTests
         });
 
         await app.StartAsync(cancellationToken);
-        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        using var client = new HttpClient();
+        client.BaseAddress = new Uri(app.Urls.Single());
 
         const string querySecret = "confirmation-query-secret";
         using var response = await client.GetAsync(new Uri(client.BaseAddress, $"/confirm-email/{confirmationId}?q={querySecret}"), cancellationToken);

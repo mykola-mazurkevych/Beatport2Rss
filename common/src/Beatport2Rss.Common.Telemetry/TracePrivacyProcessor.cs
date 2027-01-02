@@ -31,8 +31,6 @@ internal sealed class TracePrivacyProcessor : BaseProcessor<Activity>
 
     public override void OnEnd(Activity data)
     {
-        ArgumentNullException.ThrowIfNull(data);
-
         if (data.Source.Name is "Microsoft.AspNetCore" or "System.Net.Http")
         {
             SanitizeHttpSpan(data);

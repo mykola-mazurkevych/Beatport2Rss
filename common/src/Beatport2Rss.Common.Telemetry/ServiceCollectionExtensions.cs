@@ -19,9 +19,6 @@ public static class ServiceCollectionExtensions
 
         public IServiceCollection AddBeatportTracing(IConfiguration configuration, string serviceName, params string[] activitySources)
         {
-            ArgumentNullException.ThrowIfNull(services);
-            ArgumentNullException.ThrowIfNull(configuration);
-
             var tracesEndpoint = configuration["OTEL_EXPORTER_OTLP_TRACES_ENDPOINT"];
             if (string.IsNullOrWhiteSpace(tracesEndpoint) && string.IsNullOrWhiteSpace(configuration["OTEL_EXPORTER_OTLP_ENDPOINT"]))
             {
