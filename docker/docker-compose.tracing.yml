@@ -15,6 +15,7 @@ services:
     environment: *trace-environment
 
   jaeger:
+    container_name: jaeger
     image: cr.jaegertracing.io/jaegertracing/jaeger:2.23.0
     command: ["--config=/etc/jaeger/config.yml"]
     environment:
