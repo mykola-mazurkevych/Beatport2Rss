@@ -12,12 +12,15 @@ using Beatport2Rss.Api.Endpoints.Users;
 using Beatport2Rss.Api.Infrastructure;
 using Beatport2Rss.Api.Jobs;
 using Beatport2Rss.Api.Middlewares;
+using Beatport2Rss.Common.Telemetry;
 
 using Microsoft.AspNetCore.HttpOverrides;
 
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddBeatportBackendTracing(builder.Configuration, "beatport2rss-api");
 
 builder.Services
     .AddApplication(builder.Configuration)

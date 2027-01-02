@@ -14,6 +14,8 @@ COPY ["common/src/Beatport2Rss.Common.Cache.Redis/", "common/src/Beatport2Rss.Co
 COPY ["web/src/Beatport2Rss.Web.Application/Beatport2Rss.Web.Application.csproj", "web/src/Beatport2Rss.Web.Application/"]
 COPY ["web/src/Beatport2Rss.Web.Infrastructure/Beatport2Rss.Web.Infrastructure.csproj", "web/src/Beatport2Rss.Web.Infrastructure/"]
 
+COPY ["common/src/Beatport2Rss.Common.Telemetry/", "common/src/Beatport2Rss.Common.Telemetry/"]
+
 RUN dotnet restore "web/src/Beatport2Rss.Web/Beatport2Rss.Web.csproj"
 
 COPY ["web/src/Beatport2Rss.Web/", "web/src/Beatport2Rss.Web/"]

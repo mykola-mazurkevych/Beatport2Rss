@@ -25,7 +25,11 @@ COPY ["common/src/Beatport2Rss.Common.SharedKernel/Beatport2Rss.Common.SharedKer
 COPY ["common/src/Beatport2Rss.Common.Validation/Beatport2Rss.Common.Validation.csproj", "common/src/Beatport2Rss.Common.Validation/"]
 COPY ["tools/src/Beatport2Rss.SourceGenerator/Beatport2Rss.SourceGenerator.csproj", "tools/src/Beatport2Rss.SourceGenerator/"]
 
+COPY ["common/src/Beatport2Rss.Common.Telemetry/Beatport2Rss.Common.Telemetry.csproj", "common/src/Beatport2Rss.Common.Telemetry/"]
+
 RUN dotnet restore "services/builder/src/Beatport2Rss.Builder/Beatport2Rss.Builder.csproj"
+
+COPY ["common/src/Beatport2Rss.Common.Telemetry/", "common/src/Beatport2Rss.Common.Telemetry/"]
 
 COPY ["services/builder/src/", "services/builder/src/"]
 COPY ["common/src/Beatport2Rss.Common.Beatport/", "common/src/Beatport2Rss.Common.Beatport/"]

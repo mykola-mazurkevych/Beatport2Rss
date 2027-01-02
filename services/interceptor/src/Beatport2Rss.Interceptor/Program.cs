@@ -1,3 +1,4 @@
+using Beatport2Rss.Common.Telemetry;
 using Beatport2Rss.Interceptor.GrpcServices;
 using Beatport2Rss.Interceptor.HostedServices;
 using Beatport2Rss.Interceptor.Interfaces;
@@ -10,6 +11,8 @@ using Polly;
 using Polly.Retry;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddBeatportTracing(builder.Configuration, "beatport2rss-interceptor");
 
 builder.Services.AddGrpc();
 builder.Services.AddGrpcReflection();

@@ -2,6 +2,8 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
 
+using Beatport2Rss.Common.Telemetry.Extensions;
+
 namespace Beatport2Rss.Web.EmailConfirmations;
 
 internal sealed class EmailConfirmationClient(HttpClient httpClient)
@@ -13,6 +15,7 @@ internal sealed class EmailConfirmationClient(HttpClient httpClient)
     private async Task<ConfirmationState> SendAsync(HttpMethod method, Guid id)
     {
         using var request = new HttpRequestMessage(method, $"email-confirmations/{id:D}");
+        request.MarkAsEmailConfirmationRequest();
         request.Headers.Add("Api-Version", "1.0");
         request.Headers.CacheControl = new CacheControlHeaderValue { NoCache = true, NoStore = true };
         if (method == HttpMethod.Put)

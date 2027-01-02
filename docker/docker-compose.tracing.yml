@@ -1,0 +1,30 @@
+x-trace-environment: &trace-environment
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4317
+  OTEL_EXPORTER_OTLP_PROTOCOL: grpc
+
+services:
+  api:
+    environment: *trace-environment
+  web:
+    environment: *trace-environment
+  collector:
+    environment: *trace-environment
+  builder:
+    environment: *trace-environment
+  interceptor:
+    environment: *trace-environment
+
+  jaeger:
+    image: cr.jaegertracing.io/jaegertracing/jaeger:2.23.0
+    command: ["--config=/etc/jaeger/config.yml"]
+    environment:
+      JAEGER_TRACE_RETENTION: ${JAEGER_TRACE_RETENTION:-168h}
+    ports:
+      - "127.0.0.1:16686:16686"
+    volumes:
+      - ./jaeger.yml:/etc/jaeger/config.yml:ro
+      - jaeger-data:/tmp
+    restart: unless-stopped
+
+volumes:
+  jaeger-data:

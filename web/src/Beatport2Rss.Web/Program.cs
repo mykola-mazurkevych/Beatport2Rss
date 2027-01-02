@@ -1,4 +1,5 @@
 using Beatport2Rss.Common.Miscellaneous;
+using Beatport2Rss.Common.Telemetry;
 using Beatport2Rss.Web.Application;
 using Beatport2Rss.Web.Components;
 using Beatport2Rss.Web.EmailConfirmations;
@@ -16,6 +17,8 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Localization;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddBeatportTracing(builder.Configuration, "beatport2rss-web");
 
 // Suppress only routine request diagnostics, which include confirmation URL paths.
 builder.Logging.AddFilter("Microsoft.AspNetCore.Hosting.Diagnostics", LogLevel.Warning);
